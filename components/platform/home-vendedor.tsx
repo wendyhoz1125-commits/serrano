@@ -1,0 +1,390 @@
+"use client"
+
+import Link from "@/components/site/link"
+import { ContactAdvisorButton } from "@/components/platform/contact-advisor-button"
+import { Camera, Check, Headset, Tag } from "lucide-react"
+import { useEffect, useRef } from "react"
+
+import { AutoCloseMenus } from "@/components/site/auto-close-menus"
+import { CalcularRecibes } from "@/components/platform/calcular-recibes"
+import { PreparaInmuebles } from "@/components/platform/prepara-inmuebles"
+import { Menu } from "@/components/platform/home-new"
+import { Photo } from "@/components/photo"
+import { Badge } from "@/components/ui/badge"
+import { buttonVariants } from "@/components/ui/button"
+import { Card } from "@/components/ui/card"
+import { useNombre } from "@/lib/session"
+import { cn } from "@/lib/utils"
+
+/** Cuenta desde 0 hasta el valor al entrar (una sola vez; con "reducir movimiento" se queda en el valor final). */
+function Contar({ valor, retraso = 600 }: { valor: number; retraso?: number }) {
+  const ref = useRef<HTMLElement>(null)
+  useEffect(() => {
+    const el = ref.current
+    if (!el || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return
+    const formato = (n: number) => Math.round(n).toLocaleString("es-CO")
+    el.textContent = "0"
+    let raf = 0
+    const t0 = performance.now() + retraso
+    const paso = (ahora: number) => {
+      const p = Math.min(1, Math.max(0, (ahora - t0) / 1100))
+      el.textContent = formato(valor * (1 - Math.pow(1 - p, 3)))
+      if (p < 1) raf = requestAnimationFrame(paso)
+    }
+    raf = requestAnimationFrame(paso)
+    return () => cancelAnimationFrame(raf)
+  }, [valor, retraso])
+  return (
+    <span ref={ref}>{valor.toLocaleString("es-CO")}</span>
+  )
+}
+
+const vistas = [14, 18, 22, 16, 28, 34, 30, 26, 38, 44, 40, 36, 48, 54]
+
+function Atencion({
+  icono,
+  titulo,
+  texto,
+  accion,
+  href,
+}: {
+  icono: React.ReactNode
+  titulo: string
+  texto: string
+  accion: string
+  href: string
+}) {
+  return (
+    <div className="flex flex-wrap items-center gap-4 border-t border-border py-3.5 first:border-t-0">
+      <span className="pop-in flex size-11 shrink-0 items-center justify-center rounded-full bg-accent" style={{ animationDelay: "350ms" }}>
+        {icono}
+      </span>
+      <div className="flex min-w-0 flex-1 basis-56 flex-col">
+        <b>{titulo}</b>
+        <span className="text-muted-foreground">{texto}</span>
+      </div>
+      <Link href={href} className={cn(buttonVariants(), "max-sm:w-full")}>
+        {accion}
+      </Link>
+    </div>
+  )
+}
+
+function Etapas({
+  items,
+}: {
+  items: { t: string; s?: string; estado: "done" | "now" | "todo" }[]
+}) {
+  return (
+    <ol aria-label="Etapas" className="flex">
+      {items.map((e, k) => (
+        <li
+          key={e.t}
+          aria-current={e.estado === "now" ? "step" : undefined}
+          className={cn(
+            "relative flex flex-1 flex-col items-center gap-1 text-center text-[14px] text-muted-foreground",
+            e.estado === "done" && "text-success",
+            e.estado === "now" && "text-primary",
+            k < items.length - 1 &&
+              "after:absolute after:top-[14px] after:right-[calc(-50%+18px)] after:left-[calc(50%+18px)] after:h-[3px] after:rounded-sm after:bg-border",
+            e.estado === "done" && "after:bg-success"
+          )}
+        >
+          <span
+            style={{ animationDelay: `${450 + k * 90}ms` }}
+            className={cn(
+              "pop-in relative z-10 flex size-[30px] items-center justify-center rounded-full border border-border bg-background text-[14px] font-bold text-secondary",
+              e.estado === "done" && "border-success bg-success text-background",
+              e.estado === "now" &&
+                "border-primary bg-primary text-primary-foreground shadow-[0_0_0_4px_rgb(26_28_30/0.12)]"
+            )}
+          >
+            {e.estado === "done" ? (
+              <Check aria-hidden className="size-4" strokeWidth={3} />
+            ) : (
+              k + 1
+            )}
+          </span>
+          <b className="font-semibold max-sm:hidden">{e.t}</b>
+          {e.s && <small className="max-lg:hidden">{e.s}</small>}
+        </li>
+      ))}
+    </ol>
+  )
+}
+
+function Siguiente({
+  etiqueta,
+  titulo,
+  texto,
+  accion,
+  href,
+  principal,
+}: {
+  etiqueta: string
+  titulo: string
+  texto: string
+  accion: string
+  href: string
+  principal?: boolean
+}) {
+  return (
+    <div className="mt-auto flex flex-wrap items-center gap-4 rounded-xl bg-accent px-5 py-4">
+      <div className="flex min-w-0 flex-1 basis-48 flex-col">
+        <small className="text-muted-foreground">{etiqueta}</small>
+        <b>{titulo}</b>
+        <span className="text-muted-foreground">{texto}</span>
+      </div>
+      <Link
+        href={href}
+        className={cn(
+          buttonVariants({ variant: principal ? "default" : "outline" }),
+          "max-sm:w-full"
+        )}
+      >
+        {accion}
+      </Link>
+    </div>
+  )
+}
+
+/** Inicio de una persona que ya publicó inmuebles (lámina Plataforma · Inicio · Vendedor). */
+export function HomeVendedor() {
+  const nombre = useNombre()
+  const primero = nombre ? nombre.charAt(0).toUpperCase() + nombre.slice(1) : ""
+  const max = Math.max(...vistas)
+
+  return (
+    <>
+      <AutoCloseMenus />
+
+      <header className="on-dark relative flex min-h-[200px] flex-nowrap items-center justify-between gap-6 rounded-[18px] bg-[linear-gradient(120deg,#0b0c0d_0%,#1a1c1e_45%,#3c4044_100%)] px-5 py-6 text-white lg:min-h-[240px] lg:px-11 lg:py-9">
+        <div className="banner-in relative z-[1] flex min-w-0 max-w-[62%] flex-col gap-3 lg:max-w-[640px]">
+          <h1 className="truncate text-[26px] leading-[1.1] text-white lg:text-[34px]">
+            Hola{primero ? `, ${primero}` : ""}
+          </h1>
+          <p className="truncate text-[17px] text-[#e4e7ea]">
+            Así van tus ventas.
+          </p>
+          <Menu
+            etiqueta="Publicar"
+            opciones={[
+              { titulo: "Publicar inmueble", href: "/publicar" },
+              { titulo: "Publicar proyecto", href: "/publicar" },
+            ]}
+          />
+        </div>
+        <svg
+          aria-hidden
+          width="380"
+          height="230"
+          viewBox="0 0 380 230"
+          fill="none"
+          stroke="#FFFFFF"
+          strokeOpacity=".38"
+          strokeWidth="2.4"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          className="draw-svg absolute right-3 bottom-0 h-auto max-h-[calc(100%-8px)] w-auto max-w-[55%] rounded-br-[18px] opacity-95 lg:right-14 lg:max-w-none"
+        >
+          <path pathLength={1} d="M20 214h340" />
+          <path pathLength={1} d="M96 214V108l94-70 94 70v106" />
+          <path pathLength={1} d="M80 112L190 28l110 84" />
+          <rect pathLength={1} x="164" y="146" width="52" height="68" rx="4" />
+          <rect pathLength={1} x="116" y="124" width="34" height="34" rx="3" />
+          <rect pathLength={1} x="230" y="124" width="34" height="34" rx="3" />
+          <path pathLength={1} d="M316 214v-52" />
+          <circle pathLength={1} cx="316" cy="136" r="30" />
+          <path pathLength={1} d="M52 214v-34" />
+          <circle pathLength={1} cx="52" cy="160" r="20" />
+          <circle pathLength={1} cx="330" cy="40" r="16" strokeOpacity=".25" />
+          <path pathLength={1} d="M60 60h46M72 76h26" strokeOpacity=".25" />
+        </svg>
+      </header>
+
+      <Card aria-label="Requiere tu atención" className="gap-1">
+        <h2 className="text-xl">Requiere tu atención</h2>
+        <Atencion
+          icono={<Tag aria-hidden className="size-6" />}
+          titulo="Recibiste una oferta por $ 1.180.000.000"
+          texto="Casa Terrazas de Ruitoque · Floridablanca"
+          accion="Ver oferta"
+          href="/plataforma/vender/ofertas/casa-terrazas-de-ruitoque"
+        />
+        <Atencion
+          icono={<Camera aria-hidden className="size-6" />}
+          titulo="Tu sesión fotográfica es el jueves 14 nov"
+          texto="Casa Lagos del Cacique · 9:00 a. m."
+          accion="Ver detalles"
+          href="/plataforma/vender"
+        />
+      </Card>
+
+      <section className="flex flex-col gap-4">
+        <h2 className="text-[24px]">Tus inmuebles</h2>
+        <div className="grid gap-5 xl:grid-cols-2">
+          <Card className="gap-4 p-6">
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex min-w-0 items-center gap-4">
+                <div className="relative size-[84px] shrink-0 overflow-hidden rounded-xl">
+                  <Photo tone={1} label="Casa Terrazas de Ruitoque" />
+                </div>
+                <div className="min-w-0">
+                  <h3 className="text-[19px]">
+                    Venta: Casa Terrazas de Ruitoque
+                  </h3>
+                  <span className="text-muted-foreground">
+                    Floridablanca, Santander · $ 1.250.000.000
+                  </span>
+                </div>
+              </div>
+              <Badge variant="success">Publicado</Badge>
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+                <b>Vistas del aviso</b>
+                <span className="text-[14px] text-muted-foreground">
+                  Últimos 14 días · en aumento
+                </span>
+              </div>
+              <div
+                role="img"
+                aria-label="Vistas del aviso en los últimos 14 días, en aumento"
+                className="flex h-[76px] items-end gap-1.5"
+              >
+                {vistas.map((v, i) => (
+                  <i
+                    key={i}
+                    className={cn(
+                      "bar-grow flex-1 rounded bg-[#CDD2D7]",
+                      i === vistas.length - 1 && "bg-primary"
+                    )}
+                    style={{ height: `${(v / max) * 100}%`, "--i": i } as React.CSSProperties}
+                  />
+                ))}
+              </div>
+            </div>
+            <div className="grid grid-cols-3 gap-3 text-[14px] text-muted-foreground">
+              {[
+                [1240, "Vistas del aviso"],
+                [18, "Visitas agendadas"],
+                [2, "Ofertas recibidas"],
+              ].map(([n, l]) => (
+                <div key={l} className="flex flex-col">
+                  <b className="text-[22px] text-foreground">
+                    <Contar valor={n as number} />
+                  </b>
+                  {l as string}
+                </div>
+              ))}
+            </div>
+            <Siguiente
+              etiqueta="Siguiente paso"
+              titulo="Responde las 2 ofertas recibidas"
+              texto="La más alta es por $ 1.180.000.000."
+              accion="Ver ofertas"
+              href="/plataforma/vender/ofertas/casa-terrazas-de-ruitoque"
+              principal
+            />
+          </Card>
+
+          <Card className="gap-4 p-6">
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex min-w-0 items-center gap-4">
+                <div className="relative size-[84px] shrink-0 overflow-hidden rounded-xl">
+                  <Photo tone={3} label="Casa Lagos del Cacique" />
+                </div>
+                <div className="min-w-0">
+                  <h3 className="text-[19px]">Venta: Casa Lagos del Cacique</h3>
+                  <span className="text-muted-foreground">
+                    Bucaramanga, Santander
+                  </span>
+                </div>
+              </div>
+              <Badge variant="secondary">En revisión</Badge>
+            </div>
+            <Etapas
+              items={[
+                { t: "Datos", s: "Listos", estado: "done" },
+                { t: "Fotos", s: "Sesión jue 14 nov", estado: "done" },
+                { t: "Revisión", estado: "now" },
+                { t: "Publicado", estado: "todo" },
+                { t: "Ofertas", estado: "todo" },
+                { t: "Cierre", estado: "todo" },
+              ]}
+            />
+            <div className="flex flex-col gap-2">
+              <b>Paso 3 de 6: Revisión</b>
+              <div
+                role="progressbar"
+                aria-valuenow={3}
+                aria-valuemin={1}
+                aria-valuemax={6}
+                aria-label="Progreso"
+                className="h-2 overflow-hidden rounded-full bg-border"
+              >
+                <i className="fill-in block h-full w-[42%] rounded-full bg-primary" />
+              </div>
+            </div>
+            <Siguiente
+              etiqueta="Siguiente paso"
+              titulo="Estamos revisando tu inmueble"
+              texto="Te avisamos cuando esté publicado. Suele tardar 1 día hábil."
+              accion="Ver mi inmueble"
+              href="/plataforma/vender"
+            />
+          </Card>
+        </div>
+      </section>
+
+      <section className="flex flex-col gap-4">
+        <h2 className="text-[24px]">Herramientas</h2>
+        <div className="grid gap-5 lg:grid-cols-3">
+          <Card className="gap-3">
+            <h3 className="text-2xl">¿Cuánto recibirías?</h3>
+            <p className="text-muted-foreground">
+              Descuenta comisión y gastos de escrituración al precio de venta.
+            </p>
+            <b className="text-[28px]">
+              $ 1.176 M <span className="text-base text-muted-foreground">aprox.</span>
+            </b>
+            <div aria-hidden className="flex h-3 overflow-hidden rounded-md">
+              <i className="w-[94%] bg-primary" />
+              <i className="w-[6%] bg-[#CDD2D7]" />
+            </div>
+            <div className="flex flex-wrap gap-x-5 gap-y-1 text-[14px]">
+              <span className="flex items-center gap-2">
+                <u className="size-2.5 rounded-sm bg-primary no-underline" />
+                Recibes 94 %
+              </span>
+              <span className="flex items-center gap-2">
+                <u className="size-2.5 rounded-sm bg-[#CDD2D7] no-underline" />
+                Gastos 6 %
+              </span>
+            </div>
+            <CalcularRecibes />
+          </Card>
+
+          <PreparaInmuebles />
+
+          <Card className="gap-4">
+            <h3 className="text-2xl">Tu asesor Serrano</h3>
+            <div className="flex items-start gap-3.5">
+              <span className="flex size-14 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground">
+                <Headset aria-hidden className="size-6" />
+              </span>
+              <div className="flex flex-col">
+                <b>Un asesor te acompaña</b>
+                <span className="text-muted-foreground">
+                  Te escribirá cuando agendes tu primera visita o publiques tu
+                  inmueble.
+                </span>
+              </div>
+            </div>
+            <ContactAdvisorButton className="mt-auto w-full" />
+          </Card>
+        </div>
+      </section>
+    </>
+  )
+}

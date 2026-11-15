@@ -1,0 +1,340 @@
+/* Datos de ejemplo de la agenda de visitas (los mismos de las láminas de Claude Design).
+   Todo ocurre en noviembre de 2026; "hoy" es el domingo 8. Se reemplaza por la API real más adelante. */
+
+export const MES = "Noviembre 2026"
+export const HOY = 8
+export const DIAS_CORTOS = [
+  "Lun",
+  "Mar",
+  "Mié",
+  "Jue",
+  "Vie",
+  "Sáb",
+  "Dom",
+] as const
+const DIAS_LARGOS = [
+  "lunes",
+  "martes",
+  "miércoles",
+  "jueves",
+  "viernes",
+  "sábado",
+  "domingo",
+]
+
+/** Posición del día (lunes = 0). El 1 de noviembre de 2026 es domingo. */
+export const idx = (d: number) => (d + 5) % 7
+
+export const nombreDia = (d: number) =>
+  `${DIAS_LARGOS[idx(d)]} ${d} de noviembre`
+export const nombreCorto = (d: number) => `${DIAS_CORTOS[idx(d)]}. ${d} nov.`
+
+/** "9:45" → "9:45 a. m." */
+export function hora12(h: string) {
+  const [hh, mm] = h.split(":").map(Number)
+  if (hh === 12) return `12:${String(mm).padStart(2, "0")} p. m.`
+  return `${hh > 12 ? hh - 12 : hh}:${String(mm).padStart(2, "0")} ${hh >= 12 ? "p. m." : "a. m."}`
+}
+
+/** Minutos desde las 0:00. */
+export const minutos = (h: string) => {
+  const [hh, mm] = h.split(":").map(Number)
+  return hh * 60 + mm
+}
+
+/* ---- Horarios que deja quien atiende ---- */
+
+const SEMANA = [
+  "9:00",
+  "9:45",
+  "10:30",
+  "11:15",
+  "14:00",
+  "14:45",
+  "15:30",
+  "16:15",
+]
+const SABADO = ["9:00", "9:45", "10:30", "11:15"]
+
+/** Horas ya tomadas por otras visitas (no se ofrecen). */
+const tomadas: Record<number, string[]> = {
+  10: ["9:45"],
+  11: ["14:00"],
+  12: ["15:30"],
+  14: ["10:30", "11:15"],
+}
+
+/** Del 9 de noviembre en adelante, de lunes a sábado (aviso mínimo de 24 horas). */
+export const hayHorarios = (d: number) => d >= 9 && d <= 30 && idx(d) !== 6
+
+export function horasLibres(d: number) {
+  if (!hayHorarios(d)) return []
+  const base = idx(d) === 5 ? SABADO : SEMANA
+  return base.filter((h) => !(tomadas[d] ?? []).includes(h))
+}
+
+/* ---- Visitas del usuario (las que atiende y las que hará) ---- */
+
+export type TipoVisita = "atiendo" | "voy"
+export type EstadoVisita = "confirmada" | "pendiente"
+
+export type Visita = {
+  id: string
+  dia: number
+  hora: string
+  tipo: TipoVisita
+  estado: EstadoVisita
+  /** Quien pide (si atiendo) o inmueble (si voy). */
+  quien: string
+  iniciales: string
+  inmueble: string
+  inmuebleId?: string
+  personas: number
+  mensaje?: string
+  /** Visita del comprador con su pantalla de detalle. */
+  detalle?: string
+  /** Texto corto para el calendario. */
+  corto: string
+}
+
+export const visitasIniciales: Visita[] = [
+  {
+    id: "v0",
+    dia: 9,
+    hora: "11:15",
+    tipo: "voy",
+    estado: "confirmada",
+    quien: "Apartamento en Cabecera",
+    iniciales: "AC",
+    inmueble: "Apartamento en Cabecera",
+    personas: 2,
+    detalle: "vc-001",
+    corto: "Apto.",
+  },
+  {
+    id: "v1",
+    dia: 10,
+    hora: "9:45",
+    tipo: "atiendo",
+    estado: "confirmada",
+    quien: "Paola Ruiz",
+    iniciales: "PR",
+    inmueble: "Casa en Cabecera",
+    personas: 2,
+    corto: "Paola",
+  },
+  {
+    id: "r1",
+    dia: 10,
+    hora: "10:30",
+    tipo: "atiendo",
+    estado: "pendiente",
+    quien: "Mariana Torres",
+    iniciales: "MT",
+    inmueble: "Casa en Cabecera",
+    personas: 2,
+    mensaje:
+      "Voy con mi pareja. Nos interesa ver el jardín interior y la zona de garaje.",
+    corto: "Mariana",
+  },
+  {
+    id: "r2",
+    dia: 11,
+    hora: "14:00",
+    tipo: "atiendo",
+    estado: "pendiente",
+    quien: "Andrés Martínez",
+    iniciales: "AM",
+    inmueble: "Casa en Cabecera",
+    personas: 1,
+    corto: "Andrés",
+  },
+  {
+    id: "v3",
+    dia: 12,
+    hora: "15:30",
+    tipo: "atiendo",
+    estado: "confirmada",
+    quien: "Sergio Vélez",
+    iniciales: "SV",
+    inmueble: "Lote en Piedecuesta",
+    personas: 1,
+    corto: "Sergio",
+  },
+  {
+    id: "v4",
+    dia: 13,
+    hora: "16:15",
+    tipo: "voy",
+    estado: "pendiente",
+    quien: "Casa Los Cámbulos",
+    iniciales: "CL",
+    inmueble: "Casa Los Cámbulos",
+    inmuebleId: "casa-los-cambulos",
+    personas: 2,
+    detalle: "vc-002",
+    corto: "Cámbulos",
+  },
+  {
+    id: "v5",
+    dia: 14,
+    hora: "10:30",
+    tipo: "atiendo",
+    estado: "confirmada",
+    quien: "Daniela Pardo",
+    iniciales: "DP",
+    inmueble: "Casa en Cabecera",
+    personas: 2,
+    corto: "Daniela",
+  },
+  {
+    id: "r3",
+    dia: 14,
+    hora: "11:15",
+    tipo: "atiendo",
+    estado: "pendiente",
+    quien: "Laura Gómez",
+    iniciales: "LG",
+    inmueble: "Lote en Piedecuesta",
+    personas: 3,
+    mensaje: "Vamos con mi papá, que es quien decide.",
+    corto: "Laura",
+  },
+  {
+    id: "v6",
+    dia: 17,
+    hora: "9:00",
+    tipo: "atiendo",
+    estado: "confirmada",
+    quien: "Luis Parra",
+    iniciales: "LP",
+    inmueble: "Casa en Cabecera",
+    personas: 1,
+    corto: "Luis",
+  },
+  {
+    id: "v7",
+    dia: 19,
+    hora: "14:00",
+    tipo: "voy",
+    estado: "confirmada",
+    quien: "Torres del Valle",
+    iniciales: "TV",
+    inmueble: "Torres del Valle",
+    personas: 2,
+    detalle: "vc-001",
+    corto: "Torres",
+  },
+  {
+    id: "v8",
+    dia: 21,
+    hora: "10:30",
+    tipo: "atiendo",
+    estado: "confirmada",
+    quien: "Natalia Cruz",
+    iniciales: "NC",
+    inmueble: "Casa en Cabecera",
+    personas: 1,
+    corto: "Natalia",
+  },
+  {
+    id: "v9",
+    dia: 21,
+    hora: "11:15",
+    tipo: "atiendo",
+    estado: "confirmada",
+    quien: "Julián Rojas",
+    iniciales: "JR",
+    inmueble: "Casa en Cabecera",
+    personas: 1,
+    corto: "Julián",
+  },
+  {
+    id: "v10",
+    dia: 21,
+    hora: "15:00",
+    tipo: "atiendo",
+    estado: "confirmada",
+    quien: "Marta Salazar",
+    iniciales: "MS",
+    inmueble: "Casa en Cabecera",
+    personas: 2,
+    corto: "Marta",
+  },
+]
+
+export const getVisita = (id: string) =>
+  visitasIniciales.find((v) => v.id === id)
+
+/** Solicitudes por responder (las que atiendo y están pendientes). */
+export const solicitudes = visitasIniciales.filter(
+  (v) => v.tipo === "atiendo" && v.estado === "pendiente"
+)
+
+/* ---- Visitas del comprador: estados de una solicitud ---- */
+
+export type VisitaComprador =
+  | {
+      id: string
+      estado: "confirmada"
+      inmuebleId: string
+      dia: number
+      hora: string
+      personas: number
+    }
+  | {
+      id: string
+      estado: "propuesta"
+      inmuebleId: string
+      dia: number
+      hora: string
+      personas: number
+      opciones: { dia: number; hora: string }[]
+      mensaje: string
+    }
+  | {
+      id: string
+      estado: "rechazada"
+      inmuebleId: string
+      dia: number
+      hora: string
+      personas: number
+      mensaje: string
+    }
+
+export const visitasComprador: VisitaComprador[] = [
+  {
+    id: "vc-001",
+    estado: "confirmada",
+    inmuebleId: "casa-los-cambulos",
+    dia: 10,
+    hora: "10:30",
+    personas: 2,
+  },
+  {
+    id: "vc-002",
+    estado: "propuesta",
+    inmuebleId: "casa-los-cambulos",
+    dia: 10,
+    hora: "10:30",
+    personas: 2,
+    opciones: [
+      { dia: 11, hora: "9:45" },
+      { dia: 11, hora: "14:00" },
+    ],
+    mensaje: "Ese día a esa hora no puedo. ¿Te sirve el miércoles?",
+  },
+  {
+    id: "vc-003",
+    estado: "rechazada",
+    inmuebleId: "casa-los-cambulos",
+    dia: 10,
+    hora: "10:30",
+    personas: 2,
+    mensaje:
+      "Esa semana estaré de viaje. Puedes pedir una visita desde el lunes 23.",
+  },
+]
+
+export const getVisitaComprador = (id: string) =>
+  visitasComprador.find((v) => v.id === id)

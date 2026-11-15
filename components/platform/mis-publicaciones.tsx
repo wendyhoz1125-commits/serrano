@@ -1,0 +1,528 @@
+"use client"
+
+import Link from "@/components/site/link"
+import { abrirChat } from "@/lib/conversaciones"
+import {
+  CircleAlert,
+  Eye,
+  EyeOff,
+  MessageCircle,
+  MoreVertical,
+  Pencil,
+  Search,
+  Tag,
+  TriangleAlert,
+} from "lucide-react"
+import { useMemo, useState } from "react"
+
+import { Photo } from "@/components/photo"
+import { AutoCloseMenus } from "@/components/site/auto-close-menus"
+import { Badge } from "@/components/ui/badge"
+import { Button, buttonVariants } from "@/components/ui/button"
+import { Tip } from "@/components/ui/tooltip"
+import { Card } from "@/components/ui/card"
+import { Dialog, DialogClose, DialogContent, DialogFooter } from "@/components/ui/dialog"
+import { Input, Select } from "@/components/ui/input"
+import { formatCOP } from "@/lib/format"
+import { publicaciones, type Publicacion } from "@/lib/ofertas"
+import { cn } from "@/lib/utils"
+
+type Estado = Publicacion["estado"]
+
+const POR_PAGINA = 10
+
+const estadoVariante = {
+  Publicado: "success",
+  Oculta: "secondary",
+  "En revisión": "brand",
+  "Cambios solicitados": "info",
+  Borrador: "secondary",
+} as const
+
+const estados: Estado[] = [
+  "Borrador",
+  "En revisión",
+  "Cambios solicitados",
+  "Publicado",
+  "Oculta",
+]
+
+type Accion = {
+  label: string
+  href?: string
+  /** Abre otro sitio (por ejemplo WhatsApp) en una pestaña nueva. */
+  externo?: boolean
+  /** Acción que cambia el estado en la misma pantalla (sin ir a otra página). */
+  onClick?: () => void
+  icon: React.ReactNode
+  principal?: boolean
+  peligro?: boolean
+}
+
+const ic = "size-[18px]"
+
+type Cambios = {
+  alternar: (id: string) => void
+  pedirEliminar: (p: Publicacion) => void
+}
+
+function acciones(p: Publicacion, { alternar, pedirEliminar }: Cambios): Accion[] {
+  const ofertas = `/plataforma/vender/ofertas/${p.id}`
+  const asesor: Accion = {
+    label: "Contactar con un asesor",
+    onClick: () => abrirChat(),
+    icon: <MessageCircle aria-hidden className={ic} />,
+  }
+  switch (p.estado) {
+    case "Cambios solicitados":
+      return [
+        {
+          label: "Ver ajustes",
+          href: `/plataforma/publicar/ajustes/${p.id}`,
+          icon: <TriangleAlert aria-hidden className={ic} />,
+          principal: true,
+        },
+        asesor,
+      ]
+    case "Borrador":
+      return [
+        {
+          label: "Continuar",
+          href: "/plataforma/publicar",
+          icon: <Pencil aria-hidden className={ic} />,
+          principal: true,
+        },
+        {
+          label: "Eliminar borrador",
+          onClick: () => pedirEliminar(p),
+          icon: <TriangleAlert aria-hidden className={ic} />,
+          peligro: true,
+        },
+      ]
+    case "En revisión":
+      return [
+        {
+          label: "Ver estado",
+          href: "/plataforma/publicar",
+          icon: <Eye aria-hidden className={ic} />,
+          principal: true,
+        },
+        asesor,
+        {
+          label: "Retirar de revisión",
+          href: "#",
+          icon: <TriangleAlert aria-hidden className={ic} />,
+          peligro: true,
+        },
+      ]
+    case "Oculta":
+      return [
+        {
+          label: "Mostrar publicación",
+          onClick: () => alternar(p.id),
+          icon: <Eye aria-hidden className={ic} />,
+          principal: true,
+        },
+        ...(p.ofertas.length > 0
+          ? [
+              {
+                label: `Ver ofertas (${p.ofertas.length})`,
+                href: ofertas,
+                icon: <Tag aria-hidden className={ic} />,
+              },
+            ]
+          : []),
+        {
+          label: "Editar",
+          href: `/plataforma/publicar/editar-${p.tipo === "proyecto" ? "proyecto" : "inmueble"}`,
+          icon: <Pencil aria-hidden className={ic} />,
+        },
+      ]
+    default:
+      return [
+        ...(p.ofertas.length > 0
+          ? [
+              {
+                label: `Ver ofertas (${p.ofertas.length})`,
+                href: ofertas,
+                icon: <Tag aria-hidden className={ic} />,
+                principal: true,
+              },
+            ]
+          : []),
+        {
+          label: "Editar",
+          href: `/plataforma/publicar/editar-${p.tipo === "proyecto" ? "proyecto" : "inmueble"}`,
+          icon: <Pencil aria-hidden className={ic} />,
+        },
+        {
+          label: "Ocultar publicación",
+          onClick: () => alternar(p.id),
+          icon: <EyeOff aria-hidden className={ic} />,
+        },
+      ]
+  }
+}
+
+function Acciones({ p, cambios }: { p: Publicacion; cambios: Cambios }) {
+  return (
+    <details data-autoclose className="group/acc relative">
+      <Tip label="Acciones" side="left">
+      <summary
+        aria-label={`Acciones de ${p.nombre}`}
+        aria-haspopup="menu"
+        className={cn(
+          buttonVariants({ variant: "outline", size: "icon" }),
+          "cursor-pointer list-none group-open/acc:border-primary [&::-webkit-details-marker]:hidden"
+        )}
+      >
+        <MoreVertical aria-hidden className="size-4" />
+      </summary>
+      </Tip>
+      <div
+        role="menu"
+        className="absolute top-full right-0 z-30 mt-2 flex min-w-[230px] flex-col gap-0.5 rounded-lg bg-popover p-1 text-popover-foreground shadow-md ring-1 ring-foreground/10"
+      >
+        {acciones(p, cambios).map((a) => {
+          const clase = cn(
+            "flex min-h-8 w-full cursor-pointer items-center gap-2 rounded-md px-2 text-left text-sm hover:bg-accent [&_svg]:size-4",
+            a.peligro && "text-destructive"
+          )
+          return a.onClick ? (
+            <button
+              key={a.label}
+              type="button"
+              role="menuitem"
+              onClick={(e) => {
+                a.onClick?.()
+                e.currentTarget.closest("details")?.removeAttribute("open")
+              }}
+              className={clase}
+            >
+              {a.icon}
+              {a.label}
+            </button>
+          ) : (
+            <Link
+              key={a.label}
+              href={a.href ?? "#"}
+              role="menuitem"
+              className={clase}
+              {...(a.externo
+                ? { target: "_blank", rel: "noopener noreferrer" }
+                : {})}
+            >
+              {a.icon}
+              {a.label}
+            </Link>
+          )
+        })}
+      </div>
+    </details>
+  )
+}
+
+/** "Llevas 3 de 7 pasos" → { hechos: 3, total: 7 } */
+function progreso(p: Publicacion) {
+  const m = p.texto.match(/(\d+) de (\d+) pasos/)
+  return m ? { hechos: Number(m[1]), total: Number(m[2]) } : null
+}
+
+function detalle(p: Publicacion) {
+  const nuevas = p.ofertas.filter((o) => o.estado === "nueva").length
+  if (p.estado === "Oculta")
+    return "No aparece en la web. Puedes mostrarla cuando quieras."
+  if (p.estado !== "Publicado") return p.texto
+  const partes = [p.texto.replace(/\.$/, "")]
+  if (p.vistas) partes.push(`${p.vistas.toLocaleString("es-CO")} vistas`)
+  if (p.ofertas.length)
+    partes.push(
+      `${p.ofertas.length} ofertas${nuevas ? ` (${nuevas} ${nuevas === 1 ? "nueva" : "nuevas"})` : ""}`
+    )
+  return partes.join(" · ") + "."
+}
+
+function Tarjeta({ p, cambios }: { p: Publicacion; cambios: Cambios }) {
+  const nuevas = p.ofertas.filter((o) => o.estado === "nueva").length
+  const prog = p.estado === "Borrador" ? progreso(p) : null
+  return (
+    <Card className="relative cursor-pointer flex-row items-center gap-5 p-5 transition-[background-color,box-shadow,transform] duration-150 hover:bg-accent/50 hover:shadow-md hover:ring-foreground/30 active:translate-y-px active:bg-accent active:shadow-none max-sm:flex-col max-sm:items-stretch">
+      <div className="relative h-[88px] w-[112px] shrink-0 overflow-hidden rounded-xl max-sm:h-40 max-sm:w-full">
+        <Photo tone={p.tone} label={p.nombre} />
+      </div>
+      <div className="flex min-w-0 flex-1 flex-col gap-1.5 sm:pr-12">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <h2 className="text-xl">
+            {/* Toda la tarjeta es un enlace a cómo se ve la ficha publicada. */}
+            <Link
+              href={`/plataforma/${p.tipo === "proyecto" ? "proyectos" : "ventas"}/${p.id}`}
+              className="after:absolute after:inset-0 after:rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+            >
+              {p.nombre}
+            </Link>
+          </h2>
+          <Badge variant={estadoVariante[p.estado]}>{p.estado}</Badge>
+        </div>
+        <span className="text-muted-foreground">
+          {p.ciudad}
+          {p.tipo === "proyecto" ? " · Proyecto" : ""} ·{" "}
+          {p.precioDesde ? "Desde " : ""}
+          {formatCOP(p.precio)}
+        </span>
+        <span>{detalle(p)}</span>
+        {prog && (
+          <div
+            role="progressbar"
+            aria-valuenow={prog.hechos}
+            aria-valuemin={0}
+            aria-valuemax={prog.total}
+            aria-label="Pasos completados"
+            className="h-2 max-w-[320px] overflow-hidden rounded-full bg-border"
+          >
+            <i
+              className="block h-full rounded-full bg-primary"
+              style={{ width: `${(prog.hechos / prog.total) * 100}%` }}
+            />
+          </div>
+        )}
+        {p.ofertas.length > 0 && (
+          <div className="relative z-10 mt-1 flex flex-wrap items-center gap-3 self-start">
+            <Link
+              href={`/plataforma/vender/ofertas/${p.id}`}
+              className={buttonVariants({ size: "sm" })}
+            >
+              Ver ofertas ({p.ofertas.length})
+            </Link>
+            {nuevas > 0 && (
+              <Badge variant="brand">
+                {nuevas} {nuevas === 1 ? "nueva" : "nuevas"}
+              </Badge>
+            )}
+          </div>
+        )}
+      </div>
+      <div className="absolute top-3.5 right-3.5 z-20 [&:has(details[open])]:z-40">
+        <Acciones p={p} cambios={cambios} />
+      </div>
+    </Card>
+  )
+}
+
+export function MisPublicaciones() {
+  const [estado, setEstado] = useState<"" | Estado>("")
+  const [q, setQ] = useState("")
+  const [pagina, setPagina] = useState(1)
+  const [ocultas, setOcultas] = useState<string[]>([])
+  const [eliminadas, setEliminadas] = useState<string[]>([])
+  const [aEliminar, setAEliminar] = useState<Publicacion | null>(null)
+  const alternar = (id: string) =>
+    setOcultas((l) => (l.includes(id) ? l.filter((x) => x !== id) : [...l, id]))
+  const lista = useMemo<Publicacion[]>(
+    () =>
+      publicaciones
+        .filter((p) => !eliminadas.includes(p.id))
+        .map((p) => (ocultas.includes(p.id) ? { ...p, estado: "Oculta" } : p)),
+    [ocultas, eliminadas]
+  )
+
+  const publicadas = lista.filter((p) => p.estado === "Publicado")
+  const numeros: [string, number][] = [
+    ["Publicados", publicadas.length],
+    ["Vistas (últimos 30 días)", publicadas.reduce((t, p) => t + (p.vistas ?? 0), 0)],
+    ["Visitas agendadas", publicadas.reduce((t, p) => t + (p.visitas ?? 0), 0)],
+    [
+      "Ofertas activas",
+      publicadas.reduce(
+        (t, p) =>
+          t + p.ofertas.filter((o) => o.estado === "nueva" || o.estado === "contraoferta").length,
+        0
+      ),
+    ],
+  ]
+  const items = useMemo(() => {
+    const t = q.trim().toLowerCase()
+    return lista.filter(
+      (p) =>
+        (!estado || p.estado === estado) &&
+        (!t || `${p.nombre} ${p.ciudad}`.toLowerCase().includes(t))
+    )
+  }, [lista, estado, q])
+  const totalPaginas = Math.max(1, Math.ceil(items.length / POR_PAGINA))
+  const actual = Math.min(pagina, totalPaginas)
+  const desde = (actual - 1) * POR_PAGINA
+  const visibles = items.slice(desde, desde + POR_PAGINA)
+
+  return (
+    <>
+      <AutoCloseMenus />
+
+      <Dialog
+        open={aEliminar !== null}
+        onOpenChange={(abierto) => !abierto && setAEliminar(null)}
+      >
+        <DialogContent
+          title="¿Eliminar este borrador?"
+          description={`Se borra «${aEliminar?.nombre ?? ""}» y todo lo que llevas hecho. No se puede deshacer.`}
+        >
+          <DialogFooter>
+            <DialogClose render={<Button variant="outline" />}>
+              Cancelar
+            </DialogClose>
+            <Button
+              variant="destructive"
+              onClick={() => {
+                if (aEliminar)
+                  setEliminadas((l) => [...l, aEliminar.id])
+                setAEliminar(null)
+              }}
+            >
+              Sí, eliminar
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <div className="@container">
+        <div
+          aria-label="Cómo funciona"
+          className="flex flex-col gap-2 rounded-xl border border-border bg-accent px-5 py-3.5 text-[14px] @min-[925px]:flex-row @min-[925px]:items-center @min-[925px]:gap-x-4"
+        >
+          <b>Cómo funciona</b>
+          {[
+            "Creas tu inmueble",
+            "Serrano lo revisa en 1 a 2 días hábiles",
+            "Se publica cuando lo aprueba",
+          ].map((t, k) => (
+            <span key={t} className="flex items-center gap-x-4">
+              <span
+                aria-hidden
+                className={cn(k === 0 && "@min-[925px]:hidden")}
+              >
+                →
+              </span>
+              <span className="flex items-center gap-2">
+                <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-bold text-primary-foreground">
+                  {k + 1}
+                </span>
+                {t}
+              </span>
+            </span>
+          ))}
+        </div>
+      </div>
+
+      <dl className="m-0 grid gap-4 grid-cols-[repeat(auto-fit,minmax(min(100%,200px),1fr))]">
+        {numeros.map(([titulo, valor]) => (
+          <div
+            key={titulo}
+            className="flex flex-col gap-0.5 rounded-xl border border-border bg-background px-[18px] py-3.5"
+          >
+            <dt className="text-[14px] whitespace-nowrap text-muted-foreground">
+              {titulo}
+            </dt>
+            <dd className="m-0 font-heading text-[22px] font-semibold">
+              {valor.toLocaleString("es-CO")}
+            </dd>
+          </div>
+        ))}
+      </dl>
+
+      <div
+        role="search"
+        aria-label="Buscar y filtrar inmuebles"
+        className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_260px]"
+      >
+        <div className="relative">
+          <Search
+            aria-hidden
+            className="pointer-events-none absolute top-1/2 left-3 size-5 -translate-y-1/2 text-muted-foreground"
+          />
+          <Input
+            type="search"
+            value={q}
+            onChange={(e) => {
+              setQ(e.target.value)
+              setPagina(1)
+            }}
+            placeholder="Buscar por nombre, ciudad o dirección"
+            aria-label="Buscar inmuebles"
+            className="pl-10"
+          />
+        </div>
+        <Select
+          aria-label="Filtrar por estado"
+          value={estado}
+          onChange={(e) => {
+            setEstado(e.target.value as "" | Estado)
+            setPagina(1)
+          }}
+        >
+          <option value="">
+            Todos los estados ({lista.length})
+          </option>
+          {estados.map((e) => (
+            <option key={e} value={e}>
+              {e} ({lista.filter((p) => p.estado === e).length})
+            </option>
+          ))}
+        </Select>
+      </div>
+
+      {items.length === 0 ? (
+        <Card className="items-center gap-2 px-8 py-10 text-center">
+          <CircleAlert aria-hidden className="size-8" />
+          <b className="text-lg">No encontramos resultados</b>
+          <span className="text-muted-foreground">
+            Cambia la búsqueda o los filtros para ver más.
+          </span>
+        </Card>
+      ) : (
+        <section className="flex flex-col gap-4">
+          {visibles.map((p) => (
+            <Tarjeta key={p.id} p={p} cambios={{ alternar, pedirEliminar: setAEliminar }} />
+          ))}
+        </section>
+      )}
+
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
+        <p className="m-0 text-muted-foreground">
+          {items.length === 0
+            ? "Sin resultados"
+            : `Mostrando ${desde + 1}–${desde + visibles.length} de ${items.length} inmuebles y proyectos`}
+        </p>
+        <nav
+          aria-label="Paginación"
+          className="flex flex-wrap justify-end gap-3"
+        >
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={actual === 1}
+            onClick={() => setPagina(actual - 1)}
+          >
+            ← Anterior
+          </Button>
+          {Array.from({ length: totalPaginas }, (_, k) => k + 1).map((n) => (
+            <Button
+              key={n}
+              size="sm"
+              variant={n === actual ? "default" : "outline"}
+              aria-current={n === actual ? "page" : undefined}
+              onClick={() => setPagina(n)}
+            >
+              {n}
+            </Button>
+          ))}
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={actual === totalPaginas}
+            onClick={() => setPagina(actual + 1)}
+          >
+            Siguiente →
+          </Button>
+        </nav>
+      </div>
+    </>
+  )
+}

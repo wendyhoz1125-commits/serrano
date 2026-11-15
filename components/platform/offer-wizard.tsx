@@ -1,0 +1,427 @@
+"use client"
+
+import Link from "@/components/site/link"
+import { Banknote, Landmark, Layers } from "lucide-react"
+import { useState } from "react"
+
+import {
+  BackLink,
+  Field,
+  MoneyInput,
+  Note,
+  OfertableCard,
+  PageHead,
+  RadioTiles,
+  ResultCard,
+  Rows,
+  Stepper,
+  Timeline,
+} from "@/components/platform/parts"
+import { Button, buttonVariants } from "@/components/ui/button"
+import { Card } from "@/components/ui/card"
+import { Checkbox } from "@/components/ui/checkbox"
+import { Select } from "@/components/ui/input"
+import { formatCOP } from "@/lib/format"
+import {
+  diferenciaPct,
+  formaPagoLabel,
+  type FormaPago,
+  type Ofertable,
+} from "@/lib/ofertas"
+
+const pasos = ["Tu oferta", "Confirmar", "Listo"]
+
+const diasVigencia = ["3 días", "5 días", "7 días", "10 días"]
+const plazosEscrituras = [
+  "En 30 días",
+  "En 45 días",
+  "En 60 días",
+  "En 90 días",
+]
+
+/** Hacer una oferta: tu oferta → confirmar → oferta enviada. */
+export function OfferWizard({ o }: { o: Ofertable }) {
+  const [paso, setPaso] = useState(0)
+  const [monto, setMonto] = useState(
+    Math.round((o.price * 0.955) / 1_000_000) * 1_000_000
+  )
+  const [pago, setPago] = useState<FormaPago>("credito")
+  const [financia, setFinancia] = useState(
+    Math.round((o.price * 0.7) / 1_000_000) * 1_000_000
+  )
+  const [credito, setCredito] = useState("Tengo una preaprobación")
+  const [escrituras, setEscrituras] = useState("En 60 días")
+  const [vigencia, setVigencia] = useState("5 días")
+  const [mensaje, setMensaje] = useState(
+    "Estamos muy interesados. Podemos firmar la promesa esta misma semana."
+  )
+  const [acepta, setAcepta] = useState(false)
+  const [intento, setIntento] = useState(false)
+
+  const errorMonto = monto <= 0 ? "Escribe cuánto quieres ofrecer." : undefined
+  const errorFinancia =
+    pago !== "contado" && financia > monto
+      ? "No puede ser más que tu oferta."
+      : undefined
+  const puedeContinuar = !errorMonto && !errorFinancia
+  const cuotaInicial = Math.max(monto - (pago === "contado" ? 0 : financia), 0)
+  const verb = o.kind === "proyecto" ? "este proyecto" : "este inmueble"
+
+  const resumenPago =
+    pago === "contado"
+      ? "De contado"
+      : `${formaPagoLabel[pago]} · financias ${formatCOP(financia)}`
+
+  if (paso === 2) {
+    return (
+      <>
+        <PageHead title="Oferta enviada" subtitle="Ya le avisamos al dueño." />
+        <Stepper steps={pasos} now={2} />
+        <ResultCard
+          title="Enviaste tu oferta"
+          chip={`Vale hasta el ${vigencia === "3 días" ? "12" : vigencia === "5 días" ? "13" : vigencia === "7 días" ? "15" : "18"} de noviembre`}
+          actions={
+            <>
+              <Link
+                href="/plataforma/mis-ofertas/of-001"
+                className={buttonVariants()}
+              >
+                Ver mis ofertas
+              </Link>
+              <Link
+                href="/financiacion"
+                className={buttonVariants({ variant: "outline" })}
+              >
+                Simular mi crédito
+              </Link>
+            </>
+          }
+        >
+          {formatCOP(monto)} por {o.name}. <b>Todavía no hay acuerdo:</b> el
+          dueño la revisa y te responde.
+        </ResultCard>
+        <div className="grid gap-5 grid-cols-[repeat(auto-fit,minmax(min(100%,max(320px,calc(50%_-_10px))),1fr))]">
+          <Card>
+            <h3 className="text-2xl">Qué sigue</h3>
+            <Timeline
+              items={[
+                {
+                  state: "done",
+                  title: "Oferta enviada",
+                  text: "Hoy, 8 de noviembre",
+                },
+                {
+                  state: "now",
+                  title: "El dueño la revisa",
+                  text: "Con el asesor de Serrano, hasta en 5 días",
+                },
+                {
+                  state: "todo",
+                  title: "Respuesta",
+                  text: "Acepta, contraoferta o rechaza",
+                },
+                {
+                  state: "todo",
+                  title: "Acuerdo",
+                  text: "Firman la promesa de compraventa",
+                },
+              ]}
+            />
+          </Card>
+          <Card>
+            <h3 className="text-2xl">Mientras tanto</h3>
+            <ul className="flex flex-col gap-2.5">
+              {[
+                "Te avisamos por correo y WhatsApp",
+                "Puedes retirar tu oferta cuando quieras",
+                "Puedes simular tu crédito",
+              ].map((t) => (
+                <li
+                  key={t}
+                  className="flex items-baseline justify-between gap-3 border-t border-border pt-2.5 first:border-t-0 first:pt-0"
+                >
+                  {t}
+                  <span aria-hidden className="font-bold text-success">
+                    ✓
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </Card>
+        </div>
+      </>
+    )
+  }
+
+  return (
+    <>
+      <PageHead
+        title="Hacer una oferta"
+        subtitle={`Paso ${paso + 1} de 3 · ${o.name}`}
+        actions={
+          <BackLink
+            href={
+              o.kind === "proyecto" ? `/proyectos/${o.id}` : `/ventas/${o.id}`
+            }
+          >
+            Volver a la ficha
+          </BackLink>
+        }
+      />
+      <Stepper steps={pasos} now={paso} />
+
+      <div className="grid items-start gap-7 lg:grid-cols-[minmax(0,1fr)_340px]">
+        {paso === 0 ? (
+          <Card key="p0" className="step-in gap-6">
+            <div>
+              <h2 className="text-[24px]">¿Cuánto quieres ofrecer?</h2>
+              <p className="mt-1 text-[14px]">
+                Cuéntale al dueño tu oferta y cómo piensas pagarla.
+              </p>
+            </div>
+
+            <Field
+              label="Tu oferta"
+              error={intento ? errorMonto : undefined}
+              hint={
+                monto > 0
+                  ? `${diferenciaPct(monto, o.price)} (${formatCOP(o.price)}).`
+                  : undefined
+              }
+            >
+              {(id) => (
+                <MoneyInput
+                  id={id}
+                  value={monto}
+                  onChange={setMonto}
+                  invalid={intento && !!errorMonto}
+                />
+              )}
+            </Field>
+
+            <div className="flex flex-col gap-2.5">
+              <b>¿Cómo vas a pagar?</b>
+              <RadioTiles
+                label="Forma de pago"
+                value={pago}
+                onChange={setPago}
+                options={[
+                  {
+                    value: "contado",
+                    title: "De contado",
+                    text: "Con recursos propios.",
+                    icon: <Banknote aria-hidden />,
+                  },
+                  {
+                    value: "credito",
+                    title: "Con crédito",
+                    text: "Hipotecario o de vivienda.",
+                    icon: <Landmark aria-hidden />,
+                  },
+                  {
+                    value: "mixto",
+                    title: "Mixto",
+                    text: "Parte propia y parte crédito.",
+                    icon: <Layers aria-hidden />,
+                  },
+                ]}
+              />
+            </div>
+
+            {pago !== "contado" && (
+              <>
+                <div className="grid gap-5 grid-cols-[repeat(auto-fit,minmax(min(100%,max(320px,calc(50%_-_10px))),1fr))]">
+                  <Field
+                    label="Cuánto financias"
+                    error={intento ? errorFinancia : undefined}
+                    hint={`Tu cuota inicial sería ${formatCOP(cuotaInicial)}.`}
+                  >
+                    {(id) => (
+                      <MoneyInput
+                        id={id}
+                        value={financia}
+                        onChange={setFinancia}
+                        invalid={intento && !!errorFinancia}
+                      />
+                    )}
+                  </Field>
+                  <Field label="¿Ya tienes el crédito?">
+                    {(id) => (
+                      <Select
+                        id={id}
+                        value={credito}
+                        onChange={(e) => setCredito(e.target.value)}
+                      >
+                        <option>Tengo una preaprobación</option>
+                        <option>Lo estoy tramitando</option>
+                        <option>Todavía no lo he pedido</option>
+                      </Select>
+                    )}
+                  </Field>
+                </div>
+                <Link
+                  href="/financiacion"
+                  className="w-fit font-semibold underline"
+                >
+                  Simular mi crédito
+                </Link>
+              </>
+            )}
+
+            <div className="grid gap-5 grid-cols-[repeat(auto-fit,minmax(min(100%,max(320px,calc(50%_-_10px))),1fr))]">
+              <Field label="Fecha deseada de escrituras">
+                {(id) => (
+                  <Select
+                    id={id}
+                    value={escrituras}
+                    onChange={(e) => setEscrituras(e.target.value)}
+                  >
+                    {plazosEscrituras.map((p) => (
+                      <option key={p}>{p}</option>
+                    ))}
+                  </Select>
+                )}
+              </Field>
+              <Field
+                label="Tu oferta vale por"
+                hint="Después de ese plazo se vence sola."
+              >
+                {(id) => (
+                  <Select
+                    id={id}
+                    value={vigencia}
+                    onChange={(e) => setVigencia(e.target.value)}
+                  >
+                    {diasVigencia.map((p) => (
+                      <option key={p}>{p}</option>
+                    ))}
+                  </Select>
+                )}
+              </Field>
+            </div>
+
+            <Field label="Mensaje para el dueño (opcional)">
+              {(id) => (
+                <textarea
+                  id={id}
+                  value={mensaje}
+                  onChange={(e) => setMensaje(e.target.value)}
+                  rows={3}
+                  className="w-full resize-y rounded-lg border border-input bg-background px-3 py-2 text-base outline-none hover:border-primary focus:border-primary focus:ring-[3px] focus:ring-ring/40"
+                />
+              )}
+            </Field>
+
+            <div className="flex items-center justify-between gap-3 border-t border-border pt-5">
+              <Link
+                href={
+                  o.kind === "proyecto"
+                    ? `/proyectos/${o.id}`
+                    : `/ventas/${o.id}`
+                }
+                className={buttonVariants({ variant: "outline" })}
+              >
+                Cancelar
+              </Link>
+              <Button
+                onClick={() => {
+                  setIntento(true)
+                  if (puedeContinuar) setPaso(1)
+                }}
+              >
+                Continuar
+              </Button>
+            </div>
+          </Card>
+        ) : (
+          <Card key="p1" className="step-in gap-6">
+            <div>
+              <h2 className="text-[24px]">Revisa tu oferta</h2>
+              <p className="mt-1 text-[14px]">
+                Después de enviarla, el dueño la revisa con el asesor de
+                Serrano.
+              </p>
+            </div>
+
+            {[
+              [
+                "Tu oferta",
+                [
+                  ["Oferta", formatCOP(monto)],
+                  ["Precio publicado", formatCOP(o.price)],
+                  [
+                    "Diferencia",
+                    diferenciaPct(monto, o.price).replace(" que el precio", ""),
+                  ],
+                ],
+              ],
+              [
+                "Cómo pagas",
+                [
+                  ["Forma de pago", resumenPago],
+                  ...(pago !== "contado"
+                    ? [["Cuota inicial", formatCOP(cuotaInicial)]]
+                    : []),
+                ],
+              ],
+              [
+                "Condiciones",
+                [
+                  ["Escrituras", escrituras],
+                  ["Vigencia", vigencia],
+                  ["Mensaje", mensaje.trim() ? "Incluido" : "Sin mensaje"],
+                ],
+              ],
+            ].map(([titulo, filas]) => (
+              <section
+                key={titulo as string}
+                className="rounded-xl border border-border p-5"
+              >
+                <div className="mb-1 flex items-center justify-between">
+                  <b className="text-lg">{titulo as string}</b>
+                  <button
+                    type="button"
+                    onClick={() => setPaso(0)}
+                    className="cursor-pointer font-semibold underline"
+                  >
+                    Cambiar
+                  </button>
+                </div>
+                <Rows items={filas as [string, string][]} />
+              </section>
+            ))}
+
+            <label className="flex items-start gap-3">
+              <Checkbox
+                checked={acepta}
+                onCheckedChange={(v) => setAcepta(v === true)}
+                aria-label="Acepto las condiciones de la oferta"
+              />
+              <span>
+                Entiendo que la oferta no es un compromiso de compra hasta que
+                el dueño la acepte y firmemos. Al continuar aceptas los <a href="/terminos-de-uso/" target="_blank" rel="noopener noreferrer" className="font-semibold underline">términos de uso</a>.
+              </span>
+            </label>
+
+            <div className="flex items-center justify-between gap-3 border-t border-border pt-5">
+              <Button variant="outline" onClick={() => setPaso(0)}>
+                ← Atrás
+              </Button>
+              <Button disabled={!acepta} onClick={() => setPaso(2)}>
+                Enviar oferta
+              </Button>
+            </div>
+          </Card>
+        )}
+
+        <aside className="flex flex-col gap-5 lg:sticky lg:top-6">
+          <OfertableCard o={o} />
+          <Note title="Todavía no es una compra">
+            Tu oferta solo se concreta cuando el dueño la acepta. Puedes
+            retirarla antes de que responda a {verb}.
+          </Note>
+        </aside>
+      </div>
+    </>
+  )
+}

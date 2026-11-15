@@ -1,0 +1,371 @@
+/* Datos de ejemplo del flujo de ofertas (los mismos de las láminas de Claude Design).
+   Se reemplazan por la API real cuando exista el servidor. */
+import { getProject, getProperty } from "@/lib/data"
+
+/** Algo sobre lo que se puede hacer una oferta: un inmueble o un proyecto. */
+export type Ofertable = {
+  id: string
+  name: string
+  city: string
+  price: number
+  /** En un proyecto el precio es "desde". */
+  priceFrom: boolean
+  tone: number
+  kind: "inmueble" | "proyecto"
+}
+
+export function getOfertable(id: string): Ofertable | undefined {
+  const p = getProperty(id)
+  if (p) {
+    return {
+      id: p.id,
+      name: p.name,
+      city: p.city,
+      price: p.price,
+      priceFrom: false,
+      tone: p.tone,
+      kind: "inmueble",
+    }
+  }
+  const pr = getProject(id)
+  if (pr) {
+    return {
+      id: pr.id,
+      name: pr.name,
+      city: pr.city,
+      price: pr.priceFrom,
+      priceFrom: true,
+      tone: pr.tone,
+      kind: "proyecto",
+    }
+  }
+  return undefined
+}
+
+export type FormaPago = "contado" | "credito" | "mixto"
+
+export const formaPagoLabel: Record<FormaPago, string> = {
+  contado: "De contado",
+  credito: "Con crédito",
+  mixto: "Mixto",
+}
+
+export type EstadoOferta =
+  "nueva" | "contraoferta" | "aceptada" | "rechazada" | "vencida"
+
+export type Oferta = {
+  id: string
+  comprador: string
+  iniciales: string
+  monto: number
+  /** Precio publicado (o de la tipología) contra el que se compara. */
+  precioRef: number
+  pago: FormaPago
+  financia?: number
+  escrituras: string
+  estado: EstadoOferta
+  /** Texto corto de plazo: "Vence en 4 días". */
+  plazo: string
+  /** Solo proyectos: tipología y unidad. */
+  unidad?: string
+  mensaje?: string
+}
+
+export type Publicacion = {
+  id: string
+  nombre: string
+  ciudad: string
+  precio: number
+  precioDesde?: boolean
+  tone: number
+  tipo: "inmueble" | "proyecto"
+  estado: "Publicado" | "Oculta" | "En revisión" | "Cambios solicitados" | "Borrador"
+  texto: string
+  /** Ajustes que pidió Serrano (solo en «Cambios solicitados»): paso del asistente (0-6) y qué corregir. */
+  observaciones?: { paso: number; texto: string }[]
+  revisadoPor?: string
+  vistas?: number
+  visitas?: number
+  ofertas: Oferta[]
+}
+
+export const publicaciones: Publicacion[] = [
+  {
+    id: "casa-villa-campestre",
+    nombre: "Casa Villa Campestre",
+    ciudad: "Girón, Santander",
+    precio: 735_000_000,
+    tone: 2,
+    tipo: "inmueble",
+    estado: "Cambios solicitados",
+    texto: "Serrano pidió 2 ajustes antes de publicar.",
+    revisadoPor: "Laura Gómez, asesora de Serrano · 8 de noviembre",
+    observaciones: [
+      {
+        paso: 3,
+        texto:
+          "Las fotos de la fachada y la sala salen oscuras. Sube fotos con luz de día y la fachada completa.",
+      },
+      {
+        paso: 4,
+        texto:
+          "El certificado de tradición y libertad tiene más de 30 días. Sube uno reciente.",
+      },
+    ],
+    ofertas: [],
+  },
+  {
+    id: "casa-lagos-del-cacique",
+    nombre: "Casa Lagos del Cacique",
+    ciudad: "Bucaramanga, Santander",
+    precio: 1_100_000_000,
+    tone: 3,
+    tipo: "inmueble",
+    estado: "Borrador",
+    texto: "Llevas 3 de 7 pasos. Faltan fotos, documentos, agenda y revisión.",
+    ofertas: [],
+  },
+  {
+    id: "apartamento-cabecera",
+    nombre: "Apartamento en Cabecera",
+    ciudad: "Bucaramanga, Santander",
+    precio: 480_000_000,
+    tone: 4,
+    tipo: "inmueble",
+    estado: "En revisión",
+    texto:
+      "Enviado el 8 de nov. Serrano lo revisa y te avisa en 1 a 2 días hábiles.",
+    ofertas: [],
+  },
+  {
+    id: "casa-terrazas-de-ruitoque",
+    nombre: "Casa Terrazas de Ruitoque",
+    ciudad: "Floridablanca, Santander",
+    precio: 1_250_000_000,
+    tone: 1,
+    tipo: "inmueble",
+    estado: "Publicado",
+    texto: "En línea desde el 2 de nov.",
+    vistas: 1240,
+    visitas: 4,
+    ofertas: [
+      {
+        id: "t1",
+        comprador: "Mariana Torres",
+        iniciales: "MT",
+        monto: 1_200_000_000,
+        precioRef: 1_250_000_000,
+        pago: "credito",
+        financia: 800_000_000,
+        escrituras: "En 60 días",
+        estado: "nueva",
+        plazo: "Vence en 4 días",
+        mensaje:
+          "Estamos muy interesados. Podemos firmar la promesa esta misma semana.",
+      },
+      {
+        id: "t2",
+        comprador: "Andrés Martínez",
+        iniciales: "AM",
+        monto: 1_180_000_000,
+        precioRef: 1_250_000_000,
+        pago: "contado",
+        escrituras: "En 30 días",
+        estado: "contraoferta",
+        plazo: "Responde en 2 días",
+      },
+      {
+        id: "t3",
+        comprador: "Luis Parra",
+        iniciales: "LP",
+        monto: 1_150_000_000,
+        precioRef: 1_250_000_000,
+        pago: "mixto",
+        financia: 500_000_000,
+        escrituras: "En 90 días",
+        estado: "vencida",
+        plazo: "Venció el 6 de nov.",
+      },
+    ],
+  },
+  {
+    id: "reserva-de-piedecuesta",
+    nombre: "Reserva de Piedecuesta",
+    ciudad: "Piedecuesta, Santander",
+    precio: 345_000_000,
+    precioDesde: true,
+    tone: 4,
+    tipo: "proyecto",
+    estado: "Publicado",
+    texto: "En línea desde el 20 de oct · 3 tipologías.",
+    vistas: 1980,
+    visitas: 7,
+    ofertas: [
+      {
+        id: "p1",
+        comprador: "Laura Gómez",
+        iniciales: "LG",
+        monto: 440_000_000,
+        precioRef: 450_000_000,
+        pago: "credito",
+        financia: 300_000_000,
+        escrituras: "En 60 días",
+        estado: "nueva",
+        plazo: "Vence en 5 días",
+        unidad: "Tipo B · Torre 1, apto 804",
+      },
+      {
+        id: "p2",
+        comprador: "Sergio Vélez",
+        iniciales: "SV",
+        monto: 338_000_000,
+        precioRef: 345_000_000,
+        pago: "contado",
+        escrituras: "En 45 días",
+        estado: "nueva",
+        plazo: "Vence en 3 días",
+        unidad: "Tipo A · Torre 2, apto 512",
+      },
+      {
+        id: "p3",
+        comprador: "Daniela Pardo",
+        iniciales: "DP",
+        monto: 575_000_000,
+        precioRef: 590_000_000,
+        pago: "credito",
+        financia: 400_000_000,
+        escrituras: "En 90 días",
+        estado: "contraoferta",
+        plazo: "Responde en 2 días",
+        unidad: "Tipo C · Torre 1, apto 1101",
+      },
+      {
+        id: "p4",
+        comprador: "Julián Rojas",
+        iniciales: "JR",
+        monto: 330_000_000,
+        precioRef: 345_000_000,
+        pago: "credito",
+        financia: 250_000_000,
+        escrituras: "En 60 días",
+        estado: "rechazada",
+        plazo: "Rechazada el 5 de nov.",
+        unidad: "Tipo A · Torre 1, apto 306",
+      },
+      {
+        id: "p5",
+        comprador: "Natalia Cruz",
+        iniciales: "NC",
+        monto: 430_000_000,
+        precioRef: 450_000_000,
+        pago: "mixto",
+        financia: 200_000_000,
+        escrituras: "En 90 días",
+        estado: "vencida",
+        plazo: "Venció el 3 de nov.",
+        unidad: "Tipo B · Torre 2, apto 702",
+      },
+    ],
+  },
+  {
+    id: "altavista-sky",
+    nombre: "Altavista Sky",
+    ciudad: "Bucaramanga, Santander",
+    precio: 410_000_000,
+    precioDesde: true,
+    tone: 3,
+    tipo: "proyecto",
+    estado: "Borrador",
+    texto:
+      "Llevas 2 de 7 pasos. Faltan fotos, tipologías, documentos, agenda y revisión.",
+    ofertas: [],
+  },
+]
+
+export const getPublicacion = (id: string) =>
+  publicaciones.find((p) => p.id === id)
+
+export const getOfertaRecibida = (pubId: string, ofertaId: string) =>
+  getPublicacion(pubId)?.ofertas.find((o) => o.id === ofertaId)
+
+/* ---- Ofertas del comprador ---- */
+
+export type EstadoMiOferta = "enviada" | "contraoferta" | "aceptada"
+
+export type MiOferta = {
+  id: string
+  ofertableId: string
+  estado: EstadoMiOferta
+  monto: number
+  pago: FormaPago
+  financia?: number
+  escrituras: string
+  vigencia: string
+  enviada: string
+  contra?: { monto: number; escrituras: string; mensaje: string }
+  /** Ya firmó la promesa y pagó el 10 %: falta crédito, seguro, escrituras y saldo. */
+  promesaPagada?: boolean
+}
+
+export const misOfertas: MiOferta[] = [
+  {
+    id: "of-001",
+    ofertableId: "casa-los-cambulos",
+    estado: "enviada",
+    monto: 850_000_000,
+    pago: "credito",
+    financia: 600_000_000,
+    escrituras: "En 60 días",
+    vigencia: "13 de noviembre",
+    enviada: "8 de noviembre",
+  },
+  {
+    id: "of-002",
+    ofertableId: "casa-los-cambulos",
+    estado: "contraoferta",
+    monto: 850_000_000,
+    pago: "credito",
+    financia: 600_000_000,
+    escrituras: "En 60 días",
+    vigencia: "12 de noviembre",
+    enviada: "8 de noviembre",
+    contra: {
+      monto: 875_000_000,
+      escrituras: "En 45 días",
+      mensaje: "Podemos llegar a $ 875 millones si firmamos en 45 días.",
+    },
+  },
+  {
+    id: "of-003",
+    ofertableId: "casa-los-cambulos",
+    estado: "aceptada",
+    monto: 875_000_000,
+    pago: "credito",
+    financia: 600_000_000,
+    escrituras: "En 45 días",
+    vigencia: "—",
+    enviada: "8 de noviembre",
+  },
+  {
+    id: "of-004",
+    ofertableId: "casa-terrazas-de-ruitoque",
+    estado: "aceptada",
+    monto: 1_200_000_000,
+    pago: "credito",
+    financia: 800_000_000,
+    escrituras: "En 45 días",
+    vigencia: "—",
+    enviada: "28 de octubre",
+    promesaPagada: true,
+  },
+]
+
+export const getMiOferta = (id: string) => misOfertas.find((o) => o.id === id)
+
+/** "4,5 % menos que el precio" / "igual al precio". */
+export function diferenciaPct(monto: number, ref: number) {
+  const d = (1 - monto / ref) * 100
+  if (Math.abs(d) < 0.05) return "igual al precio"
+  const t = Math.abs(d).toLocaleString("es-CO", { maximumFractionDigits: 1 })
+  return d > 0 ? `${t} % menos que el precio` : `${t} % más que el precio`
+}
