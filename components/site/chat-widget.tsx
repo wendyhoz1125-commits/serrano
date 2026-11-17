@@ -58,7 +58,7 @@ function guardar(lista: Mensaje[]) {
   window.dispatchEvent(new Event("serrano:chat"))
 }
 
-const atajos = ["Quiero comprar", "Quiero vender", "Dudas sobre financiación"]
+const atajos = ["Quiero comprar", "Quiero vender", "Dudas sobre créditos"]
 
 const campoPorPaso: Record<
   Paso,

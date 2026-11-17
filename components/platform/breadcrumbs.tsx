@@ -106,7 +106,7 @@ function migas(pathname: string): Crumb[] {
       return [inicio, lista, { label: getOfertable(b)?.name ?? lista.label }]
     }
     case "financiacion":
-      return [inicio, { label: "Financiación" }]
+      return [inicio, { label: "Créditos" }]
     case "creditos":
       return b === "nueva" || b === "opciones" || b === "solicitud"
         ? [

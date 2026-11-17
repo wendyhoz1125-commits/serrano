@@ -61,12 +61,12 @@ const items: Item[] = [
   { label: "Vender", href: "/plataforma/vender", icon: Tag },
   { label: "Agenda", href: "/plataforma/agenda", icon: CalendarDays },
   {
-    label: "Financiación",
+    label: "Créditos",
     href: "/plataforma/creditos",
     icon: Landmark,
     match: ["/plataforma/financiacion", "/plataforma/creditos"],
   },
-  { label: "Protección", href: "/plataforma/proteccion", icon: ShieldCheck },
+  { label: "Seguros", href: "/plataforma/proteccion", icon: ShieldCheck },
 ]
 
 const fijos: Item[] = [

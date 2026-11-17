@@ -31,7 +31,7 @@ export type Conversacion = {
 export const contactos: Contacto[] = [
   { id: "a-camila", nombre: "Camila Ortiz", rol: "asesor", detalle: "Tu asesora · Casa Terrazas de Ruitoque" },
   { id: "a-andres", nombre: "Andrés Duarte", rol: "asesor", detalle: "Fotografía y publicación" },
-  { id: "a-mariana", nombre: "Mariana Pinto", rol: "asesor", detalle: "Financiación y créditos" },
+  { id: "a-mariana", nombre: "Mariana Pinto", rol: "asesor", detalle: "Créditos y seguros" },
   { id: "a-julian", nombre: "Julián Pardo", rol: "asesor", detalle: "Ofertas y negociación" },
 ]
 

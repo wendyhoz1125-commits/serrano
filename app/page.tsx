@@ -184,7 +184,7 @@ export default function Home() {
           )}
         >
           <div className="flex flex-col items-start gap-5">
-            <Eyebrow className="text-[#e3e6e9]">Financiación</Eyebrow>
+            <Eyebrow className="text-[#e3e6e9]">Créditos</Eyebrow>
             <h2 className="text-[clamp(26px,3.1vw,36px)] leading-[1.15] text-white">
               Tu crédito, 100 % desde tu cuenta
             </h2>
@@ -193,14 +193,14 @@ export default function Home() {
               solicitud en un solo lugar, sin filas y a tu ritmo.
             </p>
             <div className="flex flex-wrap gap-3 max-sm:w-full max-sm:flex-col">
-              <Link href="/financiacion" className={buttonVariants()}>
+              <Link href="/acceso?modo=login" className={buttonVariants()}>
                 Simular mi crédito
               </Link>
               <Link
                 href="/financiacion"
                 className={buttonVariants({ variant: "outline" })}
               >
-                Conocer la financiación
+                Conocer los créditos
               </Link>
             </div>
           </div>
@@ -230,7 +230,7 @@ export default function Home() {
       <Container className="mt-20">
         <div className="grid items-center gap-14 lg:grid-cols-2">
           <div className="flex flex-col gap-6">
-            <Eyebrow>Protección</Eyebrow>
+            <Eyebrow>Seguros</Eyebrow>
             <h2 className="max-w-[900px] text-[clamp(26px,3.2vw,36px)] leading-[1.15]">
               Protege tu inmueble desde el primer día
             </h2>
@@ -246,7 +246,7 @@ export default function Home() {
               ]}
             />
             <div className="flex flex-wrap gap-3 max-sm:w-full max-sm:flex-col">
-              <Link href="/proteccion" className={buttonVariants()}>
+              <Link href="/acceso?modo=login" className={buttonVariants()}>
                 Cotizar mi seguro
               </Link>
               <Link

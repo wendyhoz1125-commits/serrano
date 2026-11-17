@@ -3,7 +3,7 @@ import type { Metadata } from "next"
 import { ServicePage } from "@/components/site/service-page"
 
 export const metadata: Metadata = {
-  title: "Protección",
+  title: "Seguros",
   description:
     "Elige, contrata y descarga el seguro de tu inmueble desde tu cuenta.",
 }

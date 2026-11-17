@@ -174,7 +174,7 @@ export function AccountBand() {
   )
 }
 
-/** Invitaciones comerciales: financiación (oscura) y seguro (clara). */
+/** Invitaciones comerciales: créditos (oscura) y seguro (clara). */
 export function FinanceInsuranceCtas() {
   return (
     <div className="grid gap-6 lg:grid-cols-2">
@@ -188,7 +188,7 @@ export function FinanceInsuranceCtas() {
         <span className="flex size-14 items-center justify-center rounded-full bg-white/15">
           <BanknoteIcon />
         </span>
-        <Eyebrow className="text-[#e3e6e9]">Financiación</Eyebrow>
+        <Eyebrow className="text-[#e3e6e9]">Créditos</Eyebrow>
         <h2 id="pr-fin" className="text-[clamp(22px,2.3vw,28px)] text-white">
           Tu inmueble, con la cuota que se ajusta a ti
         </h2>
@@ -205,7 +205,7 @@ export function FinanceInsuranceCtas() {
           ]}
         />
         <div className="mt-2 flex flex-wrap gap-3 max-sm:w-full max-sm:flex-col">
-          <Link href="/financiacion" className={buttonVariants()}>
+          <Link href="/acceso?modo=login" className={buttonVariants()}>
             Simular mi crédito
           </Link>
           <Link
@@ -224,7 +224,7 @@ export function FinanceInsuranceCtas() {
         <span className="flex size-14 items-center justify-center rounded-full bg-accent">
           <ShieldIcon />
         </span>
-        <Eyebrow>Protección</Eyebrow>
+        <Eyebrow>Seguros</Eyebrow>
         <h2 id="pr-seg" className="text-[clamp(22px,2.3vw,28px)]">
           Protege tu nuevo hogar desde el primer día
         </h2>
@@ -240,7 +240,7 @@ export function FinanceInsuranceCtas() {
           ]}
         />
         <div className="mt-2 flex flex-wrap gap-3 max-sm:w-full max-sm:flex-col">
-          <Link href="/proteccion" className={buttonVariants()}>
+          <Link href="/acceso?modo=login" className={buttonVariants()}>
             Cotizar mi seguro
           </Link>
           <Link

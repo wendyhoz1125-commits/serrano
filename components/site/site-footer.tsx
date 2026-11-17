@@ -1,7 +1,7 @@
+import { Mail } from "lucide-react"
 import Image from "next/image"
 import Link from "next/link"
 
-import { buttonVariants } from "@/components/ui/button"
 import {
   FacebookIcon,
   InstagramIcon,
@@ -72,14 +72,14 @@ export function SiteFooter() {
           <h4 className="mb-3.5 font-sans text-base font-semibold tracking-[0.06em] text-[#e3e6e9] uppercase">
             Ventas
           </h4>
+          <Link href="/proyectos" className={linkClass}>
+            Proyectos
+          </Link>
           <Link href="/ventas" className={linkClass}>
             Inmuebles nuevos
           </Link>
           <Link href="/ventas" className={linkClass}>
             Inmuebles usados
-          </Link>
-          <Link href="/proyectos" className={linkClass}>
-            Proyectos
           </Link>
         </div>
 
@@ -93,27 +93,29 @@ export function SiteFooter() {
           <Link href="/acceso?modo=login" className={linkClass}>
             Iniciar sesión
           </Link>
-          <Link href="/publicar" className={linkClass}>
-            Publicar inmueble
-          </Link>
         </div>
 
         <div>
           <h4 className="mb-3.5 font-sans text-base font-semibold tracking-[0.06em] text-[#e3e6e9] uppercase">
             Ubicación y contacto
           </h4>
-          <p className="py-1.5">Carrera 29 #45-45</p>
-          <p className="py-1.5">Bucaramanga, Santander, Colombia</p>
+          <p className="py-1.5">Dirección: Carrera 29 #45-45</p>
+          <p className="py-1.5">Ciudad: Bucaramanga</p>
+          <p className="py-1.5">Departamento: Santander</p>
           <a
             href="https://wa.me/573222023280"
-            aria-label="Escríbenos por WhatsApp"
-            className={cn(buttonVariants({ variant: "outline", size: "sm" }), "my-2")}
+            aria-label="Escríbenos por WhatsApp al +57 322 202 3280"
+            className={cn(linkClass, "flex items-center gap-2")}
           >
-            <WhatsAppIcon className="size-[22px]" />
-            Escríbenos
+            <WhatsAppIcon className="size-[18px] shrink-0" />
+            <span className="underline underline-offset-4">+57 322 202 3280</span>
           </a>
-          <a href="mailto:contacto@serrano-inmobiliaria.com" className={linkClass}>
-            contacto@serrano-inmobiliaria.com
+          <a
+            href="mailto:contacto@serrano-inmobiliaria.com"
+            className={cn(linkClass, "flex items-center gap-2")}
+          >
+            <Mail aria-hidden className="size-[18px] shrink-0" />
+            <span className="underline underline-offset-4">contacto@serrano-inmobiliaria.com</span>
           </a>
         </div>
       </div>

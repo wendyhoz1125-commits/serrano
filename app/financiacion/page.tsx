@@ -3,7 +3,7 @@ import type { Metadata } from "next"
 import { ServicePage } from "@/components/site/service-page"
 
 export const metadata: Metadata = {
-  title: "Financiación",
+  title: "Créditos",
   description:
     "Solicita tu crédito de vivienda 100 % en línea: hipotecario, leasing habitacional o libre inversión.",
 }

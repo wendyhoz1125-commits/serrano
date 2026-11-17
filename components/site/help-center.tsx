@@ -28,12 +28,12 @@ const temas = [
     "Conoce los inmuebles nuevos, sus planos, precios y fechas de entrega.",
   ],
   [
-    "Financiación",
+    "Créditos",
     "Créditos",
     "Solicita tu crédito, sube tus documentos y sigue el estado en línea.",
   ],
   [
-    "Protección",
+    "Seguros",
     "Seguros",
     "Elige y contrata el seguro de tu inmueble, y descarga tu póliza.",
   ],
@@ -77,11 +77,11 @@ const preguntas: [string, string][] = [
   ],
   [
     "¿Cómo solicito un crédito?",
-    "En la sección Financiación, desde tu cuenta, solicitas tu crédito y subes tus documentos. Ves el estado de tu solicitud en línea.",
+    "En la sección Créditos, desde tu cuenta, solicitas tu crédito y subes tus documentos. Ves el estado de tu solicitud en línea.",
   ],
   [
     "¿Dónde veo mi póliza de seguro?",
-    "En tu cuenta, en la sección Protección. Puedes descargarla y revisar tus pagos cuando quieras.",
+    "En tu cuenta, en la sección Seguros. Puedes descargarla y revisar tus pagos cuando quieras.",
   ],
 ]
 
