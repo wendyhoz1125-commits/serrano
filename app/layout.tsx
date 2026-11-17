@@ -4,6 +4,7 @@ import { Inter, Source_Serif_4 } from "next/font/google"
 import "./globals.css"
 import { TooltipProvider } from "@/components/ui/tooltip"
 import { scriptTema } from "@/lib/tema"
+import { MonedaProvider } from "@/components/site/moneda-provider"
 import { NavTracker } from "@/components/site/nav-tracker"
 import { Reveal } from "@/components/site/reveal"
 import { SiteChrome } from "@/components/site/site-chrome"
@@ -54,7 +55,9 @@ export default function RootLayout({
         <NavTracker />
         <Reveal />
         <TooltipProvider delay={300}>
-          <SiteChrome>{children}</SiteChrome>
+          <MonedaProvider>
+            <SiteChrome>{children}</SiteChrome>
+          </MonedaProvider>
         </TooltipProvider>
       </body>
     </html>
