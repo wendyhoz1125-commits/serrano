@@ -1,9 +1,9 @@
 import type { Metadata } from "next"
 
-import { CrearInmueble } from "@/components/platform/crear-inmueble"
+import { CrearProyecto } from "@/components/platform/crear-proyecto"
 
 export const metadata: Metadata = { title: "Editar proyecto" }
 
 export default function Page() {
-  return <CrearInmueble editar="proyecto" />
+  return <CrearProyecto editar />
 }

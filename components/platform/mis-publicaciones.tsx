@@ -89,7 +89,7 @@ function acciones(p: Publicacion, { alternar, pedirEliminar }: Cambios): Accion[
       return [
         {
           label: "Continuar",
-          href: "/plataforma/publicar",
+          href: p.tipo === "proyecto" ? "/plataforma/publicar/proyecto" : "/plataforma/publicar",
           icon: <Pencil aria-hidden className={ic} />,
           principal: true,
         },
@@ -104,7 +104,7 @@ function acciones(p: Publicacion, { alternar, pedirEliminar }: Cambios): Accion[
       return [
         {
           label: "Ver estado",
-          href: "/plataforma/publicar",
+          href: p.tipo === "proyecto" ? "/plataforma/publicar/proyecto" : "/plataforma/publicar",
           icon: <Eye aria-hidden className={ic} />,
           principal: true,
         },

@@ -31,10 +31,13 @@ export default function Page() {
               role="menu"
               className="absolute top-full right-0 z-30 mt-2 flex w-[220px] max-w-[calc(100vw-40px)] flex-col gap-0.5 rounded-lg bg-popover p-1 text-popover-foreground shadow-md ring-1 ring-foreground/10 max-sm:w-full"
             >
-              {["Publicar inmueble", "Publicar proyecto"].map((t) => (
+              {[
+                ["Publicar inmueble", "/plataforma/publicar"],
+                ["Publicar proyecto", "/plataforma/publicar/proyecto"],
+              ].map(([t, href]) => (
                 <Link
                   key={t}
-                  href="/publicar"
+                  href={href}
                   role="menuitem"
                   className="flex min-h-8 items-center rounded-md px-2 text-sm hover:bg-accent"
                 >

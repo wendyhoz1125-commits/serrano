@@ -140,7 +140,9 @@ function migas(pathname: string): Crumb[] {
               ? "Editar proyecto"
               : b === "editar-inmueble" || b === "ajustes"
                 ? "Editar inmueble"
-                : "Nuevo inmueble",
+                : b === "proyecto"
+                  ? "Nuevo proyecto"
+                  : "Nuevo inmueble",
         },
       ]
     default:

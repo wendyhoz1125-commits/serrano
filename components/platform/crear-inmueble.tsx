@@ -40,7 +40,7 @@ const pasos = [
   "Revisión",
 ]
 const MIN_FOTOS = 5
-const textarea =
+export const textarea =
   "w-full rounded-lg border border-input bg-background px-3 py-2 text-base text-foreground outline-none transition-[border-color,box-shadow] hover:border-primary focus:border-primary focus:ring-[3px] focus:ring-ring/40 aria-invalid:border-destructive"
 
 const tipos = [
@@ -111,7 +111,7 @@ const documentos = [
   ],
 ] as const
 
-const diasSemana = [
+export const diasSemana = [
   "Lunes",
   "Martes",
   "Miércoles",
@@ -122,17 +122,17 @@ const diasSemana = [
 ]
 
 /** Horas en minutos desde las 6:00 hasta las 20:00, cada 30 min. */
-const horas = Array.from({ length: 29 }, (_, i) => 360 + i * 30)
-function hora(min: number) {
+export const horas = Array.from({ length: 29 }, (_, i) => 360 + i * 30)
+export function hora(min: number) {
   const h24 = Math.floor(min / 60)
   const m = String(min % 60).padStart(2, "0")
   const h = h24 % 12 === 0 ? 12 : h24 % 12
   return `${h}:${m} ${h24 < 12 ? "a. m." : "p. m."}`
 }
 
-type Dia = { nombre: string; on: boolean; desde: number; hasta: number }
+export type Dia = { nombre: string; on: boolean; desde: number; hasta: number }
 
-function Contador({
+export function Contador({
   id,
   value,
   onChange,
@@ -172,7 +172,7 @@ function Contador({
   )
 }
 
-function Segmentado<T extends string>({
+export function Segmentado<T extends string>({
   label,
   value,
   onChange,
@@ -209,11 +209,11 @@ function Segmentado<T extends string>({
   )
 }
 
-function Ayuda({ children }: { children: React.ReactNode }) {
+export function Ayuda({ children }: { children: React.ReactNode }) {
   return <span className="text-[14px] text-muted-foreground">{children}</span>
 }
 
-function Resumen({
+export function Resumen({
   titulo,
   paso,
   ir,
@@ -241,7 +241,7 @@ function Resumen({
   )
 }
 
-function Datos({ items }: { items: [string, string][] }) {
+export function Datos({ items }: { items: [string, string][] }) {
   return (
     <dl className="grid gap-x-5 gap-y-3 sm:grid-cols-3">
       {items.map(([k, v]) => (
@@ -1990,7 +1990,7 @@ export function CrearInmueble({
 }
 
 /** Aviso lateral con borde a la izquierda y escudo. */
-function Note({
+export function Note({
   title,
   children,
 }: {
