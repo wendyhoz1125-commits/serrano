@@ -16,6 +16,7 @@ import {
 import { useMemo, useState } from "react"
 
 import { Photo } from "@/components/photo"
+import { ComoFunciona, Reporte } from "@/components/platform/parts"
 import { AutoCloseMenus } from "@/components/site/auto-close-menus"
 import { Badge } from "@/components/ui/badge"
 import { Button, buttonVariants } from "@/components/ui/button"
@@ -382,50 +383,15 @@ export function MisPublicaciones() {
         </DialogContent>
       </Dialog>
 
-      <div className="@container">
-        <div
-          aria-label="Cómo funciona"
-          className="flex flex-col gap-2 rounded-xl border border-border bg-accent px-5 py-3.5 text-[14px] @min-[925px]:flex-row @min-[925px]:items-center @min-[925px]:gap-x-4"
-        >
-          <b>Cómo funciona</b>
-          {[
-            "Creas tu inmueble",
-            "Serrano lo revisa en 1 a 2 días hábiles",
-            "Se publica cuando lo aprueba",
-          ].map((t, k) => (
-            <span key={t} className="flex items-center gap-x-4">
-              <span
-                aria-hidden
-                className={cn(k === 0 && "@min-[925px]:hidden")}
-              >
-                →
-              </span>
-              <span className="flex items-center gap-2">
-                <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-bold text-primary-foreground">
-                  {k + 1}
-                </span>
-                {t}
-              </span>
-            </span>
-          ))}
-        </div>
-      </div>
+      <ComoFunciona
+        pasos={[
+          "Creas tu inmueble",
+          "Serrano lo revisa en 1 a 2 días hábiles",
+          "Se publica cuando lo aprueba",
+        ]}
+      />
 
-      <dl className="m-0 grid gap-4 grid-cols-[repeat(auto-fit,minmax(min(100%,200px),1fr))]">
-        {numeros.map(([titulo, valor]) => (
-          <div
-            key={titulo}
-            className="flex flex-col gap-0.5 rounded-xl border border-border bg-background px-[18px] py-3.5"
-          >
-            <dt className="text-[14px] whitespace-nowrap text-muted-foreground">
-              {titulo}
-            </dt>
-            <dd className="m-0 font-heading text-[22px] font-semibold">
-              {valor.toLocaleString("es-CO")}
-            </dd>
-          </div>
-        ))}
-      </dl>
+      <Reporte items={numeros} />
 
       <div
         role="search"

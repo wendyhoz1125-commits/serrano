@@ -1,7 +1,7 @@
 import type { Metadata } from "next"
 import Link from "@/components/site/link"
 
-import { PageHead } from "@/components/platform/parts"
+import { ComoFunciona, PageHead, Reporte } from "@/components/platform/parts"
 import { Badge } from "@/components/ui/badge"
 import { buttonVariants } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
@@ -31,6 +31,24 @@ export default function Page() {
           </Link>
         }
       />
+      <ComoFunciona
+        pasos={[
+          "Haces tu oferta",
+          "El dueño la acepta o te contraoferta",
+          "Firmas la promesa y pagas el 10 %",
+          "Firmas escrituras y pagas el saldo",
+        ]}
+      />
+
+      <Reporte
+        items={[
+          ["Ofertas hechas", misOfertas.length],
+          ["Esperando respuesta", misOfertas.filter((o) => o.estado === "enviada").length],
+          ["Contraofertas por responder", misOfertas.filter((o) => o.estado === "contraoferta").length],
+          ["Aceptadas", misOfertas.filter((o) => o.estado === "aceptada").length],
+        ]}
+      />
+
       <div className="flex flex-col gap-4">
         {misOfertas.map((o) => {
           const item = getOfertable(o.ofertableId)!
@@ -47,7 +65,7 @@ export default function Page() {
                   {o.enviada}
                 </p>
               </div>
-              <div className="flex items-center gap-3">
+              <div className="flex flex-wrap items-center gap-3 max-sm:w-full">
                 <Badge variant={o.promesaPagada ? "success" : variante}>
                   {o.promesaPagada ? "Promesa firmada · 10 % pagado" : texto}
                 </Badge>
