@@ -22,7 +22,7 @@ const fuente = {
 }
 
 /** Plano de una tipología (ilustración de muestra hasta tener los planos reales). */
-function Plano({ t }: { t: Typology }) {
+export function Plano({ t }: { t: Typology }) {
   return (
     <svg
       viewBox="0 0 700 560"
@@ -133,7 +133,7 @@ function MiniPlano() {
   )
 }
 
-function PlanViewer({
+export function PlanViewer({
   project,
   typologies,
   start,

@@ -2,7 +2,7 @@ import type { Metadata } from "next"
 import { notFound } from "next/navigation"
 import { BedDouble, Bath, Car, Ruler } from "lucide-react"
 
-import { PropertyCard, ProjectCard } from "@/components/site/cards"
+import { PropertyCard } from "@/components/site/cards"
 import {
   CheckList,
   Container,
@@ -20,7 +20,7 @@ import { LocationMap } from "@/components/site/map-panel"
 import { Badge } from "@/components/ui/badge"
 import { buttonVariants } from "@/components/ui/button"
 import { formatCOP } from "@/lib/format"
-import { getProperty, projects, properties } from "@/lib/data"
+import { getProperty, properties } from "@/lib/data"
 import Link from "@/components/site/link"
 
 export function generateStaticParams() {
@@ -46,7 +46,11 @@ export default async function PropertyPage({
   const p = getProperty(id)
   if (!p) notFound()
 
-  const others = properties.filter((x) => x.id !== p.id).slice(0, 2)
+  /* Otras opciones: del mismo tipo (usados con usados, nuevos con nuevos). */
+  const others = properties
+    .filter((x) => x.id !== p.id && x.type === p.type)
+    .slice(0, 3)
+  const tipo = p.type === "Usado" ? "usado" : "nuevo"
 
   return (
     <Container className="flex flex-col gap-8 pt-6 pb-4">
@@ -133,10 +137,10 @@ export default async function PropertyPage({
       <section className="mt-6">
         <SectionHead
           eyebrow="Más opciones"
-          title="Otros inmuebles y proyectos que podrían interesarte"
+          title={`Otros inmuebles ${p.type === "Usado" ? "usados" : "nuevos"} que podrían interesarte`}
           action={
             <Link
-              href="/ventas"
+              href={`/ventas?tipo=${tipo}`}
               className={buttonVariants({ variant: "outline" })}
             >
               Ver todos
@@ -148,7 +152,6 @@ export default async function PropertyPage({
           {others.map((o) => (
             <PropertyCard key={o.id} p={o} />
           ))}
-          <ProjectCard p={projects[0]} />
         </div>
       </section>
     </Container>

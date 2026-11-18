@@ -17,14 +17,12 @@ import {
   Gallery,
   Where,
 } from "@/components/site/detail-parts"
-import { TypologyActions } from "@/components/site/project-media"
+import { Tipologias } from "@/components/site/tipologias"
 import { LocationMap } from "@/components/site/map-panel"
 import { Badge } from "@/components/ui/badge"
-import { Button, buttonVariants } from "@/components/ui/button"
-import { Card } from "@/components/ui/card"
+import { buttonVariants } from "@/components/ui/button"
 import { formatCOP } from "@/lib/format"
 import { getProject, projects } from "@/lib/data"
-import { Meta } from "@/components/site/cards"
 
 export function generateStaticParams() {
   return projects.map((p) => ({ id: p.id }))
@@ -115,34 +113,6 @@ export default async function ProjectPage({
           </section>
 
           <section className="flex flex-col gap-4">
-            <h2 className="text-[28px]">Tipologías</h2>
-            {p.typologies.map((t) => (
-              <Card key={t.name} className="gap-3 p-6">
-                <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-2">
-                  <h3 className="text-2xl">
-                    {t.name} · {t.area} m²
-                  </h3>
-                  <div className="flex flex-col">
-                    <span className="text-muted-foreground">Desde</span>
-                    <span className="text-2xl leading-tight font-bold">
-                      {formatCOP(t.price)}
-                    </span>
-                  </div>
-                </div>
-                <p>{t.description}</p>
-                <Meta
-                  items={[`${t.area} m²`, `${t.beds} hab.`, `${t.baths} baños`]}
-                />
-                <TypologyActions
-                  project={p.name}
-                  typologies={p.typologies}
-                  index={p.typologies.indexOf(t)}
-                />
-              </Card>
-            ))}
-          </section>
-
-          <section className="flex flex-col gap-4">
             <h2 className="text-[28px]">Ubicación y sala de ventas</h2>
             <LocationMap label={p.name} />
             <CheckList
@@ -164,6 +134,10 @@ export default async function ProjectPage({
           visitHref={`/plataforma/visita/${p.id}`}
           agendaId={p.id}
         />
+      </div>
+
+      <div className="mt-10">
+        <Tipologias project={p.name} typologies={p.typologies} />
       </div>
 
       <div className="mt-6">

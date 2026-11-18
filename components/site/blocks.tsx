@@ -1,5 +1,6 @@
 import Link, { SoloSitio } from "@/components/site/link"
 import { Check } from "lucide-react"
+import Image from "next/image"
 
 import { buttonVariants } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
@@ -174,83 +175,160 @@ export function AccountBand() {
   )
 }
 
-/** Invitaciones comerciales: créditos (oscura) y seguro (clara). */
+/** Banner comercial a todo el ancho: texto a la izquierda y foto a la derecha. */
+function Banner({
+  id,
+  dark,
+  icon,
+  eyebrow,
+  title,
+  text,
+  items,
+  primary,
+  secondary,
+  foto,
+  alt,
+  position,
+}: {
+  id: string
+  dark?: boolean
+  icon: React.ReactNode
+  eyebrow: string
+  title: string
+  text: string
+  items: string[]
+  primary: { href: string; label: string }
+  secondary: { href: string; label: string }
+  foto: string
+  alt: string
+  position: string
+}) {
+  return (
+    <section
+      aria-labelledby={id}
+      className={cn(
+        "grid overflow-hidden rounded-2xl lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]",
+        dark
+          ? cn("on-dark text-white", darkGradient)
+          : "border border-border bg-accent"
+      )}
+    >
+      <div className="flex flex-col items-start gap-5 p-8 md:p-12">
+        <div className="flex items-center gap-3">
+          <span
+            className={cn(
+              "flex size-12 items-center justify-center rounded-full",
+              dark ? "bg-white/15" : "bg-background"
+            )}
+          >
+            {icon}
+          </span>
+          <Eyebrow className={dark ? "text-[#e3e6e9]" : undefined}>
+            {eyebrow}
+          </Eyebrow>
+        </div>
+        <h2
+          id={id}
+          className={cn(
+            "max-w-[18ch] text-[clamp(30px,3.6vw,46px)] leading-[1.1]",
+            dark && "text-white"
+          )}
+        >
+          {title}
+        </h2>
+        <p
+          className={cn(
+            "max-w-[56ch] text-lg md:text-xl",
+            dark ? "text-[#e4e7ea]" : "text-muted-foreground"
+          )}
+        >
+          {text}
+        </p>
+        <ul className="flex flex-wrap gap-x-6 gap-y-2">
+          {items.map((t) => (
+            <li key={t} className="flex items-center gap-2 font-semibold">
+              <Check
+                aria-hidden
+                className={cn("size-5", dark ? "text-white" : "text-success")}
+                strokeWidth={2.6}
+              />
+              {t}
+            </li>
+          ))}
+        </ul>
+        <div className="mt-2 flex flex-wrap gap-3 max-sm:w-full max-sm:flex-col">
+          <Link
+            href={primary.href}
+            className={buttonVariants({ size: "lg" })}
+          >
+            {primary.label}
+          </Link>
+          <Link
+            href={secondary.href}
+            className={buttonVariants({ variant: "outline", size: "lg" })}
+          >
+            {secondary.label}
+          </Link>
+        </div>
+      </div>
+      <div className="relative min-h-[240px] lg:min-h-[360px]">
+        <Image
+          src={foto}
+          alt={alt}
+          fill
+          sizes="(min-width: 1024px) 45vw, 100vw"
+          className="object-cover"
+          style={{ objectPosition: position }}
+        />
+        {dark && (
+          <div
+            aria-hidden
+            className="absolute inset-0 bg-gradient-to-b from-[#1a1c1e]/70 via-transparent to-transparent lg:bg-gradient-to-r lg:from-[#1a1c1e]/80"
+          />
+        )}
+      </div>
+    </section>
+  )
+}
+
 export function FinanceInsuranceCtas() {
   return (
-    <div className="grid gap-6 lg:grid-cols-2">
-      <section
-        aria-labelledby="pr-fin"
-        className={cn(
-          "on-dark flex flex-col items-start gap-4 rounded-2xl p-8 text-white md:p-10",
-          darkGradient
-        )}
-      >
-        <span className="flex size-14 items-center justify-center rounded-full bg-white/15">
-          <BanknoteIcon />
-        </span>
-        <Eyebrow className="text-[#e3e6e9]">Créditos</Eyebrow>
-        <h2 id="pr-fin" className="text-[clamp(22px,2.3vw,28px)] text-white">
-          Tu inmueble, con la cuota que se ajusta a ti
-        </h2>
-        <p className="max-w-[560px] text-lg text-[#e4e7ea]">
-          Simula tu crédito, sube tus documentos y sigue el estado de tu
-          solicitud desde tu cuenta, sin filas y a tu ritmo.
-        </p>
-        <CheckList
-          markClassName="text-white"
-          items={[
-            "Simula tu cuota en línea",
-            "Sube tus documentos desde tu cuenta",
-            "Consulta el estado de tu solicitud",
-          ]}
-        />
-        <div className="mt-2 flex flex-wrap gap-3 max-sm:w-full max-sm:flex-col">
-          <Link href="/acceso?modo=login" className={buttonVariants()}>
-            Simular mi crédito
-          </Link>
-          <Link
-            href="/financiacion"
-            className={buttonVariants({ variant: "outline" })}
-          >
-            Ver cómo funciona
-          </Link>
-        </div>
-      </section>
-
-      <section
-        aria-labelledby="pr-seg"
-        className="flex flex-col items-start gap-4 rounded-2xl border border-border bg-background p-8 md:p-10"
-      >
-        <span className="flex size-14 items-center justify-center rounded-full bg-accent">
-          <ShieldIcon />
-        </span>
-        <Eyebrow>Seguros</Eyebrow>
-        <h2 id="pr-seg" className="text-[clamp(22px,2.3vw,28px)]">
-          Protege tu nuevo hogar desde el primer día
-        </h2>
-        <p className="max-w-[560px] text-lg text-muted-foreground">
-          Elige el seguro para tu inmueble, contrátalo desde tu cuenta y
-          descarga tu póliza cuando la necesites.
-        </p>
-        <CheckList
-          items={[
-            "Compara y elige tu cobertura",
-            "Contrata en línea, sin papeleo",
-            "Descarga tu póliza y revisa tus pagos",
-          ]}
-        />
-        <div className="mt-2 flex flex-wrap gap-3 max-sm:w-full max-sm:flex-col">
-          <Link href="/acceso?modo=login" className={buttonVariants()}>
-            Cotizar mi seguro
-          </Link>
-          <Link
-            href="/proteccion"
-            className={buttonVariants({ variant: "outline" })}
-          >
-            Ver coberturas
-          </Link>
-        </div>
-      </section>
+    <div className="flex flex-col gap-6">
+      <Banner
+        id="pr-fin"
+        dark
+        icon={<BanknoteIcon />}
+        eyebrow="Créditos"
+        title="Tu inmueble, con la cuota que se ajusta a ti"
+        text="Simula tu crédito, sube tus documentos y sigue el estado de tu solicitud desde tu cuenta, sin filas y a tu ritmo."
+        items={[
+          "Simula tu cuota en línea",
+          "Sube tus documentos desde tu cuenta",
+          "Consulta el estado de tu solicitud",
+        ]}
+        primary={{ href: "/acceso?modo=login", label: "Simular mi crédito" }}
+        secondary={{ href: "/financiacion", label: "Ver cómo funciona" }}
+        foto="/fotos/financiacion.jpg"
+        alt="Pareja revisando su crédito de vivienda"
+        position="center 30%"
+      />
+      <Banner
+        id="pr-seg"
+        icon={<ShieldIcon />}
+        eyebrow="Seguros"
+        title="Protege tu nuevo hogar desde el primer día"
+        text="Elige el seguro para tu inmueble, contrátalo desde tu cuenta y descarga tu póliza cuando la necesites."
+        items={[
+          "Compara y elige tu cobertura",
+          "Contrata en línea, sin papeleo",
+          "Descarga tu póliza y revisa tus pagos",
+        ]}
+        primary={{ href: "/acceso?modo=login", label: "Cotizar mi seguro" }}
+        secondary={{ href: "/proteccion", label: "Ver coberturas" }}
+        foto="/fotos/familia-seguros.jpg"
+        alt="Familia sonriendo bajo un techo de cartón entre cajas de mudanza"
+        position="60% 40%"
+      />
     </div>
   )
 }
