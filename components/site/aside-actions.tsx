@@ -3,6 +3,7 @@
 import Link from "@/components/site/link"
 
 import { buttonVariants } from "@/components/ui/button"
+import { AgendaRapida } from "@/components/site/agenda-rapida"
 import { CardContent, CardFooter } from "@/components/ui/card"
 import { useNombre } from "@/lib/session"
 import { cn } from "@/lib/utils"
@@ -11,9 +12,12 @@ import { cn } from "@/lib/utils"
 export function AsideActions({
   offerHref,
   visitHref,
+  agendaId,
 }: {
   offerHref?: string
   visitHref?: string
+  /** Sin sesión, en lugar de pedir la cuenta se muestra el formulario corto para agendar la visita. */
+  agendaId?: string
 }) {
   const nombre = useNombre()
 
@@ -48,6 +52,8 @@ export function AsideActions({
       </>
     )
   }
+
+  if (agendaId) return <AgendaRapida id={agendaId} />
 
   return (
     <>

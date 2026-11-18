@@ -48,8 +48,11 @@ export function AccountAside({
   subtitle,
   offerHref,
   visitHref,
+  agendaId,
   children,
 }: {
+  /** Sin sesión, muestra el formulario de agenda en lugar del aviso de cuenta. */
+  agendaId?: string
   priceLabel?: string
   price?: string
   title?: string
@@ -73,7 +76,7 @@ export function AccountAside({
         )}
       </CardHeader>
       {children}
-      <AsideActions offerHref={offerHref} visitHref={visitHref} />
+      <AsideActions offerHref={offerHref} visitHref={visitHref} agendaId={agendaId} />
     </Card>
   )
 }

@@ -122,6 +122,7 @@ export default async function PropertyPage({
           price={formatCOP(p.price)}
           offerHref={`/plataforma/oferta/${p.id}`}
           visitHref={`/plataforma/visita/${p.id}`}
+          agendaId={p.id}
         />
       </div>
 

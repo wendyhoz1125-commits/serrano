@@ -19,7 +19,6 @@ import {
 } from "@/components/site/detail-parts"
 import { TypologyActions } from "@/components/site/project-media"
 import { LocationMap } from "@/components/site/map-panel"
-import { PaymentSimulator } from "@/components/site/payment-simulator"
 import { Badge } from "@/components/ui/badge"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
@@ -159,13 +158,12 @@ export default async function ProjectPage({
         </div>
 
         <AccountAside
-          title="Simula tu plan de pagos"
-          subtitle="Mueve los controles para ver tu cuota."
+          priceLabel="Desde"
+          price={formatCOP(p.priceFrom)}
           offerHref={`/plataforma/oferta/${p.id}`}
           visitHref={`/plataforma/visita/${p.id}`}
-        >
-          <PaymentSimulator price={p.priceFrom} />
-        </AccountAside>
+          agendaId={p.id}
+        />
       </div>
 
       <div className="mt-6">

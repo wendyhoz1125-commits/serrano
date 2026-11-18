@@ -338,3 +338,22 @@ export const visitasComprador: VisitaComprador[] = [
 
 export const getVisitaComprador = (id: string) =>
   visitasComprador.find((v) => v.id === id)
+
+/* ---- Visita pedida desde el sitio sin sesión: queda guardada hasta que la persona entre o se registre ---- */
+
+export const CLAVE_AGENDA_PENDIENTE = "serrano:agenda-pendiente"
+
+export type DatosPersona = {
+  nombre: string
+  correo: string
+  identificacion: string
+  telefono: string
+}
+
+export type AgendaPendiente = {
+  id: string
+  dia: number
+  hora: string
+  /** La primera es quien agenda; las otras (hasta 3) son sus acompañantes. */
+  personas: DatosPersona[]
+}

@@ -2,7 +2,7 @@
 
 import Link from "@/components/site/link"
 import { Clock, MapPin, CalendarDays } from "lucide-react"
-import { useState } from "react"
+import { useEffect, useState } from "react"
 
 import { DayPicker, HourPicker } from "@/components/platform/day-picker"
 import {
@@ -19,8 +19,14 @@ import {
 import { Button, buttonVariants } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { Checkbox } from "@/components/ui/checkbox"
-import { Input, PhoneInput } from "@/components/ui/input"
-import { horasLibres, hora12, nombreDia } from "@/lib/agenda"
+import { PhoneInput } from "@/components/ui/input"
+import {
+  CLAVE_AGENDA_PENDIENTE,
+  horasLibres,
+  hora12,
+  nombreDia,
+  type AgendaPendiente,
+} from "@/lib/agenda"
 import type { Ofertable } from "@/lib/ofertas"
 
 const pasos = ["Día y hora", "Confirmar", "Listo"]
@@ -36,6 +42,23 @@ export function VisitWizard({ o }: { o: Ofertable }) {
     "Voy con mi pareja. Nos interesa ver el jardín interior y la zona de garaje."
   )
   const [acepta, setAcepta] = useState(false)
+
+  /* Visita pedida desde el sitio antes de iniciar sesión: al volver con la cuenta, queda agendada. */
+  /* eslint-disable react-hooks/set-state-in-effect -- lectura única de localStorage al montar */
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(CLAVE_AGENDA_PENDIENTE)
+      if (!raw) return
+      const p = JSON.parse(raw) as AgendaPendiente
+      if (p.id !== o.id) return
+      localStorage.removeItem(CLAVE_AGENDA_PENDIENTE)
+      setDia(p.dia)
+      setHora(p.hora)
+      setPersonas(Math.min(6, p.personas.length))
+      setPaso(2)
+    } catch {}
+  }, [o.id])
+  /* eslint-enable react-hooks/set-state-in-effect */
   const ficha = o.kind === "proyecto" ? `/proyectos/${o.id}` : `/ventas/${o.id}`
   const sala = o.kind === "proyecto" ? "la sala de ventas" : "el inmueble"
   const libres = dia ? horasLibres(dia) : []
