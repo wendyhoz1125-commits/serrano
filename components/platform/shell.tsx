@@ -49,12 +49,12 @@ const items: Item[] = [
   { label: "Inicio", href: "/plataforma", icon: House, exacto: true },
   {
     label: "Comprar",
-    href: "/plataforma/ventas",
+    href: "/plataforma/proyectos",
     icon: Search,
     match: ["/plataforma/ventas", "/plataforma/proyectos"],
     sub: [
-      { label: "Inmuebles", href: "/plataforma/ventas" },
       { label: "Proyectos", href: "/plataforma/proyectos" },
+      { label: "Inmuebles", href: "/plataforma/ventas" },
     ],
   },
   { label: "Mis ofertas", href: "/plataforma/mis-ofertas", icon: Handshake },
@@ -253,84 +253,89 @@ export function PlatformShell({ children }: { children: React.ReactNode }) {
       <ConversationCenter />
       {/* El hueco de 88 px es fijo; al abrirse, el menú se monta sobre el contenido sin empujarlo. */}
       <div className="hidden w-[72px] shrink-0 lg:block">
-      <aside
-        ref={asideRef}
-        onClick={(e) => {
-          if (cerrado && !(e.target as Element).closest("a")) setAbiertoEn(pathname)
-        }}
-        /* Con teclado: al llegar con Tab, el menú se abre para ver los nombres. */
-        onFocus={(e) => {
-          if (cerrado && e.target.matches(":focus-visible")) setAbiertoEn(pathname)
-        }}
-        className={cn(
-          "on-dark fixed inset-y-0 left-0 z-40 flex flex-col justify-between bg-[linear-gradient(180deg,#0b0c0d_0%,#1a1c1e_45%,#2a2d30_100%)] px-4 pt-7 pb-6 text-white transition-[width] duration-200",
-          cerrado ? "w-[72px] cursor-pointer" : "w-[264px] shadow-2xl"
-        )}
-      >
-        <div className="flex flex-col gap-8">
-          <div
-            className={cn(
-              "flex items-center",
-              cerrado ? "flex-col gap-4" : "justify-between pl-1"
-            )}
-          >
-            <Link href="/plataforma" aria-label="Serrano Inmobiliaria, inicio">
-              {cerrado ? (
-                <Image
-                  src="/brand/monograma-s.webp"
-                  alt="Serrano"
-                  width={40}
-                  height={40}
-                  className="size-10 brightness-0 invert"
-                />
-              ) : (
-                <Image
-                  src="/brand/logo-serrano-inmobiliaria.png"
-                  alt="Serrano Inmobiliaria"
-                  width={157}
-                  height={60}
-                  className="h-12 w-auto brightness-0 invert"
-                />
+        <aside
+          ref={asideRef}
+          onClick={(e) => {
+            if (cerrado && !(e.target as Element).closest("a"))
+              setAbiertoEn(pathname)
+          }}
+          /* Con teclado: al llegar con Tab, el menú se abre para ver los nombres. */
+          onFocus={(e) => {
+            if (cerrado && e.target.matches(":focus-visible"))
+              setAbiertoEn(pathname)
+          }}
+          className={cn(
+            "on-dark fixed inset-y-0 left-0 z-40 flex flex-col justify-between bg-[linear-gradient(180deg,#0b0c0d_0%,#1a1c1e_45%,#2a2d30_100%)] px-4 pt-7 pb-6 text-white transition-[width] duration-200",
+            cerrado ? "w-[72px] cursor-pointer" : "w-[264px] shadow-2xl"
+          )}
+        >
+          <div className="flex flex-col gap-8">
+            <div
+              className={cn(
+                "flex items-center",
+                cerrado ? "flex-col gap-4" : "justify-between pl-1"
               )}
-            </Link>
-          </div>
-          <Nav cerrado={cerrado} pathname={pathname} />
-        </div>
-
-        <div className={cn("flex flex-col gap-3", cerrado && "items-center")}>
-          <div className="flex items-center gap-3">
-            <span
-              aria-hidden
-              className="flex size-10 shrink-0 items-center justify-center rounded-full bg-white font-bold text-primary"
             >
-              {iniciales}
-            </span>
-            {!cerrado && (
-              <div className="flex min-w-0 flex-col leading-tight">
-                <b className="truncate">{nombre}</b>
-                <span className="text-sm text-white/70">
-                  Cuenta de demostración
-                </span>
-              </div>
-            )}
+              <Link
+                href="/plataforma"
+                aria-label="Serrano Inmobiliaria, inicio"
+              >
+                {cerrado ? (
+                  <Image
+                    src="/brand/monograma-s.webp"
+                    alt="Serrano"
+                    width={40}
+                    height={40}
+                    className="size-10 brightness-0 invert"
+                  />
+                ) : (
+                  <Image
+                    src="/brand/logo-serrano-inmobiliaria.png"
+                    alt="Serrano Inmobiliaria"
+                    width={157}
+                    height={60}
+                    className="h-12 w-auto brightness-0 invert"
+                  />
+                )}
+              </Link>
+            </div>
+            <Nav cerrado={cerrado} pathname={pathname} />
           </div>
-          <button
-            type="button"
-            onClick={() => {
-              cerrarSesion()
-              router.push("/")
-            }}
-            aria-label="Cerrar sesión"
-            className={cn(
-              "flex h-9 cursor-pointer items-center justify-center gap-2 rounded-lg border border-white bg-transparent text-sm font-medium hover:bg-white/15",
-              cerrado ? "w-10" : "w-full"
-            )}
-          >
-            <LogOut aria-hidden className="size-4" />
-            {!cerrado && "Cerrar sesión"}
-          </button>
-        </div>
-      </aside>
+
+          <div className={cn("flex flex-col gap-3", cerrado && "items-center")}>
+            <div className="flex items-center gap-3">
+              <span
+                aria-hidden
+                className="flex size-10 shrink-0 items-center justify-center rounded-full bg-white font-bold text-primary"
+              >
+                {iniciales}
+              </span>
+              {!cerrado && (
+                <div className="flex min-w-0 flex-col leading-tight">
+                  <b className="truncate">{nombre}</b>
+                  <span className="text-sm text-white/70">
+                    Cuenta de demostración
+                  </span>
+                </div>
+              )}
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                cerrarSesion()
+                router.push("/")
+              }}
+              aria-label="Cerrar sesión"
+              className={cn(
+                "flex h-9 cursor-pointer items-center justify-center gap-2 rounded-lg border border-white bg-transparent text-sm font-medium hover:bg-white/15",
+                cerrado ? "w-10" : "w-full"
+              )}
+            >
+              <LogOut aria-hidden className="size-4" />
+              {!cerrado && "Cerrar sesión"}
+            </button>
+          </div>
+        </aside>
       </div>
 
       <div className="flex min-w-0 flex-1 flex-col">
@@ -351,7 +356,9 @@ export function PlatformShell({ children }: { children: React.ReactNode }) {
           </div>
           <Link
             href="/plataforma/notificaciones"
-            aria-label={noLeidas ? `Notificaciones: ${noLeidas} nuevas` : "Notificaciones"}
+            aria-label={
+              noLeidas ? `Notificaciones: ${noLeidas} nuevas` : "Notificaciones"
+            }
             className="relative flex size-9 items-center justify-center rounded-lg border border-white/40 hover:bg-white/10"
           >
             <Bell aria-hidden className="size-5" />

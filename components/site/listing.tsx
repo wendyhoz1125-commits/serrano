@@ -128,19 +128,6 @@ export function Listing({
       }
   void first
 
-  const rapidos: readonly (readonly [string, string])[] = isProjects
-    ? [
-        ["", "Todas"],
-        ["Sobre planos", "Sobre planos"],
-        ["En construcción", "En construcción"],
-        ["Entrega inmediata", "Entrega inmediata"],
-      ]
-    : [
-        ["", "Todos"],
-        ["nuevo", "Nuevos"],
-        ["usado", "Usados"],
-      ]
-
   const ordenar = (
     <details data-autoclose className="group/ord relative">
       <summary
@@ -234,32 +221,6 @@ export function Listing({
                   total={total}
                 />
                 <VistaToggle />
-                {enPlataforma && (
-                  <div
-                    role="group"
-                    aria-label={
-                      isProjects ? "Etapa del proyecto" : "Tipo de inmueble"
-                    }
-                    className="flex flex-wrap gap-2"
-                  >
-                    {rapidos.map(([v, l]) => (
-                      <Link
-                        key={l}
-                        href={href({ filtro: v })}
-                        aria-current={(filter ?? "") === v ? "true" : undefined}
-                        className={cn(
-                          buttonVariants({
-                            variant:
-                              (filter ?? "") === v ? "default" : "outline",
-                            size: "sm",
-                          })
-                        )}
-                      >
-                        {l}
-                      </Link>
-                    ))}
-                  </div>
-                )}
               </div>
 
               <VistaCards>
