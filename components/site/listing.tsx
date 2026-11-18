@@ -1,14 +1,14 @@
 import Link, { SoloSitio } from "@/components/site/link"
-import { Check, ChevronDown, LayoutGrid, List } from "lucide-react"
+import { Check, ChevronDown } from "lucide-react"
 
-import {
-  ProjectCard,
-  ProjectRow,
-  PropertyCard,
-  PropertyRow,
-} from "@/components/site/cards"
+import { ProjectCard, PropertyCard } from "@/components/site/cards"
 import { AccountBand, Container } from "@/components/site/blocks"
 import { FiltersSheet } from "@/components/site/filters-sheet"
+import {
+  ListingSplit,
+  VistaCards,
+  VistaToggle,
+} from "@/components/site/listing-split"
 import { MapPanel, type MapPin } from "@/components/site/map-panel"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { formatCOP, formatMillions } from "@/lib/format"
@@ -17,7 +17,6 @@ import { cn } from "@/lib/utils"
 
 export type ListingProps = {
   kind: "ventas" | "proyectos"
-  view: "cuadricula" | "lista"
   /** Filtro rápido por la URL: tipo (nuevo|usado) en ventas, etapa en proyectos. */
   filter?: string
   /** Orden elegido en la URL (?orden=). */
@@ -49,7 +48,6 @@ const stageRank: Record<Stage, number> = {
 
 export function Listing({
   kind,
-  view,
   filter,
   orden,
   enPlataforma = false,
@@ -57,10 +55,8 @@ export function Listing({
   const isProjects = kind === "proyectos"
   const base = `${enPlataforma ? "/plataforma" : ""}${isProjects ? "/proyectos" : "/ventas"}`
   const sortKey = orden ?? "recientes"
-  const href = (opts: { vista?: string; filtro?: string; orden?: string }) => {
+  const href = (opts: { filtro?: string; orden?: string }) => {
     const q = new URLSearchParams()
-    const vista = opts.vista ?? view
-    if (vista === "lista") q.set("vista", "lista")
     const f = opts.filtro ?? filter
     if (f) q.set(isProjects ? "etapa" : "tipo", f)
     const o = opts.orden ?? orden
@@ -145,33 +141,6 @@ export function Listing({
         ["usado", "Usados"],
       ]
 
-  const vistas = (
-    <>
-      {(
-        [
-          ["cuadricula", "Vista en cuadrícula", LayoutGrid],
-          ["lista", "Vista en lista", List],
-        ] as const
-      ).map(([v, etiqueta, Icono]) => (
-        <Link
-          key={v}
-          href={href({ vista: v })}
-          aria-label={etiqueta}
-          aria-current={view === v ? "true" : undefined}
-          className={cn(
-            buttonVariants({
-              variant: view === v ? "default" : "outline",
-              size: "icon",
-            }),
-            "size-11 max-sm:hidden"
-          )}
-        >
-          <Icono aria-hidden className="size-[22px]" />
-        </Link>
-      ))}
-    </>
-  )
-
   const ordenar = (
     <details data-autoclose className="group/ord relative">
       <summary
@@ -211,162 +180,150 @@ export function Listing({
   return (
     <Container className="flex flex-col gap-10 pt-6 pb-18">
       <div className={enPlataforma ? "@container" : undefined}>
-        <div
-          className={
-            enPlataforma
-              ? "grid items-start gap-6 @min-[1000px]:grid-cols-[minmax(0,1fr)_360px]"
-              : "grid items-start gap-6 min-[1101px]:grid-cols-[minmax(0,1fr)_400px]"
-          }
-        >
-          <section
-            aria-label="Resultados"
-            className="flex min-w-0 flex-col gap-5"
-          >
-            <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
-              {enPlataforma ? (
-                <div>
-                  <h1 className="text-[clamp(26px,3.1vw,34px)] leading-tight">
-                    {isProjects ? "Buscar proyectos" : "Buscar inmuebles"}
-                  </h1>
-                  <p className="mt-1.5 text-lg">
-                    {isProjects
-                      ? "Proyectos de constructoras: sobre planos, en construcción y de entrega inmediata."
-                      : "Encuentra casas, apartamentos, lotes y locales en venta. Agenda tu visita desde aquí."}
-                  </p>
-                </div>
-              ) : (
-                <h1 className="text-[clamp(28px,3.6vw,36px)]">
-                  {isProjects ? "Proyectos" : "Ventas"}
-                </h1>
-              )}
-              <div className="flex items-center gap-2.5">
-                {!enPlataforma && vistas}
-                {!enPlataforma && ordenar}
-              </div>
-            </div>
-
-            <h2 className="sr-only">Resultados</h2>
-            <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
-              <p className="text-lg">
-                <b>
-                  {total} {isProjects ? "proyectos" : "inmuebles"}
-                </b>{" "}
-                encontrados.
-                <SoloSitio>
-                  {" "}
-                  {isProjects
-                    ? "Para agendar una visita o negociar, inicia sesión."
-                    : "Para agendar o negociar, inicia sesión."}
-                </SoloSitio>
-              </p>
-              {enPlataforma && (
-                <div className="flex items-center gap-2.5">
-                  {vistas}
-                  {ordenar}
-                </div>
-              )}
-            </div>
-
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
-              <FiltersSheet
-                kind={kind === "ventas" ? "inmuebles" : "proyectos"}
-                total={total}
-              />
-              {enPlataforma && (
-                <div
-                  role="group"
-                  aria-label={isProjects ? "Etapa del proyecto" : "Tipo de inmueble"}
-                  className="flex flex-wrap gap-2"
-                >
-                  {rapidos.map(([v, l]) => (
-                    <Link
-                      key={l}
-                      href={href({ filtro: v })}
-                      aria-current={(filter ?? "") === v ? "true" : undefined}
-                      className={cn(
-                        buttonVariants({
-                          variant: (filter ?? "") === v ? "default" : "outline",
-                          size: "sm",
-                        })
-                      )}
-                    >
-                      {l}
-                    </Link>
-                  ))}
-                </div>
-              )}
-            </div>
-
-            {view === "lista" ? (
-              <div className="flex flex-col gap-5">
-                {isProjects
-                  ? (items as typeof projects).map((p, i) => (
-                      <ProjectRow key={p.id} p={p} selected={i === 0} />
-                    ))
-                  : (items as typeof properties).map((p, i) => (
-                      <PropertyRow key={p.id} p={p} selected={i === 0} />
-                    ))}
-              </div>
-            ) : (
-              <div
-                className={
-                  enPlataforma
-                    ? "grid gap-6 @min-[620px]:grid-cols-2 @min-[900px]:grid-cols-3 @min-[1000px]:grid-cols-2"
-                    : "grid gap-6 min-[641px]:grid-cols-2 min-[901px]:grid-cols-3 min-[1101px]:grid-cols-2 min-[1281px]:grid-cols-3"
-                }
-              >
-                {isProjects
-                  ? (items as typeof projects).map((p, i) => (
-                      <ProjectCard
-                        key={p.id}
-                        p={p}
-                        selected={i === 0}
-                        imageHeight={230}
-                        agendar={enPlataforma}
-                      />
-                    ))
-                  : (items as typeof properties).map((p, i) => (
-                      <PropertyCard
-                        key={p.id}
-                        p={p}
-                        selected={i === 0}
-                        imageHeight={230}
-                        agendar={enPlataforma}
-                      />
-                    ))}
-              </div>
-            )}
-
-            <nav
-              aria-label="Paginación"
-              className="flex flex-wrap justify-end gap-3"
+        <ListingSplit
+          enPlataforma={enPlataforma}
+          resultados={
+            <section
+              aria-label="Resultados"
+              className="flex min-w-0 flex-col gap-5"
             >
-              <Button variant="outline" size="sm" disabled>
-                ← Anterior
-              </Button>
-              <Button size="sm" aria-current="page">
-                1
-              </Button>
-              <Button variant="outline" size="sm">
-                2
-              </Button>
-              {enPlataforma && (
-                <Button variant="outline" size="sm">
-                  3
-                </Button>
-              )}
-              <Button variant="outline" size="sm">
-                Siguiente →
-              </Button>
-            </nav>
-          </section>
+              <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
+                {enPlataforma ? (
+                  <div>
+                    <h1 className="text-[clamp(26px,3.1vw,34px)] leading-tight">
+                      {isProjects ? "Buscar proyectos" : "Buscar inmuebles"}
+                    </h1>
+                    <p className="mt-1.5 text-lg">
+                      {isProjects
+                        ? "Proyectos de constructoras: sobre planos, en construcción y de entrega inmediata."
+                        : "Encuentra casas, apartamentos, lotes y locales en venta. Agenda tu visita desde aquí."}
+                    </p>
+                  </div>
+                ) : (
+                  <h1 className="text-[clamp(28px,3.6vw,36px)]">
+                    {isProjects ? "Proyectos" : "Ventas"}
+                  </h1>
+                )}
+                <div className="flex items-center gap-2.5">
+                  {!enPlataforma && ordenar}
+                </div>
+              </div>
 
-          <MapPanel
-            title={isProjects ? "Mapa de proyectos" : "Mapa de inmuebles"}
-            pins={pins}
-            popup={popup}
-          />
-        </div>
+              <h2 className="sr-only">Resultados</h2>
+              <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
+                <p className="text-lg">
+                  <b>
+                    {total} {isProjects ? "proyectos" : "inmuebles"}
+                  </b>{" "}
+                  encontrados.
+                  <SoloSitio>
+                    {" "}
+                    {isProjects
+                      ? "Para agendar una visita o negociar, inicia sesión."
+                      : "Para agendar o negociar, inicia sesión."}
+                  </SoloSitio>
+                </p>
+                {enPlataforma && (
+                  <div className="flex items-center gap-2.5">{ordenar}</div>
+                )}
+              </div>
+
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
+                <FiltersSheet
+                  kind={kind === "ventas" ? "inmuebles" : "proyectos"}
+                  total={total}
+                />
+                <VistaToggle />
+                {enPlataforma && (
+                  <div
+                    role="group"
+                    aria-label={
+                      isProjects ? "Etapa del proyecto" : "Tipo de inmueble"
+                    }
+                    className="flex flex-wrap gap-2"
+                  >
+                    {rapidos.map(([v, l]) => (
+                      <Link
+                        key={l}
+                        href={href({ filtro: v })}
+                        aria-current={(filter ?? "") === v ? "true" : undefined}
+                        className={cn(
+                          buttonVariants({
+                            variant:
+                              (filter ?? "") === v ? "default" : "outline",
+                            size: "sm",
+                          })
+                        )}
+                      >
+                        {l}
+                      </Link>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              <VistaCards>
+                <div
+                  className={
+                    enPlataforma
+                      ? "grid gap-6 @min-[620px]:grid-cols-2"
+                      : "grid gap-6 min-[641px]:grid-cols-2"
+                  }
+                >
+                  {isProjects
+                    ? (items as typeof projects).map((p, i) => (
+                        <ProjectCard
+                          key={p.id}
+                          p={p}
+                          selected={i === 0}
+                          imageHeight={230}
+                          agendar={enPlataforma}
+                        />
+                      ))
+                    : (items as typeof properties).map((p, i) => (
+                        <PropertyCard
+                          key={p.id}
+                          p={p}
+                          selected={i === 0}
+                          imageHeight={230}
+                          agendar={enPlataforma}
+                        />
+                      ))}
+                </div>
+
+                <nav
+                  aria-label="Paginación"
+                  className="flex flex-wrap justify-end gap-3"
+                >
+                  <Button variant="outline" size="sm" disabled>
+                    ← Anterior
+                  </Button>
+                  <Button size="sm" aria-current="page">
+                    1
+                  </Button>
+                  <Button variant="outline" size="sm">
+                    2
+                  </Button>
+                  {enPlataforma && (
+                    <Button variant="outline" size="sm">
+                      3
+                    </Button>
+                  )}
+                  <Button variant="outline" size="sm">
+                    Siguiente →
+                  </Button>
+                </nav>
+              </VistaCards>
+            </section>
+          }
+          mapa={
+            <MapPanel
+              title={isProjects ? "Mapa de proyectos" : "Mapa de inmuebles"}
+              pins={pins}
+              popup={popup}
+            />
+          }
+        />
       </div>
       <AccountBand />
     </Container>

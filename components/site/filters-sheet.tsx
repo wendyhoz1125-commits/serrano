@@ -96,12 +96,13 @@ export function FiltersSheet({
         render={
           <Button
             variant="outline"
+            className="max-sm:w-auto max-sm:gap-1.5 max-sm:px-2.5 max-sm:text-sm"
             aria-haspopup="dialog"
             aria-label={`Abrir filtros, ${count} activos`}
           />
         }
       >
-        <SlidersHorizontal aria-hidden />
+        <SlidersHorizontal aria-hidden className="max-sm:size-4" />
         Filtros
         <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1.5 text-xs leading-none font-semibold text-primary-foreground">
           {count}

@@ -1,5 +1,8 @@
+"use client"
+
 import Link from "@/components/site/link"
-import { Minus, Plus } from "lucide-react"
+import { Maximize2, Minimize2, Minus, Plus } from "lucide-react"
+import { useEffect, useState } from "react"
 
 import { Photo } from "@/components/photo"
 import { cn } from "@/lib/utils"
@@ -53,17 +56,34 @@ function StreetsSvg({ wide }: { wide?: boolean }) {
   )
 }
 
-function Zoom() {
+function Zoom({
+  ampliado,
+  onAmpliar,
+}: {
+  ampliado?: boolean
+  /** Si se pasa, se muestra el botón para ver el mapa a pantalla completa. */
+  onAmpliar?: () => void
+}) {
   return (
     <div className="absolute top-4 right-4 z-10 flex flex-col gap-2">
       {[
-        { label: "Acercar", Icon: Plus },
-        { label: "Alejar", Icon: Minus },
-      ].map(({ label, Icon }) => (
+        { label: "Acercar", Icon: Plus, onClick: undefined },
+        { label: "Alejar", Icon: Minus, onClick: undefined },
+        ...(onAmpliar
+          ? [
+              {
+                label: ampliado ? "Salir de pantalla completa" : "Ver el mapa en pantalla completa",
+                Icon: ampliado ? Minimize2 : Maximize2,
+                onClick: onAmpliar,
+              },
+            ]
+          : []),
+      ].map(({ label, Icon, onClick }) => (
         <button
           key={label}
           type="button"
           aria-label={label}
+          onClick={onClick}
           className="flex size-12 cursor-pointer items-center justify-center rounded-lg border border-border bg-card transition-colors hover:border-input hover:bg-muted"
         >
           <Icon aria-hidden className="size-6" strokeWidth={2.4} />
@@ -91,15 +111,37 @@ export function MapPanel({
   title: string
   className?: string
 }) {
+  const [ampliado, setAmpliado] = useState(false)
+
+  /* A pantalla completa: Esc la cierra y la página de atrás no se desplaza. */
+  useEffect(() => {
+    if (!ampliado) return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setAmpliado(false)
+    }
+    document.addEventListener("keydown", onKey)
+    const previo = document.body.style.overflow
+    document.body.style.overflow = "hidden"
+    return () => {
+      document.removeEventListener("keydown", onKey)
+      document.body.style.overflow = previo
+    }
+  }, [ampliado])
+
   return (
     <aside
       aria-label={title}
+      role={ampliado ? "dialog" : undefined}
+      aria-modal={ampliado ? true : undefined}
       className={cn(
-        "group relative h-[520px] overflow-hidden rounded-xl bg-[#e4e7ea] lg:sticky lg:top-24 lg:h-[940px]",
+        "group relative overflow-hidden bg-[#e4e7ea]",
+        ampliado
+          ? "fixed inset-0 z-[80] h-dvh rounded-none"
+          : "h-[520px] rounded-xl lg:sticky lg:top-24 lg:h-[calc(100dvh-8rem)] lg:min-h-[560px]",
         className
       )}
     >
-      <StreetsSvg />
+      <StreetsSvg wide={ampliado} />
       {pins.map((p) => (
         <Link
           key={p.label + p.left}
@@ -121,10 +163,13 @@ export function MapPanel({
           Mueve el mapa para actualizar resultados
         </span>
       </div>
-      <Zoom />
+      <Zoom ampliado={ampliado} onAmpliar={() => setAmpliado((v) => !v)} />
       <Link
         href={popup.href}
-        className="absolute inset-x-4 bottom-4 z-10 flex items-center gap-3.5 rounded-xl bg-card p-3 shadow-[0_12px_32px_rgb(26_28_30/0.22)]"
+        className={cn(
+          "absolute inset-x-4 bottom-4 z-10 flex items-center gap-3.5 rounded-xl bg-card p-3 shadow-[0_12px_32px_rgb(26_28_30/0.22)]",
+          ampliado && "sm:right-auto sm:w-[440px]"
+        )}
       >
         <div className="relative size-[96px] flex-none overflow-hidden rounded-xl">
           <Photo tone={popup.tone} label={popup.name} />

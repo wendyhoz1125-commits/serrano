@@ -11,7 +11,6 @@ const stages = ["Sobre planos", "En construcción", "Entrega inmediata"]
 function Inner({ kind }: { kind: "ventas" | "proyectos" }) {
   const params = useSearchParams()
   const enPlataforma = usePathname().startsWith("/plataforma")
-  const view = params.get("vista") === "lista" ? "lista" : "cuadricula"
   let filter: string | undefined
   if (kind === "ventas") {
     const t = params.get("tipo")
@@ -24,7 +23,6 @@ function Inner({ kind }: { kind: "ventas" | "proyectos" }) {
   return (
     <Listing
       kind={kind}
-      view={view}
       filter={filter}
       orden={o}
       enPlataforma={enPlataforma}
