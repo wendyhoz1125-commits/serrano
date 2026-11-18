@@ -76,6 +76,8 @@ function migas(pathname: string): Crumb[] {
         href: `/plataforma/vender/ofertas/${p.id}`,
       }
       if (b === "estado") return [...base, { label: p.nombre }, { label: "Estado" }]
+      if (b === "estadisticas")
+        return [...base, { label: p.nombre }, { label: "Estadísticas" }]
       if (b === "contrato")
         return [...base, { label: p.nombre }, { label: "Firmar contrato" }]
       if (!d) return [...base, { label: p.nombre }, { label: "Ofertas" }]

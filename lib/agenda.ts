@@ -357,3 +357,47 @@ export type AgendaPendiente = {
   /** La primera es quien agenda; las otras (hasta 3) son sus acompañantes. */
   personas: DatosPersona[]
 }
+
+/* ---- Quiénes asisten a una visita ---- */
+
+const ACOMPANANTES: DatosPersona[] = [
+  {
+    nombre: "Andrés Gómez",
+    correo: "andres.gomez@correo.com",
+    identificacion: "1.098.456.231",
+    telefono: "310 456 7821",
+  },
+  {
+    nombre: "Laura Mejía",
+    correo: "laura.mejia@correo.com",
+    identificacion: "63.512.904",
+    telefono: "315 220 4408",
+  },
+  {
+    nombre: "Carlos Pardo",
+    correo: "carlos.pardo@correo.com",
+    identificacion: "91.340.772",
+    telefono: "320 118 9034",
+  },
+]
+
+/**
+ * Datos de quien agenda y de sus acompañantes (la primera persona es quien agenda).
+ * Son datos de ejemplo hasta que los entregue la API.
+ */
+export function asistentes(quien: string, n: number): DatosPersona[] {
+  const correo = `${quien
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z]+/g, ".")
+    .replace(/^\.|\.$/g, "")}@correo.com`
+  const h = [...quien].reduce((a, c) => a * 31 + c.charCodeAt(0), 7) >>> 0
+  const primera: DatosPersona = {
+    nombre: quien,
+    correo,
+    identificacion: `1.0${(h % 90) + 10}.${String((h % 900) + 100)}.${String(((h * 7) % 900) + 100)}`,
+    telefono: `30${h % 10} ${String(((h * 3) % 900) + 100)} ${String(((h * 11) % 9000) + 1000)}`,
+  }
+  return [primera, ...ACOMPANANTES.slice(0, Math.max(0, n - 1))]
+}

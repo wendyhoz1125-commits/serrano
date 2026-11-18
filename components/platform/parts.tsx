@@ -81,7 +81,8 @@ export function Stepper({ steps, now }: { steps: string[]; now: number }) {
               <span
                 className={cn(
                   "relative z-10 flex size-8 items-center justify-center rounded-full border-[2.5px] border-border bg-background text-sm font-bold text-muted-foreground",
-                  state === "done" && "border-success bg-success text-background",
+                  state === "done" &&
+                    "border-success bg-success text-background",
                   state === "now" &&
                     "border-primary bg-primary text-primary-foreground"
                 )}
@@ -193,7 +194,9 @@ export function Timeline({
       {items.map((it, k) => (
         <li
           key={it.title}
-          aria-current={it.state === "now" || it.state === "alert" ? "step" : undefined}
+          aria-current={
+            it.state === "now" || it.state === "alert" ? "step" : undefined
+          }
           className="relative flex gap-4 pb-6 last:pb-0"
         >
           {k < items.length - 1 && (
@@ -208,7 +211,8 @@ export function Timeline({
           <span
             className={cn(
               "flex size-9 shrink-0 items-center justify-center rounded-full border-[2.5px] border-border bg-background font-bold text-muted-foreground",
-              it.state === "done" && "border-success bg-success text-background",
+              it.state === "done" &&
+                "border-success bg-success text-background",
               it.state === "now" &&
                 "border-primary bg-primary text-primary-foreground",
               it.state === "alert" &&
@@ -540,18 +544,62 @@ export function ComoFunciona({ pasos }: { pasos: string[] }) {
 /** Tarjetas de reporte: un número por tarjeta, en una fila que se acomoda al ancho. */
 export function Reporte({ items }: { items: [string, number][] }) {
   return (
-    <dl className="m-0 grid gap-4 grid-cols-[repeat(auto-fit,minmax(min(100%,200px),1fr))]">
+    <dl className="m-0 grid grid-cols-[repeat(auto-fit,minmax(min(100%,200px),1fr))] gap-4">
       {items.map(([titulo, valor]) => (
         <div
           key={titulo}
           className="flex flex-col gap-0.5 rounded-xl border border-border bg-background px-[18px] py-3.5"
         >
-          <dt className="text-[14px] whitespace-nowrap text-muted-foreground">{titulo}</dt>
+          <dt className="text-[14px] whitespace-nowrap text-muted-foreground">
+            {titulo}
+          </dt>
           <dd className="m-0 font-heading text-[22px] font-semibold">
             {valor.toLocaleString("es-CO")}
           </dd>
         </div>
       ))}
     </dl>
+  )
+}
+
+/** Datos de todas las personas que asisten a una visita: quien agenda y sus acompañantes. */
+export function Asistentes({
+  personas,
+}: {
+  personas: {
+    nombre: string
+    correo: string
+    identificacion: string
+    telefono: string
+  }[]
+}) {
+  return (
+    <div className="flex flex-col gap-2.5">
+      <b>
+        Quiénes asisten ({personas.length}{" "}
+        {personas.length === 1 ? "persona" : "personas"})
+      </b>
+      <ul className="flex flex-col gap-2.5">
+        {personas.map((p, i) => (
+          <li
+            key={p.identificacion}
+            className="flex flex-col gap-1 rounded-lg border border-border px-4 py-3"
+          >
+            <div className="flex items-center justify-between gap-3">
+              <b>{p.nombre}</b>
+              <span className="text-sm text-muted-foreground">
+                {i === 0 ? "Quien agenda" : `Acompañante ${i}`}
+              </span>
+            </div>
+            <span className="text-[14px] text-muted-foreground">
+              C.C. {p.identificacion} · {p.telefono}
+            </span>
+            <span className="text-[14px] break-all text-muted-foreground">
+              {p.correo}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </div>
   )
 }

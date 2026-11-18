@@ -3,6 +3,7 @@
 import Link from "@/components/site/link"
 import { abrirChat } from "@/lib/conversaciones"
 import {
+  ChartColumn,
   CircleAlert,
   Eye,
   EyeOff,
@@ -169,6 +170,11 @@ function acciones(
       ]
     default:
       return [
+        {
+          label: "Ver estadísticas",
+          href: `/plataforma/vender/estadisticas/${p.id}`,
+          icon: <ChartColumn aria-hidden className={ic} />,
+        },
         ...(p.ofertas.length > 0
           ? [
               {

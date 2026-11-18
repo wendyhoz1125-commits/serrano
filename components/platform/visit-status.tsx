@@ -5,6 +5,7 @@ import { useState } from "react"
 
 import {
   BackLink,
+  Asistentes,
   Banner,
   OfertableCard,
   PageHead,
@@ -17,6 +18,7 @@ import { Card } from "@/components/ui/card"
 import {
   hora12,
   nombreCorto,
+  asistentes,
   nombreDia,
   type VisitaComprador,
 } from "@/lib/agenda"
@@ -91,8 +93,10 @@ export function VisitStatus({ v }: { v: VisitaComprador }) {
                   ["Hora", `${hora12(hora)} · 45 minutos`],
                   ["Dirección", "Conjunto Los Cámbulos, Casa 14"],
                   ["Te atiende", "Asesor de Serrano"],
-                  ["Personas", String(v.personas)],
                 ]}
+              />
+              <Asistentes
+                personas={asistentes("Camila Rodríguez", v.personas)}
               />
               <div className="flex flex-wrap gap-3 max-sm:w-full max-sm:flex-col">
                 <Button variant="outline">Agregar al calendario</Button>
@@ -228,8 +232,10 @@ export function VisitStatus({ v }: { v: VisitaComprador }) {
                 items={[
                   ["Día", nombreCorto(v.dia)],
                   ["Hora", hora12(v.hora)],
-                  ["Personas", String(v.personas)],
                 ]}
+              />
+              <Asistentes
+                personas={asistentes("Camila Rodríguez", v.personas)}
               />
               <span className="text-sm text-muted-foreground">
                 Esta solicitud se cancela si no respondes en 2 días.

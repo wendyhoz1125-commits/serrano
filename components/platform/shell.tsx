@@ -308,40 +308,35 @@ export function PlatformShell({ children }: { children: React.ReactNode }) {
         <header className="on-dark sticky top-0 z-30 flex items-center gap-3 bg-primary px-4 py-3 text-white lg:hidden">
           <Link href="/plataforma" aria-label="Serrano Inmobiliaria, inicio">
             <Image
-              src="/brand/logo-serrano-inmobiliaria.png"
-              alt="Serrano Inmobiliaria"
-              width={157}
-              height={60}
-              className="h-10 w-auto brightness-0 invert"
+              src="/brand/monograma-s.webp"
+              alt="Serrano"
+              width={40}
+              height={40}
+              className="size-10 brightness-0 invert"
             />
           </Link>
           <div className="ml-auto flex items-center">
             <ThemeToggle className="-mr-0.5" />
             <LanguageMenu />
           </div>
-          <Link
-            href="/plataforma/notificaciones"
+          <button
+            type="button"
             aria-label={
-              noLeidas ? `Notificaciones: ${noLeidas} nuevas` : "Notificaciones"
+              noLeidas
+                ? `Abrir el menú: ${noLeidas} notificaciones nuevas`
+                : "Abrir el menú"
             }
-            className="relative flex size-9 items-center justify-center rounded-lg border border-white/40 hover:bg-white/10"
+            aria-expanded={movilAbierto}
+            aria-controls="menu-movil"
+            onClick={() => setMovilEn(pathname)}
+            className="relative flex size-9 cursor-pointer items-center justify-center rounded-lg border border-white/40"
           >
-            <Bell aria-hidden className="size-5" />
+            <Menu aria-hidden className="size-5" />
             {noLeidas > 0 && (
               <i className="absolute -top-2 -right-2 flex size-[22px] items-center justify-center rounded-full bg-white text-[13px] font-bold text-primary not-italic">
                 {noLeidas}
               </i>
             )}
-          </Link>
-          <button
-            type="button"
-            aria-label="Abrir el menú"
-            aria-expanded={movilAbierto}
-            aria-controls="menu-movil"
-            onClick={() => setMovilEn(pathname)}
-            className="flex size-9 cursor-pointer items-center justify-center rounded-lg border border-white/40"
-          >
-            <Menu aria-hidden className="size-5" />
           </button>
         </header>
 
