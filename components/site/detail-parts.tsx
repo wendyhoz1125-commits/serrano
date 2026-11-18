@@ -5,6 +5,7 @@ import { Photo } from "@/components/photo"
 import { BackButton } from "@/components/site/back-button"
 import { AsideActions } from "@/components/site/aside-actions"
 import { Card, CardHeader } from "@/components/ui/card"
+import { formatCOP } from "@/lib/format"
 import { cn } from "@/lib/utils"
 
 export function BackBar({
@@ -72,11 +73,75 @@ export function AccountAside({
           <>
             <span className="text-muted-foreground">{priceLabel}</span>
             <span className="text-[28px] leading-tight font-bold">{price}</span>
+            <a
+              href="#gastos-escrituras"
+              className="text-[14px] text-muted-foreground underline underline-offset-2"
+            >
+              Más gastos de escrituras
+            </a>
           </>
         )}
       </CardHeader>
       {children}
-      <AsideActions offerHref={offerHref} visitHref={visitHref} agendaId={agendaId} />
+      <AsideActions
+        offerHref={offerHref}
+        visitHref={visitHref}
+        agendaId={agendaId}
+      />
     </Card>
+  )
+}
+
+/** Gastos de la escritura que paga quien compra, además del valor del inmueble. */
+export function GastosEscrituras({
+  price,
+  desde,
+  proyecto,
+}: {
+  price: number
+  /** En un proyecto el valor es "desde". */
+  desde?: boolean
+  proyecto?: boolean
+}) {
+  /* Derechos notariales: 0,54 % del valor en total; por costumbre, la mitad la paga cada parte. */
+  const notariales = Math.round(price * 0.0027)
+  return (
+    <section id="gastos-escrituras" className="flex flex-col gap-4">
+      <h2 className="text-[28px]">Gastos de escrituras</h2>
+      <p className="max-w-[72ch] text-lg">
+        El precio {proyecto ? "del proyecto" : "del inmueble"} no incluye los
+        gastos de la escritura: al valor que acuerdes hay que sumarle estos
+        gastos.
+      </p>
+      <Card className="gap-0 p-0">
+        <dl className="flex flex-col">
+          <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 px-6 py-4">
+            <div className="flex flex-col">
+              <dt className="font-semibold">Gastos notariales</dt>
+              <dd className="text-[14px] text-muted-foreground">
+                0,27 % del valor: es la mitad del 0,54 % total. La otra mitad la
+                paga quien vende.
+              </dd>
+            </div>
+            <span className="text-lg font-bold whitespace-nowrap">
+              {desde && "Desde "}
+              {formatCOP(notariales)}
+            </span>
+          </div>
+          <div className="flex flex-col border-t border-border px-6 py-4">
+            <dt className="font-semibold">Registro y beneficencia</dt>
+            <dd className="text-[14px] text-muted-foreground">
+              Son impuestos que se pagan al registrar la escritura. La notaría
+              te da el valor exacto al firmar.
+            </dd>
+          </div>
+        </dl>
+      </Card>
+      <p className="text-[14px] text-muted-foreground">
+        Valor de referencia calculado sobre{" "}
+        {desde ? "el precio desde" : "el precio"} {formatCOP(price)}. El valor
+        final depende de lo que acuerdes.
+      </p>
+    </section>
   )
 }

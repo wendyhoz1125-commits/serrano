@@ -13,6 +13,7 @@ import {
 } from "@/components/site/blocks"
 import {
   AccountAside,
+  GastosEscrituras,
   BackBar,
   Gallery,
   Where,
@@ -111,6 +112,8 @@ export default async function ProjectPage({
             <h2 className="text-[28px]">Zonas comunes</h2>
             <CheckList items={p.amenities} cols={2} />
           </section>
+
+          <GastosEscrituras price={p.priceFrom} desde proyecto />
 
           <section className="flex flex-col gap-4">
             <h2 className="text-[28px]">Ubicación y sala de ventas</h2>

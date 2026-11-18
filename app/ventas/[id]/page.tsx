@@ -12,6 +12,7 @@ import {
 } from "@/components/site/blocks"
 import {
   AccountAside,
+  GastosEscrituras,
   BackBar,
   Gallery,
   Where,
@@ -109,6 +110,8 @@ export default async function PropertyPage({
             <h2 className="text-[28px]">Características</h2>
             <CheckList items={p.features} cols={2} />
           </section>
+
+          <GastosEscrituras price={p.price} />
 
           <section className="flex flex-col gap-4">
             <h2 className="text-[28px]">Ubicación</h2>
