@@ -1,6 +1,7 @@
 "use client"
 
 import Link from "@/components/site/link"
+import { FlujoOferta } from "@/components/platform/flujo-oferta"
 import { Banknote, Landmark, Layers } from "lucide-react"
 import { useState } from "react"
 
@@ -15,7 +16,6 @@ import {
   ResultCard,
   Rows,
   Stepper,
-  Timeline,
 } from "@/components/platform/parts"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
@@ -42,13 +42,24 @@ const plazosEscrituras = [
 /** Hacer una oferta: tu oferta → confirmar → oferta enviada. */
 export function OfferWizard({ o }: { o: Ofertable }) {
   const [paso, setPaso] = useState(0)
-  const [monto, setMonto] = useState(
-    Math.round((o.price * 0.955) / 1_000_000) * 1_000_000
-  )
+  const proyecto = o.kind === "proyecto"
+  const tipologias = o.tipologias ?? []
+  const [tipoIdx, setTipoIdx] = useState(0)
+  const [torre, setTorre] = useState(1)
+  const [piso, setPiso] = useState(1)
+  const tipo = proyecto ? tipologias[tipoIdx] : undefined
+  /** En un proyecto el precio de referencia es el de la tipología elegida. */
+  const precio = tipo ? tipo.price : o.price
+  const unidad = tipo
+    ? `${tipo.name} · ${(o.torres ?? 0) > 0 ? `Torre ${torre}, piso ${piso}` : "Casa"}`
+    : undefined
+  const [montoEditado, setMonto] = useState<number | null>(null)
+  const monto =
+    montoEditado ?? Math.round((precio * 0.955) / 1_000_000) * 1_000_000
   const [pago, setPago] = useState<FormaPago>("credito")
-  const [financia, setFinancia] = useState(
-    Math.round((o.price * 0.7) / 1_000_000) * 1_000_000
-  )
+  const [financiaEditado, setFinancia] = useState<number | null>(null)
+  const financia =
+    financiaEditado ?? Math.round((precio * 0.7) / 1_000_000) * 1_000_000
   const [credito, setCredito] = useState("Tengo una preaprobación")
   const [escrituras, setEscrituras] = useState("En 60 días")
   const [vigencia, setVigencia] = useState("5 días")
@@ -97,36 +108,14 @@ export function OfferWizard({ o }: { o: Ofertable }) {
             </>
           }
         >
-          {formatCOP(monto)} por {o.name}. <b>Todavía no hay acuerdo:</b> el
-          dueño la revisa y te responde.
+          {formatCOP(monto)} por {o.name}
+          {unidad ? ` (${unidad})` : ""}. <b>Todavía no hay acuerdo:</b> el
+          dueño la recibe y entra en revisión.
         </ResultCard>
-        <div className="grid gap-5 grid-cols-[repeat(auto-fit,minmax(min(100%,max(320px,calc(50%_-_10px))),1fr))]">
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,max(320px,calc(50%_-_10px))),1fr))] gap-5">
           <Card>
             <h3 className="text-2xl">Qué sigue</h3>
-            <Timeline
-              items={[
-                {
-                  state: "done",
-                  title: "Oferta enviada",
-                  text: "Hoy, 8 de noviembre",
-                },
-                {
-                  state: "now",
-                  title: "El dueño la revisa",
-                  text: "Con el asesor de Serrano, hasta en 5 días",
-                },
-                {
-                  state: "todo",
-                  title: "Respuesta",
-                  text: "Acepta, contraoferta o rechaza",
-                },
-                {
-                  state: "todo",
-                  title: "Acuerdo",
-                  text: "Firman la promesa de compraventa",
-                },
-              ]}
-            />
+            <FlujoOferta actual={0} rol="comprador" />
           </Card>
           <Card>
             <h3 className="text-2xl">Mientras tanto</h3>
@@ -180,12 +169,92 @@ export function OfferWizard({ o }: { o: Ofertable }) {
               </p>
             </div>
 
+            {proyecto && (
+              <div className="flex flex-col gap-5">
+                <div>
+                  <b className="text-lg">¿Por cuál inmueble ofertas?</b>
+                  <p className="mt-0.5 text-[14px] text-muted-foreground">
+                    Elige la tipología
+                    {(o.torres ?? 0) > 0 ? ", la torre y el piso" : ""}. Así el
+                    dueño sabe exactamente a qué unidad te refieres.
+                  </p>
+                </div>
+                <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,max(220px,calc(33%_-_14px))),1fr))] gap-5">
+                  <Field label="Tipología">
+                    {(id) => (
+                      <Select
+                        id={id}
+                        value={String(tipoIdx)}
+                        onChange={(e) => {
+                          setTipoIdx(Number(e.target.value))
+                          setMonto(null)
+                          setFinancia(null)
+                        }}
+                      >
+                        {tipologias.map((t, i) => (
+                          <option key={t.name} value={i}>
+                            {t.name} · {t.area} m² · {t.beds} hab.
+                          </option>
+                        ))}
+                      </Select>
+                    )}
+                  </Field>
+                  {(o.torres ?? 0) > 0 && (
+                    <>
+                      <Field label="Torre">
+                        {(id) => (
+                          <Select
+                            id={id}
+                            value={String(torre)}
+                            onChange={(e) => setTorre(Number(e.target.value))}
+                          >
+                            {Array.from(
+                              { length: o.torres ?? 1 },
+                              (_, k) => k + 1
+                            ).map((t) => (
+                              <option key={t} value={t}>
+                                Torre {t}
+                              </option>
+                            ))}
+                          </Select>
+                        )}
+                      </Field>
+                      <Field label="Piso">
+                        {(id) => (
+                          <Select
+                            id={id}
+                            value={String(piso)}
+                            onChange={(e) => setPiso(Number(e.target.value))}
+                          >
+                            {Array.from(
+                              { length: o.pisos ?? 1 },
+                              (_, k) => k + 1
+                            ).map((t) => (
+                              <option key={t} value={t}>
+                                Piso {t}
+                              </option>
+                            ))}
+                          </Select>
+                        )}
+                      </Field>
+                    </>
+                  )}
+                </div>
+                {tipo && (
+                  <p className="text-[14px] text-muted-foreground">
+                    {tipo.description} Precio de la tipología:{" "}
+                    <b className="text-foreground">{formatCOP(tipo.price)}</b>.
+                  </p>
+                )}
+              </div>
+            )}
+
             <Field
               label="Tu oferta"
               error={intento ? errorMonto : undefined}
               hint={
                 monto > 0
-                  ? `${diferenciaPct(monto, o.price)} (${formatCOP(o.price)}).`
+                  ? `${diferenciaPct(monto, precio)} (${formatCOP(precio)}).`
                   : undefined
               }
             >
@@ -230,7 +299,7 @@ export function OfferWizard({ o }: { o: Ofertable }) {
 
             {pago !== "contado" && (
               <>
-                <div className="grid gap-5 grid-cols-[repeat(auto-fit,minmax(min(100%,max(320px,calc(50%_-_10px))),1fr))]">
+                <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,max(320px,calc(50%_-_10px))),1fr))] gap-5">
                   <Field
                     label="Cuánto financias"
                     error={intento ? errorFinancia : undefined}
@@ -268,7 +337,7 @@ export function OfferWizard({ o }: { o: Ofertable }) {
               </>
             )}
 
-            <div className="grid gap-5 grid-cols-[repeat(auto-fit,minmax(min(100%,max(320px,calc(50%_-_10px))),1fr))]">
+            <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,max(320px,calc(50%_-_10px))),1fr))] gap-5">
               <Field label="Fecha deseada de escrituras">
                 {(id) => (
                   <Select
@@ -344,14 +413,25 @@ export function OfferWizard({ o }: { o: Ofertable }) {
             </div>
 
             {[
+              ...(unidad
+                ? [
+                    [
+                      "Inmueble",
+                      [
+                        ["Proyecto", o.name],
+                        ["Unidad", unidad],
+                      ],
+                    ],
+                  ]
+                : []),
               [
                 "Tu oferta",
                 [
                   ["Oferta", formatCOP(monto)],
-                  ["Precio publicado", formatCOP(o.price)],
+                  ["Precio publicado", formatCOP(precio)],
                   [
                     "Diferencia",
-                    diferenciaPct(monto, o.price).replace(" que el precio", ""),
+                    diferenciaPct(monto, precio).replace(" que el precio", ""),
                   ],
                 ],
               ],
@@ -399,7 +479,16 @@ export function OfferWizard({ o }: { o: Ofertable }) {
               />
               <span>
                 Entiendo que la oferta no es un compromiso de compra hasta que
-                el dueño la acepte y firmemos. Al continuar aceptas los <a href="/terminos-de-uso/" target="_blank" rel="noopener noreferrer" className="font-semibold underline">términos de uso</a>.
+                el dueño la acepte y firmemos. Al continuar aceptas los{" "}
+                <a
+                  href="/terminos-de-uso/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-semibold underline"
+                >
+                  términos de uso
+                </a>
+                .
               </span>
             </label>
 
@@ -415,7 +504,10 @@ export function OfferWizard({ o }: { o: Ofertable }) {
         )}
 
         <aside className="flex flex-col gap-5 lg:sticky lg:top-6">
-          <OfertableCard o={o} />
+          <OfertableCard
+            o={o}
+            extra={unidad ? [["Tu unidad", unidad]] : undefined}
+          />
           <Note title="Todavía no es una compra">
             Tu oferta solo se concreta cuando el dueño la acepta. Puedes
             retirarla antes de que responda a {verb}.

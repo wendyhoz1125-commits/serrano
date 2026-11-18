@@ -129,10 +129,7 @@ export function SignDocument({
                 "Promesa de compraventa firmada.pdf",
                 "Firmada el 12 de noviembre, con el pago del 10 %",
               ],
-              [
-                "Comprobante del saldo.pdf",
-                "Referencia SR-20261223-0187",
-              ],
+              ["Comprobante del saldo.pdf", "Referencia SR-20261223-0187"],
             ].map(([n, d]) => (
               <div
                 key={n}
@@ -181,8 +178,12 @@ export function SignDocument({
 
   const extra: [string, string][] =
     tipo === "promesa"
-      ? [["Pago del 10 %", `${formatCOP(c.primerPago)} · por pagar`]]
+      ? [
+          ["Apartado (1 %)", `${formatCOP(c.apartado)} ✓`],
+          ["Pago del 10 %", `${formatCOP(c.primerPago)} · por pagar`],
+        ]
       : [
+          ["Apartado (1 %)", `${formatCOP(c.apartado)} ✓`],
           ["10 % pagado", `${formatCOP(c.primerPago)} ✓`],
           ["Saldo", `${formatCOP(c.saldo)} · por pagar`],
         ]
@@ -210,7 +211,7 @@ export function SignDocument({
         }
       >
         {tipo === "promesa"
-          ? `Firmas la promesa y de una vez pagas el 10 % (${formatCOP(c.primerPago)}). Así el inmueble queda apartado a tu nombre.`
+          ? `Ya apartaste el inmueble con el 1 % (${formatCOP(c.apartado)}). Firmas la promesa y de una vez pagas el 10 % (${formatCOP(c.primerPago)}).`
           : `Firmas las escrituras y de una vez pagas el saldo (${formatCOP(c.saldo)}). Así el inmueble pasa a tu nombre.`}
       </Banner>
 
@@ -238,7 +239,8 @@ export function SignDocument({
 
           {tipo === "promesa" ? (
             <Note title="Después de firmar, pagas el 10 %">
-              Al terminar la firma te llevamos a pagar el 10 % ({formatCOP(c.primerPago)}) con PSE o tarjeta.
+              Al terminar la firma te llevamos a pagar el 10 % (
+              {formatCOP(c.primerPago)}) con PSE o tarjeta.
             </Note>
           ) : (
             <Note title="Antes de firmar">

@@ -113,8 +113,6 @@ export default async function ProjectPage({
             <CheckList items={p.amenities} cols={2} />
           </section>
 
-          <GastosEscrituras price={p.priceFrom} desde proyecto />
-
           <section className="flex flex-col gap-4">
             <h2 className="text-[28px]">Ubicación y sala de ventas</h2>
             <LocationMap label={p.name} />
@@ -141,6 +139,10 @@ export default async function ProjectPage({
 
       <div className="mt-10">
         <Tipologias project={p.name} typologies={p.typologies} />
+      </div>
+
+      <div className="mt-10">
+        <GastosEscrituras price={p.priceFrom} desde proyecto />
       </div>
 
       <div className="mt-6">

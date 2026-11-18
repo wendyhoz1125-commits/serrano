@@ -1,6 +1,7 @@
 "use client"
 
 import { Check, Clock, Tag, X } from "lucide-react"
+import { FlujoOferta } from "@/components/platform/flujo-oferta"
 import { ContactAdvisorButton } from "@/components/platform/contact-advisor-button"
 import { useState } from "react"
 
@@ -21,6 +22,7 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { Select } from "@/components/ui/input"
+import { NOMBRES_ETAPAS, etapaVendedor } from "@/lib/etapas"
 import { formatCOP } from "@/lib/format"
 import {
   diferenciaPct,
@@ -44,6 +46,7 @@ export function OwnerOffer({ p, o }: { p: Publicacion; o: Oferta }) {
   )
   const proyecto = p.tipo === "proyecto"
   const volver = `/plataforma/vender/ofertas/${p.id}`
+  const etapa = hecho === "aceptada" && o.estado !== "aceptada" ? 2 : etapaVendedor(o)
   const abierta = o.estado === "nueva" || o.estado === "contraoferta"
 
   return (
@@ -73,7 +76,7 @@ export function OwnerOffer({ p, o }: { p: Publicacion; o: Oferta }) {
           }
         >
           {hecho === "aceptada"
-            ? `${o.comprador} ya recibió la confirmación. Sigue la firma digital de la promesa y, en el mismo proceso, el pago del 10 %.`
+            ? `${o.comprador} ya recibió la confirmación. Sigue el apartado (1 %), la promesa de compra (10 %) y la entrega de escrituras.`
             : hecho === "contraoferta"
               ? `${o.comprador} tiene 3 días para responder. Te avisamos cuando lo haga.`
               : `${o.comprador} ya fue avisado. Las demás ofertas siguen abiertas.`}
@@ -119,6 +122,20 @@ export function OwnerOffer({ p, o }: { p: Publicacion; o: Oferta }) {
               </div>
             )}
           </Card>
+
+          {etapa !== null && (
+            <Card className="gap-4">
+              <div>
+                <h2 className="text-2xl">
+                  Etapa {etapa + 1} de 5 · {NOMBRES_ETAPAS[etapa]}
+                </h2>
+                <p className="text-[14px]">
+                  Qué hace cada parte en cada etapa de la oferta.
+                </p>
+              </div>
+              <FlujoOferta actual={etapa} rol="vendedor" />
+            </Card>
+          )}
 
           {abierta && !hecho && (
             <Card className="gap-5">

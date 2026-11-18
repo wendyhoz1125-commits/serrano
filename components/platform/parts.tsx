@@ -186,7 +186,7 @@ export function Timeline({
     /** alert: en pausa porque espera algo de la persona. */
     state: "done" | "now" | "alert" | "todo"
     title: string
-    text: string
+    text: React.ReactNode
   }[]
 }) {
   return (

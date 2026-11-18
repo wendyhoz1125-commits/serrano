@@ -1,6 +1,7 @@
 "use client"
 
 import Link from "@/components/site/link"
+import { FlujoOferta } from "@/components/platform/flujo-oferta"
 import { ContactAdvisorButton } from "@/components/platform/contact-advisor-button"
 import { CreditCard, Landmark, ShieldCheck, TriangleAlert } from "lucide-react"
 import { useState } from "react"
@@ -57,30 +58,45 @@ function formatoVence(v: string) {
   return d.length > 2 ? `${d.slice(0, 2)}/${d.slice(2)}` : d
 }
 
-function Resumen({ c, saldo }: { c: Cierre; saldo: boolean }) {
-  const monto = saldo ? c.saldo : c.primerPago
+type Modo = "apartado" | "primer" | "saldo"
+
+function Resumen({ c, modo }: { c: Cierre; modo: Modo }) {
+  const saldo = modo === "saldo"
+  const monto = saldo
+    ? c.saldo
+    : modo === "apartado"
+      ? c.apartado
+      : c.primerPago
   return (
     <Card className="gap-2.5">
       <h3 className="text-xl">Lo que pagas hoy</h3>
-      <b className="font-heading text-3xl font-semibold">
-        {formatCOP(monto)}
-      </b>
+      <b className="font-heading text-3xl font-semibold">{formatCOP(monto)}</b>
       <Rows
         items={[
-          [saldo ? "Saldo (90 %)" : "Primer pago (10 %)", formatCOP(monto)],
+          [
+            saldo
+              ? "Saldo (89 %)"
+              : modo === "apartado"
+                ? "Apartado (1 %)"
+                : "Pago de la promesa (10 %)",
+            formatCOP(monto),
+          ],
           ["Costo del pago", "$ 0"],
         ]}
       />
       <span className="text-sm text-muted-foreground">
         {saldo
-          ? `Ya pagaste el 10 % (${formatCOP(c.primerPago)}). Con este pago completas el precio acordado.`
-          : `El saldo (${formatCOP(c.saldo)}) se paga al firmar las escrituras, con tu crédito y recursos propios.`}
+          ? `Ya pagaste el 1 % (${formatCOP(c.apartado)}) y el 10 % (${formatCOP(c.primerPago)}). Con este pago completas el precio acordado.`
+          : modo === "apartado"
+            ? `Después firmas la promesa y pagas el 10 % (${formatCOP(c.primerPago)}). El resto (${formatCOP(c.saldo)}) se paga al firmar las escrituras.`
+            : `Ya apartaste con el 1 % (${formatCOP(c.apartado)}). El saldo (${formatCOP(c.saldo)}) se paga al firmar las escrituras, con tu crédito y recursos propios.`}
       </span>
     </Card>
   )
 }
 
-function Seguro({ saldo }: { saldo: boolean }) {
+function Seguro({ modo }: { modo: Modo }) {
+  const saldo = modo === "saldo"
   return (
     <div
       role="note"
@@ -92,7 +108,11 @@ function Seguro({ saldo }: { saldo: boolean }) {
         <span className="text-[14px]">
           El pago lo procesa una pasarela de pagos certificada. Serrano no ve ni
           guarda los datos de tu tarjeta ni de tu cuenta, y el pago queda
-          protegido {saldo ? "hasta que el inmueble quede a tu nombre" : "hasta que se firmen las escrituras"}.
+          protegido{" "}
+          {saldo
+            ? "hasta que el inmueble quede a tu nombre"
+            : "hasta que se firmen las escrituras"}
+          .
         </span>
       </div>
     </div>
@@ -132,17 +152,22 @@ function Metodos({
   )
 }
 
-/** Pago con pasarela (el 10 % de la promesa o el saldo de las escrituras): forma de pago → datos → pasarela → resultado. */
+/** Pago con pasarela (el 1 % del apartado, el 10 % de la promesa o el saldo de las escrituras): forma de pago → datos → pasarela → resultado. */
 export function PaymentFlow({
   c,
   modo = "primer",
 }: {
   c: Cierre
-  modo?: "primer" | "saldo"
+  modo?: Modo
 }) {
   const saldo = modo === "saldo"
-  const monto = saldo ? c.saldo : c.primerPago
-  const titulo = saldo ? "Pagar el saldo" : "Pagar el 10 %"
+  const apartado = modo === "apartado"
+  const monto = saldo ? c.saldo : apartado ? c.apartado : c.primerPago
+  const titulo = saldo
+    ? "Pagar el saldo"
+    : apartado
+      ? "Apartar con el 1 %"
+      : "Pagar el 10 %"
   const [etapa, setEtapa] = useState<Etapa>("forma")
   const [metodo, setMetodo] = useState<Metodo>("pse")
   const [intento, setIntento] = useState(false)
@@ -249,10 +274,16 @@ export function PaymentFlow({
               {formatCOP(monto)} por el saldo.{" "}
               <b>Con este pago completaste el precio del inmueble.</b>
             </>
+          ) : apartado ? (
+            <>
+              {formatCOP(monto)} por el apartado (1 %).{" "}
+              <b>El inmueble queda apartado a tu nombre.</b> Ahora falta firmar
+              la promesa y pagar el 10 %.
+            </>
           ) : (
             <>
-              {formatCOP(monto)} por el primer pago (10 %).{" "}
-              <b>El inmueble queda apartado para ti.</b>
+              {formatCOP(monto)} por el pago de la promesa (10 %).{" "}
+              <b>Quedó firmada la promesa de compraventa.</b>
             </>
           )}
         </ResultCard>
@@ -281,28 +312,56 @@ export function PaymentFlow({
           </Card>
           <Card>
             <h3 className="text-2xl">Lo que sigue</h3>
-            <Timeline
-              items={
-                saldo
-                  ? [
-                      { state: "done", title: "Promesa firmada y 10 % pagado", text: "12 de noviembre" },
-                      { state: "done", title: "Escrituras firmadas y saldo pagado", text: "Hoy, 23 de diciembre" },
-                      { state: "now", title: "Registro del inmueble", text: "Se hace a tu nombre, suele tardar unos días" },
-                      { state: "todo", title: "Entrega", text: "El asesor coordina la entrega" },
-                    ]
-                  : [
-                      { state: "done", title: "Oferta aceptada", text: "9 de noviembre" },
-                      { state: "done", title: "Promesa firmada y 10 % pagado", text: "Hoy, 12 de noviembre" },
-                      { state: "now", title: "Crédito y seguro", text: "Termina tu solicitud y elige tu cobertura" },
-                      { state: "todo", title: "Escrituras y pago del saldo", text: `Firma digital, dentro de ${c.escrituras.replace("En ", "")}` },
-                    ]
-              }
-            />
+            {saldo ? (
+              <Timeline
+                items={[
+                  {
+                    state: "done",
+                    title: "Apartado (1 %) pagado",
+                    text: "10 de noviembre",
+                  },
+                  {
+                    state: "done",
+                    title: "Promesa firmada y 10 % pagado",
+                    text: "12 de noviembre",
+                  },
+                  {
+                    state: "done",
+                    title: "Escrituras firmadas y saldo pagado",
+                    text: "Hoy, 23 de diciembre",
+                  },
+                  {
+                    state: "now",
+                    title: "Registro del inmueble",
+                    text: "Se hace a tu nombre, suele tardar unos días",
+                  },
+                  {
+                    state: "todo",
+                    title: "Entrega",
+                    text: "El asesor coordina la entrega",
+                  },
+                ]}
+              />
+            ) : (
+              <FlujoOferta actual={apartado ? 3 : 4} rol="comprador" />
+            )}
             <div className="flex flex-wrap gap-3 max-sm:w-full max-sm:flex-col">
               {saldo ? (
                 <Link href={`${base}/firmadas`} className={buttonVariants()}>
                   Ver escrituras firmadas
                 </Link>
+              ) : apartado ? (
+                <>
+                  <Link href={`${base}/promesa`} className={buttonVariants()}>
+                    Firmar la promesa y pagar el 10 %
+                  </Link>
+                  <Link
+                    href="/plataforma/mis-ofertas"
+                    className={buttonVariants({ variant: "outline" })}
+                  >
+                    Ir a mis ofertas
+                  </Link>
+                </>
               ) : (
                 <>
                   <Link href="/financiacion" className={buttonVariants()}>
@@ -326,10 +385,7 @@ export function PaymentFlow({
   if (etapa === "pasarela") {
     return (
       <>
-        <PageHead
-          title={titulo}
-          subtitle="Estás por salir de Serrano"
-        />
+        <PageHead title={titulo} subtitle="Estás por salir de Serrano" />
         <Stepper steps={pasos} now={1} />
         <Card className="items-center gap-3 px-8 py-10 text-center">
           <span className="flex size-[72px] items-center justify-center rounded-full bg-accent">
@@ -434,12 +490,20 @@ export function PaymentFlow({
                 <h2 className="text-[24px]">
                   {etapa === "fallido"
                     ? "Intenta de nuevo"
-                    : saldo ? "Paga el saldo" : "Paga el 10 % de tu compra"}
+                    : saldo
+                      ? "Paga el saldo"
+                      : apartado
+                        ? "Aparta el inmueble con el 1 %"
+                        : "Paga el 10 % de tu compra"}
                 </h2>
                 <p className="mt-1 text-[14px]">
                   {etapa === "fallido"
                     ? "Tu proceso sigue abierto mientras el pago esté pendiente: tienes 48 horas."
-                    : saldo ? "Ya firmaste las escrituras. Con este pago completas el precio y el inmueble pasa a tu nombre. Puedes pagar con PSE o con tarjeta." : "Ya firmaste la promesa de compraventa. Con este pago del 10 % el inmueble queda apartado a tu nombre hasta las escrituras. Puedes pagar con PSE o con tarjeta."}
+                    : saldo
+                      ? "Ya firmaste las escrituras. Con este pago completas el precio y el inmueble pasa a tu nombre. Puedes pagar con PSE o con tarjeta."
+                      : apartado
+                        ? "La oferta fue aceptada. Con este primer pago del 1 % el inmueble queda apartado a tu nombre mientras firmas la promesa. Puedes pagar con PSE o con tarjeta."
+                        : "Ya firmaste la promesa de compraventa. Con este pago del 10 % avanzas hacia las escrituras. Puedes pagar con PSE o con tarjeta."}
                 </p>
               </div>
               <Metodos value={metodo} onChange={setMetodo} />
@@ -505,8 +569,7 @@ export function PaymentFlow({
                   ))}
                   <div className="flex justify-between gap-3 text-[14px] text-muted-foreground">
                     <span>
-                      Asignado {formatCOP(asignado)} de{" "}
-                      {formatCOP(monto)}
+                      Asignado {formatCOP(asignado)} de {formatCOP(monto)}
                     </span>
                     <b className="text-foreground">
                       {falta === 0 ? "Listo" : `Falta ${formatCOP(falta)}`}
@@ -542,7 +605,11 @@ export function PaymentFlow({
                   </div>
                   <Field
                     label="Número de la tarjeta"
-                    error={intentoTarjeta && digitos.length < 13 ? "Escribe el número completo de la tarjeta." : undefined}
+                    error={
+                      intentoTarjeta && digitos.length < 13
+                        ? "Escribe el número completo de la tarjeta."
+                        : undefined
+                    }
                   >
                     {(id) => (
                       <Input
@@ -557,7 +624,11 @@ export function PaymentFlow({
                   </Field>
                   <Field
                     label="Nombre como aparece en la tarjeta"
-                    error={intentoTarjeta && !titular.trim() ? "Escribe el nombre de la tarjeta." : undefined}
+                    error={
+                      intentoTarjeta && !titular.trim()
+                        ? "Escribe el nombre de la tarjeta."
+                        : undefined
+                    }
                   >
                     {(id) => (
                       <Input
@@ -572,7 +643,11 @@ export function PaymentFlow({
                   <div className="grid gap-4 sm:grid-cols-3">
                     <Field
                       label="Vencimiento"
-                      error={intentoTarjeta && !/^\d{2}\/\d{2}$/.test(vence) ? "Usa el formato 11/25." : undefined}
+                      error={
+                        intentoTarjeta && !/^\d{2}\/\d{2}$/.test(vence)
+                          ? "Usa el formato 11/25."
+                          : undefined
+                      }
                     >
                       {(id) => (
                         <Input
@@ -582,13 +657,19 @@ export function PaymentFlow({
                           placeholder="MM/AA"
                           maxLength={5}
                           value={vence}
-                          onChange={(e) => setVence(formatoVence(e.target.value))}
+                          onChange={(e) =>
+                            setVence(formatoVence(e.target.value))
+                          }
                         />
                       )}
                     </Field>
                     <Field
                       label="Código de seguridad"
-                      error={intentoTarjeta && !/^\d{3,4}$/.test(cvv) ? "3 o 4 dígitos." : undefined}
+                      error={
+                        intentoTarjeta && !/^\d{3,4}$/.test(cvv)
+                          ? "3 o 4 dígitos."
+                          : undefined
+                      }
                     >
                       {(id) => (
                         <Input
@@ -619,7 +700,11 @@ export function PaymentFlow({
                   <Field
                     label="Valor a pagar con esta tarjeta"
                     hint="Es lo que falta por asignar."
-                    error={errorTarjeta.startsWith("El valor") ? errorTarjeta : undefined}
+                    error={
+                      errorTarjeta.startsWith("El valor")
+                        ? errorTarjeta
+                        : undefined
+                    }
                   >
                     {(id) => (
                       <MoneyInput id={id} value={valor} onChange={setValor} />
@@ -845,7 +930,16 @@ export function PaymentFlow({
                 />
                 <span>
                   Entiendo que este pago se descuenta del precio y que las
-                  condiciones de devolución están en los <a href="/terminos-de-uso/" target="_blank" rel="noopener noreferrer" className="font-semibold underline">términos de uso</a>.
+                  condiciones de devolución están en los{" "}
+                  <a
+                    href="/terminos-de-uso/"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="font-semibold underline"
+                  >
+                    términos de uso
+                  </a>
+                  .
                 </span>
               </label>
 
@@ -903,8 +997,8 @@ export function PaymentFlow({
         </Card>
 
         <aside className="flex flex-col gap-5 lg:sticky lg:top-6">
-          <Resumen c={c} saldo={saldo} />
-          <Seguro saldo={saldo} />
+          <Resumen c={c} modo={modo} />
+          <Seguro modo={modo} />
           {etapa !== "forma" && (
             <OfertableCard
               o={c.item}

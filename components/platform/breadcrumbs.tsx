@@ -46,6 +46,7 @@ function migas(pathname: string): Crumb[] {
       const cierre = getCierre(b)
       const paso =
         {
+          apartado: "Apartar con el 1 %",
           promesa: "Firmar la promesa",
           pago: "Pagar el 10 %",
           saldo: "Pagar el saldo",
@@ -75,7 +76,8 @@ function migas(pathname: string): Crumb[] {
         label: p.nombre,
         href: `/plataforma/vender/ofertas/${p.id}`,
       }
-      if (b === "estado") return [...base, { label: p.nombre }, { label: "Estado" }]
+      if (b === "estado")
+        return [...base, { label: p.nombre }, { label: "Estado" }]
       if (b === "estadisticas")
         return [...base, { label: p.nombre }, { label: "Estadísticas" }]
       if (b === "contrato")
@@ -117,7 +119,14 @@ function migas(pathname: string): Crumb[] {
         ? [
             inicio,
             { label: "Solicitudes de crédito", href: "/plataforma/creditos" },
-            { label: b === "opciones" ? "Opciones de crédito" : b === "solicitud" ? "Estado de la solicitud" : "Nueva solicitud" },
+            {
+              label:
+                b === "opciones"
+                  ? "Opciones de crédito"
+                  : b === "solicitud"
+                    ? "Estado de la solicitud"
+                    : "Nueva solicitud",
+            },
           ]
         : [inicio, { label: "Solicitudes de crédito" }]
     case "proteccion":

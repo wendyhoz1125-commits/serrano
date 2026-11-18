@@ -111,8 +111,6 @@ export default async function PropertyPage({
             <CheckList items={p.features} cols={2} />
           </section>
 
-          <GastosEscrituras price={p.price} />
-
           <section className="flex flex-col gap-4">
             <h2 className="text-[28px]">Ubicación</h2>
             <LocationMap label={p.name} />
@@ -131,6 +129,10 @@ export default async function PropertyPage({
           visitHref={`/plataforma/visita/${p.id}`}
           agendaId={p.id}
         />
+      </div>
+
+      <div className="mt-10">
+        <GastosEscrituras price={p.price} />
       </div>
 
       <div className="mt-6">

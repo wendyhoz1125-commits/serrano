@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/badge"
 import { buttonVariants } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { formatCOP } from "@/lib/format"
+import { NOMBRES_ETAPAS, etapaComprador } from "@/lib/etapas"
 import { getOfertable, misOfertas } from "@/lib/ofertas"
 
 export const metadata: Metadata = { title: "Mis ofertas" }
@@ -32,27 +33,31 @@ export default function Page() {
         }
       />
       <ComoFunciona
-        pasos={[
-          "Haces tu oferta",
-          "El dueño la acepta o te contraoferta",
-          "Firmas la promesa y pagas el 10 %",
-          "Firmas escrituras y pagas el saldo",
-        ]}
+        pasos={NOMBRES_ETAPAS}
       />
 
       <Reporte
         items={[
           ["Ofertas hechas", misOfertas.length],
-          ["Esperando respuesta", misOfertas.filter((o) => o.estado === "enviada").length],
-          ["Contraofertas por responder", misOfertas.filter((o) => o.estado === "contraoferta").length],
-          ["Aceptadas", misOfertas.filter((o) => o.estado === "aceptada").length],
+          [
+            "Esperando respuesta",
+            misOfertas.filter((o) => o.estado === "enviada").length,
+          ],
+          [
+            "Contraofertas por responder",
+            misOfertas.filter((o) => o.estado === "contraoferta").length,
+          ],
+          [
+            "Aceptadas",
+            misOfertas.filter((o) => o.estado === "aceptada").length,
+          ],
         ]}
       />
 
       <div className="flex flex-col gap-4">
         {misOfertas.map((o) => {
           const item = getOfertable(o.ofertableId)!
-          const [texto, variante] = estadoTexto[o.estado]
+          const [, variante] = estadoTexto[o.estado]
           return (
             <Card
               key={o.id}
@@ -66,8 +71,9 @@ export default function Page() {
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-3 max-sm:w-full">
-                <Badge variant={o.promesaPagada ? "success" : variante}>
-                  {o.promesaPagada ? "Promesa firmada · 10 % pagado" : texto}
+                <Badge variant={etapaComprador(o) >= 2 ? "success" : variante}>
+                  Etapa {etapaComprador(o) + 1} de 5 ·{" "}
+                  {NOMBRES_ETAPAS[etapaComprador(o)]}
                 </Badge>
                 <Link
                   href={`/plataforma/mis-ofertas/${o.id}`}

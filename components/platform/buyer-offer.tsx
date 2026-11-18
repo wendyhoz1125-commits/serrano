@@ -1,6 +1,7 @@
 "use client"
 
 import Link from "@/components/site/link"
+import { FlujoOferta } from "@/components/platform/flujo-oferta"
 import { ContactAdvisorButton } from "@/components/platform/contact-advisor-button"
 import { useState } from "react"
 
@@ -24,6 +25,7 @@ import {
   type EstadoMiOferta,
   type MiOferta,
 } from "@/lib/ofertas"
+import { etapaComprador } from "@/lib/etapas"
 import { cn } from "@/lib/utils"
 
 /** Cuadro que compara tu oferta con la contraoferta: lo que cambió va resaltado. */
@@ -77,24 +79,6 @@ function Comparar({ o }: { o: MiOferta }) {
   )
 }
 
-const siguiente = [
-  { state: "done" as const, title: "Oferta aceptada", text: "9 de noviembre" },
-  {
-    state: "now" as const,
-    title: "Firma de la promesa y pago del 10 %",
-    text: "Firmas y pagas en el mismo proceso, desde la plataforma",
-  },
-  {
-    state: "todo" as const,
-    title: "Crédito y seguro",
-    text: "Termina tu solicitud y elige tu cobertura",
-  },
-  {
-    state: "todo" as const,
-    title: "Escrituras y pago del saldo",
-    text: "Firma digital y pago del saldo, dentro de 45 días",
-  },
-]
 
 /** Estado de una oferta del comprador: enviada, contraoferta o aceptada. */
 export function BuyerOffer({ o }: { o: MiOferta }) {
@@ -150,7 +134,7 @@ export function BuyerOffer({ o }: { o: MiOferta }) {
         />
         <ResultCard
           title="Firmaste la promesa y pagaste el 10 %"
-          chip="Primer pago del 12 de noviembre"
+          chip="Pago de la promesa del 12 de noviembre"
           actions={
             <>
               <Link href="/financiacion" className={buttonVariants()}>
@@ -172,26 +156,7 @@ export function BuyerOffer({ o }: { o: MiOferta }) {
         <div className="grid gap-5 md:grid-cols-2">
           <Card>
             <h3 className="text-2xl">Lo que sigue</h3>
-            <Timeline
-              items={[
-                { state: "done", title: "Oferta aceptada", text: "30 de octubre" },
-                {
-                  state: "done",
-                  title: "Promesa firmada y 10 % pagado",
-                  text: "12 de noviembre",
-                },
-                {
-                  state: "now",
-                  title: "Crédito y seguro",
-                  text: "Termina tu solicitud y elige tu cobertura",
-                },
-                {
-                  state: "todo",
-                  title: "Escrituras y pago del saldo",
-                  text: `Firma digital y pago del saldo, dentro de ${dias}`,
-                },
-              ]}
-            />
+            <FlujoOferta actual={etapaComprador(o)} rol="comprador" />
           </Card>
           <Card>
             <h3 className="text-2xl">Haz ahora</h3>
@@ -234,10 +199,12 @@ export function BuyerOffer({ o }: { o: MiOferta }) {
           actions={
             <>
               <Link
-                href={`/plataforma/cierre/${o.id}/promesa`}
+                href={`/plataforma/cierre/${o.id}/${o.apartadoPagado ? "promesa" : "apartado"}`}
                 className={buttonVariants()}
               >
-                Firmar y pagar el 10 %
+                {o.apartadoPagado
+                  ? "Firmar y pagar el 10 %"
+                  : "Apartar con el 1 %"}
               </Link>
               <ContactAdvisorButton />
             </>
@@ -245,18 +212,28 @@ export function BuyerOffer({ o }: { o: MiOferta }) {
         >
           {formatCOP(monto)} con escrituras en{" "}
           {(o.contra?.escrituras ?? o.escrituras).replace("En ", "")}.{" "}
-          <b>Falta firmar la promesa:</b> es el siguiente paso. La firmas y pagas
-          el 10 % en el mismo proceso.
+          {o.apartadoPagado ? (
+            <>
+              <b>Ya apartaste el inmueble con el 1 %.</b> Falta firmar la
+              promesa: la firmas y pagas el 10 % en el mismo proceso.
+            </>
+          ) : (
+            <>
+              <b>Primero apartas el inmueble con el 1 %.</b> Después firmas la
+              promesa y pagas el 10 %.
+            </>
+          )}
         </ResultCard>
         <div className="grid gap-5 md:grid-cols-2">
           <Card>
             <h3 className="text-2xl">Lo que sigue</h3>
-            <Timeline items={siguiente} />
+            <FlujoOferta actual={etapaComprador(o)} rol="comprador" />
           </Card>
           <Card>
             <h3 className="text-2xl">Haz ahora</h3>
             <ul className="flex flex-col gap-2.5">
               {[
+                ...(o.apartadoPagado ? [] : ["Apartar el inmueble con el 1 %"]),
                 "Firmar la promesa y pagar el 10 % en el mismo proceso",
                 "Completar la solicitud de crédito",
                 "Cotizar el seguro del inmueble",
@@ -355,8 +332,8 @@ export function BuyerOffer({ o }: { o: MiOferta }) {
           </>
         }
       />
-      <Banner tone="info" title="El dueño está revisando tu oferta">
-        Vale hasta el {o.vigencia}. Te avisamos por correo y WhatsApp cuando
+      <Banner tone="info" title="Enviaste tu oferta">
+        Pasa a revisión y vale hasta el {o.vigencia}. Te avisamos por correo y WhatsApp cuando
         responda.
       </Banner>
       <div className="grid items-start gap-7 lg:grid-cols-[minmax(0,1fr)_340px]">
@@ -384,26 +361,7 @@ export function BuyerOffer({ o }: { o: MiOferta }) {
           <OfertableCard o={item} />
           <Card className="gap-3 p-5">
             <h3 className="text-xl">Qué sigue</h3>
-            <Timeline
-              items={[
-                { state: "done", title: "Oferta enviada", text: o.enviada },
-                {
-                  state: "now",
-                  title: "El dueño la revisa",
-                  text: "Con el asesor de Serrano",
-                },
-                {
-                  state: "todo",
-                  title: "Respuesta",
-                  text: "Acepta, contraoferta o rechaza",
-                },
-                {
-                  state: "todo",
-                  title: "Acuerdo",
-                  text: "Firman la promesa de compraventa",
-                },
-              ]}
-            />
+            <FlujoOferta actual={etapaComprador(o)} rol="comprador" />
           </Card>
         </aside>
       </div>

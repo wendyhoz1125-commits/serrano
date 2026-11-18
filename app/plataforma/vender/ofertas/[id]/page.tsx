@@ -13,6 +13,7 @@ import {
 import { Badge } from "@/components/ui/badge"
 import { buttonVariants } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
+import { NOMBRES_ETAPAS, etapaVendedor } from "@/lib/etapas"
 import { formatCOP } from "@/lib/format"
 import {
   diferenciaPct,
@@ -143,6 +144,12 @@ export default async function Page({
             </div>
             <div className="flex flex-col items-start gap-1.5">
               <EstadoBadge estado={o.estado} />
+              {etapaVendedor(o) !== null && (
+                <span className="text-sm font-semibold">
+                  Etapa {etapaVendedor(o)! + 1} de 5 ·{" "}
+                  {NOMBRES_ETAPAS[etapaVendedor(o)!]}
+                </span>
+              )}
               <span className="text-sm text-muted-foreground">{o.plazo}</span>
             </div>
             <Link

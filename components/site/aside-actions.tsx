@@ -42,7 +42,7 @@ export function AsideActions({
           <h3 className="text-2xl">Así es la negociación</h3>
           <p>1. Haces tu oferta desde tu cuenta.</p>
           <p>2. El vendedor responde ahí mismo.</p>
-          <p>3. Acuerdan y agendan el cierre.</p>
+          <p>3. Acuerdan, apartas con el 1 % y firman la promesa.</p>
         </CardFooter>
       </>
     )

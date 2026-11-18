@@ -1,6 +1,6 @@
 /* Datos de ejemplo del flujo de ofertas (los mismos de las láminas de Claude Design).
    Se reemplazan por la API real cuando exista el servidor. */
-import { getProject, getProperty } from "@/lib/data"
+import { getProject, getProperty, type Typology } from "@/lib/data"
 
 /** Algo sobre lo que se puede hacer una oferta: un inmueble o un proyecto. */
 export type Ofertable = {
@@ -12,7 +12,14 @@ export type Ofertable = {
   priceFrom: boolean
   tone: number
   kind: "inmueble" | "proyecto"
+  /** Solo proyectos: lo que hay que elegir para ofertar por una unidad. */
+  tipologias?: Typology[]
+  torres?: number
+  pisos?: number
 }
+
+/** Pisos de cada torre en los proyectos de ejemplo. */
+const PISOS_EDIFICIO = 12
 
 export function getOfertable(id: string): Ofertable | undefined {
   const p = getProperty(id)
@@ -37,6 +44,9 @@ export function getOfertable(id: string): Ofertable | undefined {
       priceFrom: true,
       tone: pr.tone,
       kind: "proyecto",
+      tipologias: pr.typologies,
+      torres: pr.towers,
+      pisos: PISOS_EDIFICIO,
     }
   }
   return undefined
@@ -69,6 +79,8 @@ export type Oferta = {
   /** Solo proyectos: tipología y unidad. */
   unidad?: string
   mensaje?: string
+  /** Solo aceptadas: etapa en la que va (2 apartar, 3 promesa, 4 escrituras). */
+  etapa?: number
 }
 
 export type Publicacion = {
@@ -283,6 +295,48 @@ export const publicaciones: Publicacion[] = [
         plazo: "Venció el 3 de nov.",
         unidad: "Tipo B · Torre 2, apto 702",
       },
+      {
+        id: "p6",
+        comprador: "Camila Duarte",
+        iniciales: "CD",
+        monto: 352_000_000,
+        precioRef: 360_000_000,
+        pago: "credito",
+        financia: 250_000_000,
+        escrituras: "En 60 días",
+        estado: "aceptada",
+        plazo: "Esperando el apartado (1 %)",
+        unidad: "Tipo A · Torre 2, apto 408",
+        etapa: 2,
+      },
+      {
+        id: "p7",
+        comprador: "Felipe Ortiz",
+        iniciales: "FO",
+        monto: 448_000_000,
+        precioRef: 450_000_000,
+        pago: "mixto",
+        financia: 220_000_000,
+        escrituras: "En 60 días",
+        estado: "aceptada",
+        plazo: "Apartado pagado · falta la promesa",
+        unidad: "Tipo B · Torre 1, apto 902",
+        etapa: 3,
+      },
+      {
+        id: "p8",
+        comprador: "Isabel Mejía",
+        iniciales: "IM",
+        monto: 585_000_000,
+        precioRef: 590_000_000,
+        pago: "credito",
+        financia: 380_000_000,
+        escrituras: "En 45 días",
+        estado: "aceptada",
+        plazo: "Promesa firmada · faltan escrituras",
+        unidad: "Tipo C · Torre 2, apto 1204",
+        etapa: 4,
+      },
     ],
   },
   {
@@ -307,8 +361,7 @@ export const publicaciones: Publicacion[] = [
     tone: 3,
     tipo: "proyecto",
     estado: "Borrador",
-    texto:
-      "Llevas 2 de 5 pasos. Faltan contacto, documentos y revisión.",
+    texto: "Llevas 2 de 5 pasos. Faltan contacto, documentos y revisión.",
     ofertas: [],
   },
 ]
@@ -334,6 +387,8 @@ export type MiOferta = {
   vigencia: string
   enviada: string
   contra?: { monto: number; escrituras: string; mensaje: string }
+  /** Ya pagó el 1 % con el que se aparta el inmueble: falta firmar la promesa y pagar el 10 %. */
+  apartadoPagado?: boolean
   /** Ya firmó la promesa y pagó el 10 %: falta crédito, seguro, escrituras y saldo. */
   promesaPagada?: boolean
 }
@@ -387,7 +442,20 @@ export const misOfertas: MiOferta[] = [
     escrituras: "En 45 días",
     vigencia: "—",
     enviada: "28 de octubre",
+    apartadoPagado: true,
     promesaPagada: true,
+  },
+  {
+    id: "of-005",
+    ofertableId: "casa-villa-campestre",
+    estado: "aceptada",
+    monto: 980_000_000,
+    pago: "credito",
+    financia: 650_000_000,
+    escrituras: "En 60 días",
+    vigencia: "—",
+    enviada: "2 de noviembre",
+    apartadoPagado: true,
   },
 ]
 
