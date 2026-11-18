@@ -20,7 +20,7 @@ const copy = {
       "Mira inmuebles y proyectos sin presiones",
       "Agenda visitas y negocia desde tu cuenta",
       "Publica tu inmueble y sube tus fotos",
-      "Agenda la sesión fotográfica de tu inmueble",
+      "Sube las fotos de tu inmueble",
     ],
   },
   login: {

@@ -2,11 +2,15 @@
 
 import Link from "@/components/site/link"
 import { ContactAdvisorButton } from "@/components/platform/contact-advisor-button"
-import { Camera, Check, Headset, Tag } from "lucide-react"
+import { Check, Headset, Tag } from "lucide-react"
 import { useEffect, useRef } from "react"
 
 import { AutoCloseMenus } from "@/components/site/auto-close-menus"
-import { CalcularRecibes } from "@/components/platform/calcular-recibes"
+import {
+  CalcularRecibes,
+  PRECIO_BASE,
+  gastosVendedor,
+} from "@/components/platform/calcular-recibes"
 import { PreparaInmuebles } from "@/components/platform/prepara-inmuebles"
 import { Menu } from "@/components/platform/home-new"
 import { Photo } from "@/components/photo"
@@ -21,7 +25,8 @@ function Contar({ valor, retraso = 600 }: { valor: number; retraso?: number }) {
   const ref = useRef<HTMLElement>(null)
   useEffect(() => {
     const el = ref.current
-    if (!el || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return
+    if (!el || window.matchMedia("(prefers-reduced-motion: reduce)").matches)
+      return
     const formato = (n: number) => Math.round(n).toLocaleString("es-CO")
     el.textContent = "0"
     let raf = 0
@@ -34,9 +39,7 @@ function Contar({ valor, retraso = 600 }: { valor: number; retraso?: number }) {
     raf = requestAnimationFrame(paso)
     return () => cancelAnimationFrame(raf)
   }, [valor, retraso])
-  return (
-    <span ref={ref}>{valor.toLocaleString("es-CO")}</span>
-  )
+  return <span ref={ref}>{valor.toLocaleString("es-CO")}</span>
 }
 
 const vistas = [14, 18, 22, 16, 28, 34, 30, 26, 38, 44, 40, 36, 48, 54]
@@ -56,7 +59,10 @@ function Atencion({
 }) {
   return (
     <div className="flex flex-wrap items-center gap-4 border-t border-border py-3.5 first:border-t-0">
-      <span className="pop-in flex size-11 shrink-0 items-center justify-center rounded-full bg-accent" style={{ animationDelay: "350ms" }}>
+      <span
+        className="pop-in flex size-11 shrink-0 items-center justify-center rounded-full bg-accent"
+        style={{ animationDelay: "350ms" }}
+      >
         {icono}
       </span>
       <div className="flex min-w-0 flex-1 basis-56 flex-col">
@@ -94,7 +100,8 @@ function Etapas({
             style={{ animationDelay: `${450 + k * 90}ms` }}
             className={cn(
               "pop-in relative z-10 flex size-[30px] items-center justify-center rounded-full border border-border bg-background text-[14px] font-bold text-secondary",
-              e.estado === "done" && "border-success bg-success text-background",
+              e.estado === "done" &&
+                "border-success bg-success text-background",
               e.estado === "now" &&
                 "border-primary bg-primary text-primary-foreground shadow-[0_0_0_4px_rgb(26_28_30/0.12)]"
             )}
@@ -159,7 +166,7 @@ export function HomeVendedor() {
       <AutoCloseMenus />
 
       <header className="on-dark relative flex min-h-[200px] flex-nowrap items-center justify-between gap-6 rounded-[18px] bg-[linear-gradient(120deg,#0b0c0d_0%,#1a1c1e_45%,#3c4044_100%)] px-5 py-6 text-white lg:min-h-[240px] lg:px-11 lg:py-9">
-        <div className="banner-in relative z-[1] flex min-w-0 max-w-[62%] flex-col gap-3 lg:max-w-[640px]">
+        <div className="banner-in relative z-[1] flex max-w-[62%] min-w-0 flex-col gap-3 lg:max-w-[640px]">
           <h1 className="truncate text-[26px] leading-[1.1] text-white lg:text-[34px]">
             Hola{primero ? `, ${primero}` : ""}
           </h1>
@@ -211,13 +218,6 @@ export function HomeVendedor() {
           accion="Ver oferta"
           href="/plataforma/vender/ofertas/casa-terrazas-de-ruitoque"
         />
-        <Atencion
-          icono={<Camera aria-hidden className="size-6" />}
-          titulo="Tu sesión fotográfica es el jueves 14 nov"
-          texto="Casa Lagos del Cacique · 9:00 a. m."
-          accion="Ver detalles"
-          href="/plataforma/vender"
-        />
       </Card>
 
       <section className="flex flex-col gap-4">
@@ -259,7 +259,12 @@ export function HomeVendedor() {
                       "bar-grow flex-1 rounded bg-[#CDD2D7]",
                       i === vistas.length - 1 && "bg-primary"
                     )}
-                    style={{ height: `${(v / max) * 100}%`, "--i": i } as React.CSSProperties}
+                    style={
+                      {
+                        height: `${(v / max) * 100}%`,
+                        "--i": i,
+                      } as React.CSSProperties
+                    }
                   />
                 ))}
               </div>
@@ -306,7 +311,7 @@ export function HomeVendedor() {
             <Etapas
               items={[
                 { t: "Datos", s: "Listos", estado: "done" },
-                { t: "Fotos", s: "Sesión jue 14 nov", estado: "done" },
+                { t: "Fotos", s: "Listas", estado: "done" },
                 { t: "Revisión", estado: "now" },
                 { t: "Publicado", estado: "todo" },
                 { t: "Ofertas", estado: "todo" },
@@ -343,23 +348,39 @@ export function HomeVendedor() {
           <Card className="gap-3">
             <h3 className="text-2xl">¿Cuánto recibirías?</h3>
             <p className="text-muted-foreground">
-              Descuenta comisión y gastos de escrituración al precio de venta.
+              Descuenta comisión, retención y la mitad de los gastos notariales
+              al precio de venta.
             </p>
             <b className="text-[28px]">
-              $ 1.176 M <span className="text-base text-muted-foreground">aprox.</span>
+              {`$ ${Math.round((PRECIO_BASE * (1 - gastosVendedor().total)) / 1_000_000).toLocaleString("es-CO")} M`}{" "}
+              <span className="text-base text-muted-foreground">aprox.</span>
             </b>
             <div aria-hidden className="flex h-3 overflow-hidden rounded-md">
-              <i className="w-[94%] bg-primary" />
-              <i className="w-[6%] bg-[#CDD2D7]" />
+              <i
+                className="bg-primary"
+                style={{ width: `${100 - gastosVendedor().total * 100}%` }}
+              />
+              <i
+                className="bg-[#CDD2D7]"
+                style={{ width: `${gastosVendedor().total * 100}%` }}
+              />
             </div>
             <div className="flex flex-wrap gap-x-5 gap-y-1 text-[14px]">
               <span className="flex items-center gap-2">
                 <u className="size-2.5 rounded-sm bg-primary no-underline" />
-                Recibes 94 %
+                Recibes{" "}
+                {(100 - gastosVendedor().total * 100).toLocaleString("es-CO", {
+                  maximumFractionDigits: 2,
+                })}{" "}
+                %
               </span>
               <span className="flex items-center gap-2">
                 <u className="size-2.5 rounded-sm bg-[#CDD2D7] no-underline" />
-                Gastos 6 %
+                Gastos{" "}
+                {(gastosVendedor().total * 100).toLocaleString("es-CO", {
+                  maximumFractionDigits: 2,
+                })}{" "}
+                %
               </span>
             </div>
             <CalcularRecibes />

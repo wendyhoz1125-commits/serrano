@@ -164,7 +164,6 @@ export function PublishWizard() {
             {(
               [
                 ["subir", "Subir mis fotos", "Si ya tienes fotos de tu inmueble, súbelas desde aquí."],
-                ["sesion", "Agendar sesión fotográfica", "Un fotógrafo visita tu inmueble y sube las fotos por ti."],
               ] as const
             ).map(([v, t, d]) => (
               <label

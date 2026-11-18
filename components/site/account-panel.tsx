@@ -32,13 +32,13 @@ const vender = {
     ["Fotos pendientes", "Subir fotos →", "/publicar"],
     ["Ofertas recibidas", "Ver ofertas →", "/publicar"],
   ],
-  paso: "Registra los datos de tu inmueble, sube las fotos o agenda la sesión fotográfica.",
+  paso: "Registra los datos de tu inmueble, sube las fotos.",
   cta: ["Publicar inmueble", "/publicar"],
   tabla: {
     titulo: "Mis publicaciones",
     cols: ["Inmueble", "Fotos", "Estado"],
     filas: [
-      ["Casa Lagos del Cacique · Bucaramanga", "Sesión fotográfica agendada: jue 14 nov", "En revisión"],
+      ["Casa Lagos del Cacique · Bucaramanga", "Fotos subidas", "En revisión"],
       ["Casa Terrazas de Ruitoque · Floridablanca", "8 fotos subidas", "Publicado"],
     ],
   },

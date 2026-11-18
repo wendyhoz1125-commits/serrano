@@ -20,7 +20,7 @@ const temas = [
   [
     "Ventas",
     "Vender mi inmueble",
-    "Registra tus datos, sube las fotos o agenda la sesión fotográfica.",
+    "Registra tus datos, sube las fotos.",
   ],
   [
     "Proyectos",
@@ -73,7 +73,7 @@ const preguntas: [string, string][] = [
   ],
   [
     "¿Cómo publico mi inmueble?",
-    "Desde tu cuenta registras los datos de tu inmueble y subes tus fotos, o agendas una sesión fotográfica para que un fotógrafo las tome por ti.",
+    "Desde tu cuenta registras los datos de tu inmueble y subes tus fotos.",
   ],
   [
     "¿Cómo solicito un crédito?",

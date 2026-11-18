@@ -81,7 +81,7 @@ export type Publicacion = {
   tipo: "inmueble" | "proyecto"
   estado: "Publicado" | "Oculta" | "En revisión" | "Cambios solicitados" | "Borrador"
   texto: string
-  /** Ajustes que pidió Serrano (solo en «Cambios solicitados»): paso del asistente (0-6) y qué corregir. */
+  /** Ajustes que pidió Serrano (solo en «Cambios solicitados»): paso del asistente (0-4, igual en inmuebles y proyectos) y qué corregir. */
   observaciones?: { paso: number; texto: string }[]
   revisadoPor?: string
   vistas?: number
@@ -107,7 +107,7 @@ export const publicaciones: Publicacion[] = [
           "Las fotos de la fachada y la sala salen oscuras. Sube fotos con luz de día y la fachada completa.",
       },
       {
-        paso: 4,
+        paso: 3,
         texto:
           "El certificado de tradición y libertad tiene más de 30 días. Sube uno reciente.",
       },
@@ -122,7 +122,7 @@ export const publicaciones: Publicacion[] = [
     tone: 3,
     tipo: "inmueble",
     estado: "Borrador",
-    texto: "Llevas 3 de 7 pasos. Faltan fotos, documentos, agenda y revisión.",
+    texto: "Llevas 3 de 5 pasos. Faltan documentos y revisión.",
     ofertas: [],
   },
   {
@@ -277,7 +277,7 @@ export const publicaciones: Publicacion[] = [
     tipo: "proyecto",
     estado: "Borrador",
     texto:
-      "Llevas 2 de 7 pasos. Faltan fotos, tipologías, documentos, agenda y revisión.",
+      "Llevas 2 de 5 pasos. Faltan contacto, documentos y revisión.",
     ofertas: [],
   },
 ]

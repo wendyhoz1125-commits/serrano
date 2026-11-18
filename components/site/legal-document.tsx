@@ -38,7 +38,7 @@ export function LegalDocument({ doc }: { doc: Documento }) {
             <h1 className="text-[clamp(28px,3.4vw,40px)] leading-[1.1]">{doc.titulo}</h1>
             <p className="text-lg">{doc.intro}</p>
             <p className="text-sm text-muted-foreground">
-              Última actualización: {doc.actualizado}. Texto en revisión por el área jurídica.
+              {doc.actualizado}
             </p>
           </header>
           {doc.secciones.map((s, i) => (

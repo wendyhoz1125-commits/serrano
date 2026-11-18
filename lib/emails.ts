@@ -62,7 +62,7 @@ export function welcomeEmail({ nombre }: { nombre: string }): Email {
   const loginUrl = `${SITE_URL}/acceso?modo=login`
   const body = `${h1(`Te damos la bienvenida, ${n}`)}
 ${p("Tu cuenta en Serrano Inmobiliaria ya está lista. Desde ella puedes comprar, vender o hacer las dos cosas, a tu ritmo y sin llamadas de por medio.")}
-<table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 0 24px">${check("Mira inmuebles y proyectos sin presiones")}${check("Agenda visitas y negocia desde tu cuenta")}${check("Publica tu inmueble y sube tus fotos o agenda la sesión fotográfica")}${check("Simula tu crédito y contrata tu seguro en línea")}</table>
+<table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 0 24px">${check("Mira inmuebles y proyectos sin presiones")}${check("Agenda visitas y negocia desde tu cuenta")}${check("Publica tu inmueble y sube tus fotos")}${check("Simula tu crédito y contrata tu seguro en línea")}</table>
 <p style="margin:0 0 28px">${button("Entrar a mi cuenta", loginUrl)}</p>`
   const note = `¿Necesitas ayuda para empezar? Visita nuestro <a href="${SITE_URL}/ayuda" style="color:#1A1C1E;font-weight:600">centro de ayuda</a> o respóndenos este correo. Si no creaste esta cuenta, escríbenos a ${CONTACT_MAIL}.`
   const text = `Te damos la bienvenida, ${nombre}\n\nTu cuenta en Serrano Inmobiliaria ya está lista. Desde ella puedes comprar, vender o hacer las dos cosas.\n\n- Mira inmuebles y proyectos sin presiones\n- Agenda visitas y negocia desde tu cuenta\n- Publica tu inmueble y sube tus fotos\n- Simula tu crédito y contrata tu seguro en línea\n\nEntrar a mi cuenta: ${loginUrl}\n\nSi no creaste esta cuenta, escríbenos a ${CONTACT_MAIL}.\n${footerText}`

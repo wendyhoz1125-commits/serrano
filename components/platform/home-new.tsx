@@ -228,7 +228,7 @@ export function HomeNew() {
           titulo="Quiero vender"
           puntos={[
             "Registra los datos de tu inmueble",
-            "Sube tus fotos o agenda la sesión fotográfica",
+            "Sube las fotos de tu inmueble",
             "Recibe y responde ofertas desde aquí",
           ]}
         >
