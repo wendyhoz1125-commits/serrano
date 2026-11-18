@@ -22,7 +22,12 @@ import { Badge } from "@/components/ui/badge"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { Tip } from "@/components/ui/tooltip"
 import { Card } from "@/components/ui/card"
-import { Dialog, DialogClose, DialogContent, DialogFooter } from "@/components/ui/dialog"
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogFooter,
+} from "@/components/ui/dialog"
 import { Input, Select } from "@/components/ui/input"
 import { formatCOP } from "@/lib/format"
 import { publicaciones, type Publicacion } from "@/lib/ofertas"
@@ -36,6 +41,7 @@ const estadoVariante = {
   Publicado: "success",
   Oculta: "secondary",
   "En revisión": "brand",
+  "Firma de contrato": "brand",
   "Cambios solicitados": "info",
   Borrador: "secondary",
 } as const
@@ -43,6 +49,7 @@ const estadoVariante = {
 const estados: Estado[] = [
   "Borrador",
   "En revisión",
+  "Firma de contrato",
   "Cambios solicitados",
   "Publicado",
   "Oculta",
@@ -67,7 +74,10 @@ type Cambios = {
   pedirEliminar: (p: Publicacion) => void
 }
 
-function acciones(p: Publicacion, { alternar, pedirEliminar }: Cambios): Accion[] {
+function acciones(
+  p: Publicacion,
+  { alternar, pedirEliminar }: Cambios
+): Accion[] {
   const ofertas = `/plataforma/vender/ofertas/${p.id}`
   const asesor: Accion = {
     label: "Contactar con un asesor",
@@ -89,7 +99,10 @@ function acciones(p: Publicacion, { alternar, pedirEliminar }: Cambios): Accion[
       return [
         {
           label: "Continuar",
-          href: p.tipo === "proyecto" ? "/plataforma/publicar/proyecto" : "/plataforma/publicar",
+          href:
+            p.tipo === "proyecto"
+              ? "/plataforma/publicar/proyecto"
+              : "/plataforma/publicar",
           icon: <Pencil aria-hidden className={ic} />,
           principal: true,
         },
@@ -104,7 +117,7 @@ function acciones(p: Publicacion, { alternar, pedirEliminar }: Cambios): Accion[
       return [
         {
           label: "Ver estado",
-          href: p.tipo === "proyecto" ? "/plataforma/publicar/proyecto" : "/plataforma/publicar",
+          href: `/plataforma/vender/estado/${p.id}`,
           icon: <Eye aria-hidden className={ic} />,
           principal: true,
         },
@@ -115,6 +128,21 @@ function acciones(p: Publicacion, { alternar, pedirEliminar }: Cambios): Accion[
           icon: <TriangleAlert aria-hidden className={ic} />,
           peligro: true,
         },
+      ]
+    case "Firma de contrato":
+      return [
+        {
+          label: "Firmar contrato",
+          href: `/plataforma/vender/contrato/${p.id}`,
+          icon: <Pencil aria-hidden className={ic} />,
+          principal: true,
+        },
+        {
+          label: "Ver estado",
+          href: `/plataforma/vender/estado/${p.id}`,
+          icon: <Eye aria-hidden className={ic} />,
+        },
+        asesor,
       ]
     case "Oculta":
       return [
@@ -169,16 +197,16 @@ function Acciones({ p, cambios }: { p: Publicacion; cambios: Cambios }) {
   return (
     <details data-autoclose className="group/acc relative">
       <Tip label="Acciones" side="left">
-      <summary
-        aria-label={`Acciones de ${p.nombre}`}
-        aria-haspopup="menu"
-        className={cn(
-          buttonVariants({ variant: "outline", size: "icon" }),
-          "cursor-pointer list-none group-open/acc:border-primary [&::-webkit-details-marker]:hidden"
-        )}
-      >
-        <MoreVertical aria-hidden className="size-4" />
-      </summary>
+        <summary
+          aria-label={`Acciones de ${p.nombre}`}
+          aria-haspopup="menu"
+          className={cn(
+            buttonVariants({ variant: "outline", size: "icon" }),
+            "cursor-pointer list-none group-open/acc:border-primary [&::-webkit-details-marker]:hidden"
+          )}
+        >
+          <MoreVertical aria-hidden className="size-4" />
+        </summary>
       </Tip>
       <div
         role="menu"
@@ -329,13 +357,19 @@ export function MisPublicaciones() {
   const publicadas = lista.filter((p) => p.estado === "Publicado")
   const numeros: [string, number][] = [
     ["Publicados", publicadas.length],
-    ["Vistas (últimos 30 días)", publicadas.reduce((t, p) => t + (p.vistas ?? 0), 0)],
+    [
+      "Vistas (últimos 30 días)",
+      publicadas.reduce((t, p) => t + (p.vistas ?? 0), 0),
+    ],
     ["Visitas agendadas", publicadas.reduce((t, p) => t + (p.visitas ?? 0), 0)],
     [
       "Ofertas activas",
       publicadas.reduce(
         (t, p) =>
-          t + p.ofertas.filter((o) => o.estado === "nueva" || o.estado === "contraoferta").length,
+          t +
+          p.ofertas.filter(
+            (o) => o.estado === "nueva" || o.estado === "contraoferta"
+          ).length,
         0
       ),
     ],
@@ -372,8 +406,7 @@ export function MisPublicaciones() {
             <Button
               variant="destructive"
               onClick={() => {
-                if (aEliminar)
-                  setEliminadas((l) => [...l, aEliminar.id])
+                if (aEliminar) setEliminadas((l) => [...l, aEliminar.id])
                 setAEliminar(null)
               }}
             >
@@ -423,9 +456,7 @@ export function MisPublicaciones() {
             setPagina(1)
           }}
         >
-          <option value="">
-            Todos los estados ({lista.length})
-          </option>
+          <option value="">Todos los estados ({lista.length})</option>
           {estados.map((e) => (
             <option key={e} value={e}>
               {e} ({lista.filter((p) => p.estado === e).length})
@@ -445,7 +476,11 @@ export function MisPublicaciones() {
       ) : (
         <section className="flex flex-col gap-4">
           {visibles.map((p) => (
-            <Tarjeta key={p.id} p={p} cambios={{ alternar, pedirEliminar: setAEliminar }} />
+            <Tarjeta
+              key={p.id}
+              p={p}
+              cambios={{ alternar, pedirEliminar: setAEliminar }}
+            />
           ))}
         </section>
       )}

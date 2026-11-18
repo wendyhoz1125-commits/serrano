@@ -24,26 +24,21 @@ export function AsideActions({
   if (nombre && offerHref) {
     return (
       <>
-        <div
-          role="note"
-          className="flex flex-col gap-1 rounded-lg border-2 border-success bg-success-soft px-5 py-[18px] text-success"
-        >
-          <b className="font-heading text-xl leading-tight">Sesión iniciada</b>
-          <span>✓ Todo lo que hagas queda en tu cuenta.</span>
-        </div>
         <CardContent>
-          <Link
-            href={visitHref ?? "/cuenta"}
-            className={cn(buttonVariants({ variant: "outline" }), "w-full")}
-          >
-            Agendar visita
-          </Link>
           <Link href={offerHref} className={cn(buttonVariants(), "w-full")}>
             Hacer una oferta
           </Link>
         </CardContent>
         <hr className="border-border" />
-        <CardFooter>
+        {agendaId && (
+          <>
+            <CardContent>
+              <AgendaRapida id={agendaId} destino={visitHref} />
+            </CardContent>
+            <hr className="border-border" />
+          </>
+        )}
+        <CardFooter className="flex-col items-start gap-2">
           <h3 className="text-2xl">Así es la negociación</h3>
           <p>1. Haces tu oferta desde tu cuenta.</p>
           <p>2. El vendedor responde ahí mismo.</p>
@@ -81,7 +76,7 @@ export function AsideActions({
         </Link>
       </CardContent>
       <hr className="border-border" />
-      <CardFooter>
+      <CardFooter className="flex-col items-start gap-2">
         <h3 className="text-2xl">Con tu cuenta puedes</h3>
         <p>1. Agendar tu visita al día y hora que prefieras.</p>
         <p>2. Hacer tu oferta y seguir la negociación.</p>

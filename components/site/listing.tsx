@@ -238,7 +238,6 @@ export function Listing({
                           p={p}
                           selected={i === 0}
                           imageHeight={230}
-                          agendar={enPlataforma}
                         />
                       ))
                     : (items as typeof properties).map((p, i) => (
@@ -247,7 +246,6 @@ export function Listing({
                           p={p}
                           selected={i === 0}
                           imageHeight={230}
-                          agendar={enPlataforma}
                         />
                       ))}
                 </div>

@@ -79,7 +79,13 @@ export type Publicacion = {
   precioDesde?: boolean
   tone: number
   tipo: "inmueble" | "proyecto"
-  estado: "Publicado" | "Oculta" | "En revisión" | "Cambios solicitados" | "Borrador"
+  estado:
+    | "Publicado"
+    | "Oculta"
+    | "En revisión"
+    | "Firma de contrato"
+    | "Cambios solicitados"
+    | "Borrador"
   texto: string
   /** Ajustes que pidió Serrano (solo en «Cambios solicitados»): paso del asistente (0-4, igual en inmuebles y proyectos) y qué corregir. */
   observaciones?: { paso: number; texto: string }[]
@@ -135,6 +141,18 @@ export const publicaciones: Publicacion[] = [
     estado: "En revisión",
     texto:
       "Enviado el 8 de nov. Serrano lo revisa y te avisa en 1 a 2 días hábiles.",
+    ofertas: [],
+  },
+  {
+    id: "casa-pie-de-cuesta",
+    nombre: "Casa en Pie de Cuesta",
+    ciudad: "Piedecuesta, Santander",
+    precio: 640_000_000,
+    tone: 2,
+    tipo: "inmueble",
+    estado: "Firma de contrato",
+    texto:
+      "Serrano aprobó tu publicación. Firma el contrato de corretaje para que salga en la web.",
     ofertas: [],
   },
   {
@@ -266,6 +284,19 @@ export const publicaciones: Publicacion[] = [
         unidad: "Tipo B · Torre 2, apto 702",
       },
     ],
+  },
+  {
+    id: "mirador-de-floridablanca",
+    nombre: "Mirador de Floridablanca",
+    ciudad: "Floridablanca, Santander",
+    precio: 395_000_000,
+    precioDesde: true,
+    tone: 2,
+    tipo: "proyecto",
+    estado: "En revisión",
+    texto:
+      "Enviado el 12 de nov. Serrano lo revisa y te avisa en 1 a 2 días hábiles.",
+    ofertas: [],
   },
   {
     id: "altavista-sky",

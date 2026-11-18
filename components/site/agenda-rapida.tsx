@@ -1,6 +1,7 @@
 "use client"
 
 import { Plus, X } from "lucide-react"
+import { useRouter } from "next/navigation"
 import { useState } from "react"
 
 import { HourPicker } from "@/components/platform/day-picker"
@@ -28,7 +29,10 @@ const vacia = (): DatosPersona => ({
   telefono: "",
 })
 const completa = (p: DatosPersona) =>
-  p.nombre.trim() && /.+@.+\..+/.test(p.correo.trim()) && p.identificacion.trim() && p.telefono.trim()
+  p.nombre.trim() &&
+  /.+@.+\..+/.test(p.correo.trim()) &&
+  p.identificacion.trim() &&
+  p.telefono.trim()
 
 function Persona({
   titulo,
@@ -72,7 +76,11 @@ function Persona({
       </label>
       <label className="flex flex-col gap-1.5">
         Número de identificación
-        <Input inputMode="numeric" autoComplete="off" {...campo("identificacion")} />
+        <Input
+          inputMode="numeric"
+          autoComplete="off"
+          {...campo("identificacion")}
+        />
       </label>
       <label className="flex flex-col gap-1.5">
         Teléfono
@@ -86,10 +94,19 @@ function Persona({
  * Formulario para agendar una visita dentro de la ficha, sin abrir otra página.
  * Al agendar se pide iniciar sesión o registrarse; al volver, la visita queda agendada.
  */
-export function AgendaRapida({ id }: { id: string }) {
-  const sala = getOfertable(id)?.kind === "proyecto"
-    ? "en la sala de ventas"
-    : "en el inmueble"
+export function AgendaRapida({
+  id,
+  destino,
+}: {
+  id: string
+  /** Con sesión iniciada: al agendar se va a esta página en vez de pedir la cuenta. */
+  destino?: string
+}) {
+  const router = useRouter()
+  const sala =
+    getOfertable(id)?.kind === "proyecto"
+      ? "en la sala de ventas"
+      : "en el inmueble"
   const [dia, setDia] = useState(dias[0])
   const [hora, setHora] = useState<string | null>(null)
   const [personas, setPersonas] = useState<DatosPersona[]>([vacia()])
@@ -105,7 +122,8 @@ export function AgendaRapida({ id }: { id: string }) {
     try {
       localStorage.setItem(CLAVE_AGENDA_PENDIENTE, JSON.stringify(pendiente))
     } catch {}
-    setPide(true)
+    if (destino) router.push(destino)
+    else setPide(true)
   }
 
   if (pide) {
@@ -115,9 +133,7 @@ export function AgendaRapida({ id }: { id: string }) {
           role="note"
           className="flex flex-col gap-2 rounded-lg border-2 border-silver bg-accent px-5 py-[18px]"
         >
-          <b className="font-heading text-xl leading-tight">
-            Un último paso
-          </b>
+          <b className="font-heading text-xl leading-tight">Un último paso</b>
           <span>
             Para completar el agendamiento debes iniciar sesión o registrarte.
             Cuando lo hagas, tu visita para el {hora && nombreDia(dia)}, a las{" "}

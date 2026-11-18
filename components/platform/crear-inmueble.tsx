@@ -440,8 +440,8 @@ export function CrearInmueble({
             <ol aria-label="Estado del inmueble" className="flex flex-col">
               {[
                 ["done", "Enviado", "Hoy"],
-                ["now", "Revisión de Serrano", "Tarda de 1 a 2 días hábiles"],
-                ["todo", "Aprobado", "Serrano confirma que todo está bien"],
+                ["now", "Revisión", "Tarda de 1 a 2 días hábiles"],
+                ["todo", "Firma de contrato", "Firmas el contrato con Serrano"],
                 ["todo", "Publicado", "Tu inmueble aparece en la web"],
               ].map(([s, t, d], k, a) => (
                 <li

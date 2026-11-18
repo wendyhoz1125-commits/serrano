@@ -19,7 +19,7 @@ import {
   User,
   X,
 } from "lucide-react"
-import { useEffect, useRef, useState, useSyncExternalStore } from "react"
+import { useEffect, useState, useSyncExternalStore } from "react"
 
 import { Breadcrumbs } from "@/components/platform/breadcrumbs"
 import { ConversationCenter } from "@/components/platform/conversation-center"
@@ -183,7 +183,7 @@ function IrAIniciarSesion({ destino }: { destino: string }) {
   return null
 }
 
-/** Marco de la plataforma: menú lateral cerrado por defecto (se abre al pulsarlo y se cierra al pulsar fuera) y contenido a la derecha. */
+/** Marco de la plataforma: menú lateral siempre abierto y contenido a la derecha. */
 export function PlatformShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname()
   const noLeidas = useNoLeidas()
@@ -196,27 +196,8 @@ export function PlatformShell({ children }: { children: React.ReactNode }) {
     () => true,
     () => false
   )
-  /* El menú nace cerrado en cada página: guarda en qué ruta se abrió y, al cambiar de ruta, vuelve a cerrarse solo. */
-  const [abiertoEn, setAbiertoEn] = useState<string | null>(null)
-  const cerrado = abiertoEn !== pathname
-  const asideRef = useRef<HTMLElement>(null)
-
-  /* Abierto: se cierra al pulsar fuera de él o con Escape. */
-  useEffect(() => {
-    if (cerrado) return
-    const fuera = (e: PointerEvent) => {
-      if (!asideRef.current?.contains(e.target as Node)) setAbiertoEn(null)
-    }
-    const tecla = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setAbiertoEn(null)
-    }
-    document.addEventListener("pointerdown", fuera)
-    document.addEventListener("keydown", tecla)
-    return () => {
-      document.removeEventListener("pointerdown", fuera)
-      document.removeEventListener("keydown", tecla)
-    }
-  }, [cerrado])
+  /* El menú lateral siempre está abierto. */
+  const cerrado = false
 
   /* Menú de pantallas chicas: igual que el lateral, se cierra solo al cambiar de ruta, con Escape o al tocar la pantalla translúcida. */
   const [movilEn, setMovilEn] = useState<string | null>(null)
@@ -251,24 +232,8 @@ export function PlatformShell({ children }: { children: React.ReactNode }) {
   return (
     <div className="min-h-screen bg-background lg:flex">
       <ConversationCenter />
-      {/* El hueco de 88 px es fijo; al abrirse, el menú se monta sobre el contenido sin empujarlo. */}
-      <div className="hidden w-[72px] shrink-0 lg:block">
-        <aside
-          ref={asideRef}
-          onClick={(e) => {
-            if (cerrado && !(e.target as Element).closest("a"))
-              setAbiertoEn(pathname)
-          }}
-          /* Con teclado: al llegar con Tab, el menú se abre para ver los nombres. */
-          onFocus={(e) => {
-            if (cerrado && e.target.matches(":focus-visible"))
-              setAbiertoEn(pathname)
-          }}
-          className={cn(
-            "on-dark fixed inset-y-0 left-0 z-40 flex flex-col justify-between bg-[linear-gradient(180deg,#0b0c0d_0%,#1a1c1e_45%,#2a2d30_100%)] px-4 pt-7 pb-6 text-white transition-[width] duration-200",
-            cerrado ? "w-[72px] cursor-pointer" : "w-[264px] shadow-2xl"
-          )}
-        >
+      <div className="hidden w-[264px] shrink-0 lg:block">
+        <aside className="on-dark fixed inset-y-0 left-0 z-40 flex w-[264px] flex-col justify-between bg-[linear-gradient(180deg,#0b0c0d_0%,#1a1c1e_45%,#2a2d30_100%)] px-4 pt-7 pb-6 text-white">
           <div className="flex flex-col gap-8">
             <div
               className={cn(

@@ -1,6 +1,6 @@
 "use client"
 
-import Link, { useEnPlataforma } from "@/components/site/link"
+import Link from "@/components/site/link"
 import { MapPin } from "lucide-react"
 
 import { Photo } from "@/components/photo"
@@ -57,16 +57,11 @@ export function PropertyCard({
   p,
   selected,
   imageHeight = 230,
-  agendar: agendarProp,
 }: {
   p: Property
   selected?: boolean
   imageHeight?: number
-  /** En la plataforma (por defecto, si se está dentro de ella): junto a «Ver» va «Agendar». */
-  agendar?: boolean
 }) {
-  const enPlataforma = useEnPlataforma()
-  const agendar = agendarProp ?? enPlataforma
   return (
     <article
       className={cn(cardBase, selected && selectedRing)}
@@ -95,24 +90,13 @@ export function PropertyCard({
           {formatCOP(p.price)}
         </span>
       </div>
-      <div className={cn("px-6 pt-2 pb-6", agendar && "flex gap-2.5")}>
+      <div className="px-6 pt-2 pb-6">
         <Link
           href={`/ventas/${p.id}`}
-          className={cn(
-            buttonVariants({ variant: agendar ? "default" : "outline" }),
-            agendar ? "flex-1" : "w-full"
-          )}
+          className={cn(buttonVariants({ variant: "outline" }), "w-full")}
         >
           Ver inmueble
         </Link>
-        {agendar && (
-          <Link
-            href={`/ventas/${p.id}`}
-            className={cn(buttonVariants({ variant: "outline" }), "flex-1")}
-          >
-            Agendar
-          </Link>
-        )}
       </div>
     </article>
   )
@@ -122,15 +106,11 @@ export function ProjectCard({
   p,
   selected,
   imageHeight = 230,
-  agendar: agendarProp,
 }: {
   p: Project
   selected?: boolean
   imageHeight?: number
-  agendar?: boolean
 }) {
-  const enPlataforma = useEnPlataforma()
-  const agendar = agendarProp ?? enPlataforma
   return (
     <article
       className={cn(cardBase, selected && selectedRing)}
@@ -161,24 +141,13 @@ export function ProjectCard({
           </span>
         </div>
       </div>
-      <div className={cn("px-6 pt-2 pb-6", agendar && "flex gap-2.5")}>
+      <div className="px-6 pt-2 pb-6">
         <Link
           href={`/proyectos/${p.id}`}
-          className={cn(
-            buttonVariants({ variant: agendar ? "default" : "outline" }),
-            agendar ? "flex-1" : "w-full"
-          )}
+          className={cn(buttonVariants({ variant: "outline" }), "w-full")}
         >
           Ver proyecto
         </Link>
-        {agendar && (
-          <Link
-            href={`/proyectos/${p.id}`}
-            className={cn(buttonVariants({ variant: "outline" }), "flex-1")}
-          >
-            Agendar
-          </Link>
-        )}
       </div>
     </article>
   )
