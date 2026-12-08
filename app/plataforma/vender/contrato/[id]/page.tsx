@@ -29,7 +29,7 @@ const firmantes = [
   {
     ini: "CR",
     nombre: "Camila Rodríguez",
-    rol: "Dueña · tú",
+    rol: "Vendedora · tú",
     cuando: "Falta tu firma",
     variante: "brand",
     texto: "Pendiente",
@@ -61,7 +61,7 @@ export default async function Page({
         subtitle={`Contrato de corretaje · ${p.nombre}`}
         actions={
           <>
-            <Badge variant="brand">Falta tu firma</Badge>
+            <Badge variant="info">Contrato</Badge>
             <BackLink href="/plataforma/vender">
               Mis inmuebles y proyectos
             </BackLink>
@@ -69,9 +69,9 @@ export default async function Page({
         }
       />
 
-      <Banner tone="info" title="Firmas y tu publicación sale en la web">
-        Serrano ya revisó {proyecto ? "tu proyecto" : "tu inmueble"}. Cuando
-        firmes el contrato, se publica.
+      <Banner tone="info" title="La publicamos después de tu firma">
+        Serrano ya revisó {proyecto ? "tu proyecto" : "tu inmueble"}. Firma el
+        contrato; después lo publicamos y te avisamos.
       </Banner>
 
       <div className="grid items-start gap-7 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
@@ -172,8 +172,8 @@ export default async function Page({
                 },
                 {
                   state: "todo",
-                  title: "Se publica",
-                  text: "Tu publicación sale en la web",
+                  title: "La publicamos",
+                  text: "Después de tu firma; te avisamos",
                 },
               ]}
             />

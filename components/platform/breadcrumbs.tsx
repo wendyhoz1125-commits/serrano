@@ -7,7 +7,12 @@ import { ChevronDown, ChevronRight, Ellipsis, House } from "lucide-react"
 import { AutoCloseMenus } from "@/components/site/auto-close-menus"
 import { getVisita } from "@/lib/agenda"
 import { getCierre } from "@/lib/cierre"
-import { getMiOferta, getOfertable, getPublicacion } from "@/lib/ofertas"
+import {
+  getMiOferta,
+  getOfertable,
+  getOfertaCerrada,
+  getPublicacion,
+} from "@/lib/ofertas"
 import { cn } from "@/lib/utils"
 
 type Crumb = { label: string; href?: string }
@@ -33,7 +38,7 @@ function migas(pathname: string): Crumb[] {
       ]
     case "mis-ofertas": {
       if (!b) return [inicio, { label: "Mis ofertas" }]
-      const o = getMiOferta(b)
+      const o = getMiOferta(b) ?? getOfertaCerrada(b)
       return [
         inicio,
         { label: "Mis ofertas", href: "/plataforma/mis-ofertas" },
@@ -51,7 +56,7 @@ function migas(pathname: string): Crumb[] {
           pago: "Pagar el 10 %",
           saldo: "Pagar el saldo",
           firmadas: "Escrituras firmadas",
-          escrituras: "Firmar las escrituras",
+          escrituras: "Cita en la notaría",
         }[c as "promesa"] ?? "Cierre"
       return [
         inicio,
@@ -72,6 +77,7 @@ function migas(pathname: string): Crumb[] {
       })
       const p = getPublicacion(c)
       if (!p) return base
+      if (b === "no-aprobada") return [...base, { label: p.nombre }]
       const ofertas: Crumb = {
         label: p.nombre,
         href: `/plataforma/vender/ofertas/${p.id}`,

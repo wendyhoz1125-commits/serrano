@@ -1,16 +1,16 @@
 "use client"
 
 import Link from "@/components/site/link"
-import { ArrowLeft, Check, Info, TriangleAlert } from "lucide-react"
+import { ArrowLeft, Check, Info, TriangleAlert, FileText } from "lucide-react"
 import { useId } from "react"
 
 import { Photo } from "@/components/photo"
 import { Badge } from "@/components/ui/badge"
-import { buttonVariants } from "@/components/ui/button"
+import { Button, buttonVariants } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { formatCOP } from "@/lib/format"
-import type { EstadoOferta, Ofertable } from "@/lib/ofertas"
+import type { EstadoMiOferta, EstadoOferta, Ofertable } from "@/lib/ofertas"
 import { cn } from "@/lib/utils"
 
 /** Título de página con acciones a la derecha. */
@@ -229,7 +229,7 @@ export function Timeline({
           </span>
           <div className="flex flex-col">
             <b>{it.title}</b>
-            <span className="text-[14px] text-muted-foreground">{it.text}</span>
+            <div className="text-[14px] text-muted-foreground">{it.text}</div>
           </div>
         </li>
       ))}
@@ -438,28 +438,27 @@ export function RadioTiles<T extends string>({
   )
 }
 
-const estadoLabel: Record<EstadoOferta, string> = {
-  nueva: "Nueva",
-  contraoferta: "Contraoferta enviada",
-  aceptada: "Aceptada",
-  rechazada: "Rechazada",
-  vencida: "Vencida",
+/** Estados de una oferta, siempre de una palabra. */
+export type EstadoTarjeta =
+  EstadoOferta | EstadoMiOferta | "comprada" | "vendida"
+
+const estadoOferta: Record<
+  EstadoTarjeta,
+  [string, "brand" | "info" | "success" | "secondary"]
+> = {
+  nueva: ["Nueva", "brand"],
+  enviada: ["Enviada", "brand"],
+  contraoferta: ["Contraoferta", "info"],
+  aceptada: ["Aceptada", "success"],
+  rechazada: ["Rechazada", "secondary"],
+  vencida: ["Vencida", "secondary"],
+  comprada: ["Comprada", "success"],
+  vendida: ["Vendida", "success"],
 }
 
-export function EstadoBadge({ estado }: { estado: EstadoOferta }) {
-  return (
-    <Badge
-      variant={
-        estado === "nueva"
-          ? "brand"
-          : estado === "aceptada"
-            ? "success"
-            : "secondary"
-      }
-    >
-      {estadoLabel[estado]}
-    </Badge>
-  )
+export function EstadoBadge({ estado }: { estado: EstadoTarjeta }) {
+  const [texto, variante] = estadoOferta[estado]
+  return <Badge variant={variante}>{texto}</Badge>
 }
 
 /** Iniciales en un círculo oscuro. */
@@ -600,6 +599,67 @@ export function Asistentes({
           </li>
         ))}
       </ul>
+    </div>
+  )
+}
+
+const firmaEstado = {
+  pendiente: ["brand", "Pendiente"],
+  firmo: ["success", "Firmó"],
+  espera: ["secondary", "En espera"],
+  cita: ["secondary", "En la cita"],
+} as const
+
+/** Persona que firma un documento y en qué va. */
+export function Firmante({
+  ini,
+  nombre,
+  rol,
+  estado,
+  cuando,
+}: {
+  ini: string
+  nombre: string
+  rol: string
+  estado: keyof typeof firmaEstado
+  cuando: string
+}) {
+  const [variante, texto] = firmaEstado[estado]
+  return (
+    <div className="flex items-center gap-3.5 rounded-xl border border-border px-4 py-3">
+      <Avatar initials={ini} />
+      <div className="flex min-w-0 flex-1 flex-col">
+        <b>{nombre}</b>
+        <span className="text-[14px] text-muted-foreground">{rol}</span>
+      </div>
+      <div className="flex flex-col items-end gap-1">
+        <Badge variant={variante}>{texto}</Badge>
+        <span className="text-sm text-muted-foreground">{cuando}</span>
+      </div>
+    </div>
+  )
+}
+
+/** Fila de un documento para revisar antes de firmar. */
+export function DocRow({
+  archivo,
+  detalle,
+}: {
+  archivo: string
+  detalle: string
+}) {
+  return (
+    <div className="flex items-center gap-3.5 border-y border-border py-3.5">
+      <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-accent">
+        <FileText aria-hidden className="size-5" />
+      </span>
+      <div className="flex min-w-0 flex-1 flex-col">
+        <b>{archivo}</b>
+        <span className="text-[14px] text-muted-foreground">{detalle}</span>
+      </div>
+      <Button variant="outline" size="sm">
+        Ver documento
+      </Button>
     </div>
   )
 }

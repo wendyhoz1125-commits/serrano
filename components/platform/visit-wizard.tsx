@@ -93,7 +93,7 @@ export function VisitWizard({ o }: { o: Ofertable }) {
           {cuando}. <b>Todavía no está confirmada:</b> quien atiende debe
           aceptarla.
         </ResultCard>
-        <div className="grid gap-5 grid-cols-[repeat(auto-fit,minmax(min(100%,max(320px,calc(50%_-_10px))),1fr))]">
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,max(320px,calc(50%_-_10px))),1fr))] gap-5">
           <Card>
             <h3 className="text-2xl">Qué sigue</h3>
             <Timeline
@@ -192,7 +192,7 @@ export function VisitWizard({ o }: { o: Ofertable }) {
                 )}
               </div>
             </div>
-            <div className="flex items-center justify-between gap-3 border-t border-border pt-5">
+            <div className="flex items-center justify-between gap-3 border-t border-border pt-5 max-sm:flex-col-reverse max-sm:items-stretch">
               <Link
                 href={ficha}
                 className={buttonVariants({ variant: "outline" })}
@@ -234,7 +234,7 @@ export function VisitWizard({ o }: { o: Ofertable }) {
                 ]}
               />
             </section>
-            <div className="grid gap-5 grid-cols-[repeat(auto-fit,minmax(min(100%,max(320px,calc(50%_-_10px))),1fr))]">
+            <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,max(320px,calc(50%_-_10px))),1fr))] gap-5">
               <Field label="Personas que van" hint="Contándote a ti.">
                 {() => (
                   <div className="flex w-fit items-center rounded-lg border border-input">
@@ -295,7 +295,7 @@ export function VisitWizard({ o }: { o: Ofertable }) {
                 atiende la visita.
               </span>
             </label>
-            <div className="flex items-center justify-between gap-3 border-t border-border pt-5">
+            <div className="flex items-center justify-between gap-3 border-t border-border pt-5 max-sm:flex-col-reverse max-sm:items-stretch">
               <Button variant="outline" onClick={() => setPaso(0)}>
                 ← Atrás
               </Button>

@@ -98,6 +98,7 @@ export type Publicacion = {
     | "Firma de contrato"
     | "Cambios solicitados"
     | "Borrador"
+    | "Rechazado"
   texto: string
   /** Ajustes que pidió Serrano (solo en «Cambios solicitados»): paso del asistente (0-4, igual en inmuebles y proyectos) y qué corregir. */
   observaciones?: { paso: number; texto: string }[]
@@ -105,6 +106,20 @@ export type Publicacion = {
   vistas?: number
   visitas?: number
   ofertas: Oferta[]
+}
+
+/** Cómo se muestra cada estado: siempre una palabra. */
+export const estadoPublicacion: Record<
+  Publicacion["estado"],
+  { texto: string; variante: "success" | "secondary" | "brand" | "info" }
+> = {
+  Borrador: { texto: "Borrador", variante: "secondary" },
+  "En revisión": { texto: "Revisión", variante: "brand" },
+  "Cambios solicitados": { texto: "Ajustes", variante: "info" },
+  "Firma de contrato": { texto: "Contrato", variante: "info" },
+  Publicado: { texto: "Publicado", variante: "success" },
+  Oculta: { texto: "Oculta", variante: "secondary" },
+  Rechazado: { texto: "Rechazado", variante: "secondary" },
 }
 
 export const publicaciones: Publicacion[] = [
@@ -130,17 +145,6 @@ export const publicaciones: Publicacion[] = [
           "El certificado de tradición y libertad tiene más de 30 días. Sube uno reciente.",
       },
     ],
-    ofertas: [],
-  },
-  {
-    id: "casa-lagos-del-cacique",
-    nombre: "Casa Lagos del Cacique",
-    ciudad: "Bucaramanga, Santander",
-    precio: 1_100_000_000,
-    tone: 3,
-    tipo: "inmueble",
-    estado: "Borrador",
-    texto: "Llevas 3 de 5 pasos. Faltan documentos y revisión.",
     ofertas: [],
   },
   {
@@ -202,7 +206,7 @@ export const publicaciones: Publicacion[] = [
         pago: "contado",
         escrituras: "En 30 días",
         estado: "contraoferta",
-        plazo: "Responde en 2 días",
+        plazo: "Vence en 2 días",
       },
       {
         id: "t3",
@@ -266,7 +270,7 @@ export const publicaciones: Publicacion[] = [
         financia: 400_000_000,
         escrituras: "En 90 días",
         estado: "contraoferta",
-        plazo: "Responde en 2 días",
+        plazo: "Vence en 2 días",
         unidad: "Tipo C · Torre 1, apto 1101",
       },
       {
@@ -364,6 +368,18 @@ export const publicaciones: Publicacion[] = [
     texto: "Llevas 2 de 5 pasos. Faltan contacto, documentos y revisión.",
     ofertas: [],
   },
+  {
+    id: "casa-lagos-del-cacique",
+    nombre: "Casa Lagos del Cacique",
+    ciudad: "Bucaramanga, Santander",
+    precio: 980_000_000,
+    tone: 3,
+    tipo: "inmueble",
+    estado: "Rechazado",
+    texto:
+      "No se publicó: documentos no válidos. Puedes enviar una publicación nueva.",
+    ofertas: [],
+  },
 ]
 
 export const getPublicacion = (id: string) =>
@@ -386,11 +402,17 @@ export type MiOferta = {
   escrituras: string
   vigencia: string
   enviada: string
+  /** Cuánto queda mientras se espera respuesta: "Vence en 5 días". */
+  plazo?: string
   contra?: { monto: number; escrituras: string; mensaje: string }
   /** Ya pagó el 1 % con el que se aparta el inmueble: falta firmar la promesa y pagar el 10 %. */
   apartadoPagado?: boolean
   /** Ya firmó la promesa y pagó el 10 %: falta crédito, seguro, escrituras y saldo. */
   promesaPagada?: boolean
+  /** Ya pagó el saldo (89 %): sigue la cita en la notaría. */
+  saldoPagado?: boolean
+  /** Ya firmó las escrituras en la notaría: compra terminada. */
+  escriturado?: boolean
 }
 
 export const misOfertas: MiOferta[] = [
@@ -404,6 +426,7 @@ export const misOfertas: MiOferta[] = [
     escrituras: "En 60 días",
     vigencia: "13 de noviembre",
     enviada: "8 de noviembre",
+    plazo: "Vence en 5 días",
   },
   {
     id: "of-002",
@@ -415,6 +438,7 @@ export const misOfertas: MiOferta[] = [
     escrituras: "En 60 días",
     vigencia: "12 de noviembre",
     enviada: "8 de noviembre",
+    plazo: "Vence en 3 días",
     contra: {
       monto: 875_000_000,
       escrituras: "En 45 días",
@@ -460,6 +484,66 @@ export const misOfertas: MiOferta[] = [
 ]
 
 export const getMiOferta = (id: string) => misOfertas.find((o) => o.id === id)
+
+/* ---- Ofertas y publicaciones que se cerraron sin avanzar ---- */
+
+export type OfertaCerrada = {
+  id: string
+  ofertableId: string
+  estado: "rechazada" | "vencida"
+  monto: number
+  pago: FormaPago
+  escrituras: string
+  enviada: string
+  /** Día en que el vendedor respondió o en que venció. */
+  cerrada: string
+  motivo: string
+  mensaje?: string
+}
+
+export const ofertasCerradas: OfertaCerrada[] = [
+  {
+    id: "of-006",
+    ofertableId: "casa-los-cambulos",
+    estado: "rechazada",
+    monto: 850_000_000,
+    pago: "credito",
+    escrituras: "En 60 días",
+    enviada: "8 de noviembre",
+    cerrada: "9 de noviembre",
+    motivo: "el monto es muy bajo",
+    mensaje:
+      "Gracias por tu interés. Por ahora no es posible aceptar esa cifra.",
+  },
+  {
+    id: "of-007",
+    ofertableId: "casa-los-cambulos",
+    estado: "vencida",
+    monto: 850_000_000,
+    pago: "credito",
+    escrituras: "En 60 días",
+    enviada: "8 de noviembre",
+    cerrada: "13 de noviembre",
+    motivo: "el vendedor no respondió en 5 días (hasta el 13 de noviembre)",
+  },
+]
+
+export const getOfertaCerrada = (id: string) =>
+  ofertasCerradas.find((o) => o.id === id)
+
+export const publicacionesNoAprobadas = [
+  {
+    id: "casa-lagos-del-cacique",
+    nombre: "Casa Lagos del Cacique",
+    ciudad: "Bucaramanga, Santander",
+    precio: 980_000_000,
+    enviada: "8 de noviembre",
+    cerrada: "9 de noviembre",
+    motivo: "documentos no válidos",
+    mensaje:
+      "El certificado de tradición no corresponde al inmueble publicado.",
+  },
+]
 
 /** "4,5 % menos que el precio" / "igual al precio". */
 export function diferenciaPct(monto: number, ref: number) {

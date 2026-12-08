@@ -1,4 +1,4 @@
-/* Datos de ejemplo del cierre de una compra: apartado (1 %), promesa + pago del 10 %, y escrituras + saldo.
+/* Datos de ejemplo del cierre de una compra: apartado (1 %), promesa + pago del 10 %, saldo y escrituras en la notaría.
    Se reemplazan por la API real cuando exista el servidor. */
 import {
   getMiOferta,
@@ -13,6 +13,15 @@ export const PORCENTAJE_APARTADO = 0.01
 /** Parte del precio que se paga junto con la firma de la promesa (por confirmar con Serrano). */
 export const PORCENTAJE_PRIMER_PAGO = 0.1
 
+/** Cita para firmar las escrituras (datos de ejemplo). */
+export const NOTARIA = {
+  nombre: "Notaría Segunda de Floridablanca",
+  direccion: "Carrera 8 #6-20, Floridablanca",
+  citaComprador: "29 de diciembre",
+  citaVendedor: "18 de diciembre",
+  hora: "10:00 a. m.",
+}
+
 export type Cierre = {
   oferta: MiOferta
   item: Ofertable
@@ -22,7 +31,7 @@ export type Cierre = {
   apartado: number
   /** Pago de la promesa (10 %), en el mismo proceso de la firma. */
   primerPago: number
-  /** Saldo (89 %), en el mismo proceso de las escrituras. */
+  /** Saldo (89 %), antes de firmar las escrituras en la notaría. */
   saldo: number
   escrituras: string
 }

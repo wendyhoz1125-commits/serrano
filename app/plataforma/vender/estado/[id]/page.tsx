@@ -10,13 +10,21 @@ import { Badge } from "@/components/ui/badge"
 import { buttonVariants } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { formatCOP } from "@/lib/format"
-import { getPublicacion, publicaciones, type Publicacion } from "@/lib/ofertas"
+import {
+  estadoPublicacion,
+  getPublicacion,
+  publicaciones,
+  type Publicacion,
+} from "@/lib/ofertas"
 import { cn } from "@/lib/utils"
 
 export const metadata: Metadata = { title: "Estado de la publicación" }
 
 export function generateStaticParams() {
-  return publicaciones.map((p) => ({ id: p.id }))
+  // La rechazada tiene su propia pantalla (vender/no-aprobada).
+  return publicaciones
+    .filter((p) => p.estado !== "Rechazado")
+    .map((p) => ({ id: p.id }))
 }
 
 type Seccion = { titulo: string; items: [string, string][] }
@@ -112,14 +120,15 @@ function secciones(p: Publicacion): Seccion[] {
 const etapas = [
   ["Enviado", "Tu publicación llegó a Serrano"],
   ["Revisión", "Tarda de 1 a 2 días hábiles"],
-  ["Firma de contrato", "Firmas el contrato de corretaje con Serrano"],
-  ["Publicado", "Aparece en la web"],
+  ["Firma de contrato", "Firmas el contrato con Serrano"],
+  ["Publicado", "La publicamos después de tu firma"],
 ] as const
 
 /** Cuántas etapas están hechas según el estado. */
 const hechas: Record<Publicacion["estado"], number> = {
   Borrador: 0,
   "En revisión": 1,
+  Rechazado: 1,
   "Firma de contrato": 2,
   "Cambios solicitados": 1,
   Oculta: 3,
@@ -160,7 +169,7 @@ export default async function Page({
           <div className="flex flex-wrap items-center gap-2.5">
             <h2 className="text-2xl">{p.nombre}</h2>
             <Badge variant={p.estado === "Publicado" ? "success" : "info"}>
-              {p.estado}
+              {estadoPublicacion[p.estado].texto}
             </Badge>
           </div>
           <span className="text-muted-foreground">{p.ciudad}</span>
@@ -230,7 +239,9 @@ export default async function Page({
                       >
                         {t}
                       </b>
-                      <span className="text-muted-foreground">{d}</span>
+                      <span className="text-muted-foreground">
+                        {t === "Publicado" && n >= 3 ? "Aparece en la web" : d}
+                      </span>
                     </div>
                   </li>
                 )
@@ -249,7 +260,7 @@ export default async function Page({
                 {enRevision
                   ? "Mientras Serrano revisa no se puede cambiar nada. Si necesita ajustes, te los pide aquí."
                   : enFirma
-                    ? "Serrano ya revisó todo. Falta firmar el contrato para publicar; un asesor te lo envía."
+                    ? "Serrano ya revisó todo. Falta tu firma en el contrato: la publicamos después. Un asesor te acompaña."
                     : "Para cambiar algo, usa Editar en Mis inmuebles y proyectos."}
               </span>
             </div>

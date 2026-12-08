@@ -1,7 +1,13 @@
 "use client"
 
-import { Check, Clock, Tag, X } from "lucide-react"
+import { Check, Tag, X } from "lucide-react"
+import { ConfirmDialog } from "@/components/platform/confirm-dialog"
+import {
+  FirmaVendedor,
+  marcaFirmaVendedor,
+} from "@/components/platform/firma-vendedor"
 import { FlujoOferta } from "@/components/platform/flujo-oferta"
+import { NotariaVendedor } from "@/components/platform/notaria"
 import { ContactAdvisorButton } from "@/components/platform/contact-advisor-button"
 import { useState } from "react"
 
@@ -18,10 +24,10 @@ import {
 } from "@/components/platform/parts"
 import { RadioTiles } from "@/components/platform/parts"
 import { Photo } from "@/components/photo"
-import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { Select } from "@/components/ui/input"
+import { useMarcas } from "@/lib/avance"
 import { NOMBRES_ETAPAS, etapaVendedor } from "@/lib/etapas"
 import { formatCOP } from "@/lib/format"
 import {
@@ -34,29 +40,90 @@ import {
 type Respuesta = "aceptar" | "contraofertar" | "rechazar"
 type Hecho = null | "aceptada" | "contraoferta" | "rechazada"
 
-/** Oferta recibida (lado del dueño): aceptar, contraofertar o rechazar. */
+/** Oferta recibida (lado del vendedor): aceptar, contraofertar o rechazar. */
 export function OwnerOffer({ p, o }: { p: Publicacion; o: Oferta }) {
   const [resp, setResp] = useState<Respuesta>("contraofertar")
   const [contra, setContra] = useState(
     Math.round((o.monto + o.precioRef) / 2 / 5_000_000) * 5_000_000
   )
   const [plazo, setPlazo] = useState("En 45 días")
+  const [confirma, setConfirma] = useState(false)
   const [hecho, setHecho] = useState<Hecho>(
     o.estado === "nueva" ? null : o.estado === "aceptada" ? "aceptada" : null
   )
   const proyecto = p.tipo === "proyecto"
   const volver = `/plataforma/vender/ofertas/${p.id}`
-  const etapa = hecho === "aceptada" && o.estado !== "aceptada" ? 2 : etapaVendedor(o)
+  const etapa =
+    hecho === "aceptada" && o.estado !== "aceptada" ? 2 : etapaVendedor(o)
   const abierta = o.estado === "nueva" || o.estado === "contraoferta"
+
+  const etapaFirma = etapa === 3 || etapa === 4 ? etapa : null
+  const marcas = useMarcas()
+  const firmado =
+    etapaFirma !== null && marcas.includes(marcaFirmaVendedor(o.id, etapaFirma))
+  const firma =
+    etapaFirma === 3 ? (
+      <FirmaVendedor ofertaId={o.id} />
+    ) : etapaFirma === 4 ? (
+      <NotariaVendedor ofertaId={o.id} proyecto={p.tipo === "proyecto"} />
+    ) : null
+
+  /* Las otras ofertas que siguen vivas; al aceptar se cierran las del mismo inmueble o unidad. */
+  const activas = p.ofertas.filter(
+    (x) => x.id !== o.id && ["nueva", "contraoferta"].includes(x.estado)
+  )
+  const seCierran = activas.filter((x) => !proyecto || x.unidad === o.unidad)
+  const bien = proyecto ? "la unidad" : "el inmueble"
+  const nombre = o.comprador.split(" ")[0]
+
+  /* El aviso cuenta en qué va la oferta; si ya firmaste, lo reemplaza el de la firma. */
+  const aviso: {
+    tone: "ok" | "info"
+    title: string
+    text: string
+  } | null =
+    hecho === "contraoferta"
+      ? {
+          tone: "ok",
+          title: "Enviaste tu contraoferta",
+          text: `${o.comprador} tiene 3 días para responder. Te avisamos cuando lo haga.`,
+        }
+      : hecho === "rechazada"
+        ? {
+            tone: "info",
+            title: "Rechazaste la oferta",
+            text: `${o.comprador} ya fue avisado.${activas.length ? " Las demás ofertas siguen abiertas." : ""}`,
+          }
+        : hecho !== "aceptada" || firmado
+          ? null
+          : etapa === 3
+            ? {
+                tone: "ok",
+                title: "Apartado recibido",
+                text: `${o.comprador} pagó el 1 % (${formatCOP(Math.round(o.monto * 0.01))}). ${proyecto ? "La unidad" : "El inmueble"} ya no está en venta.`,
+              }
+            : etapa === 4
+              ? {
+                  tone: "ok",
+                  title: "Promesa firmada y 10 % pagado",
+                  text: `${o.comprador} pagó ${formatCOP(Math.round(o.monto * 0.1))}. Sigue la firma de las escrituras en la notaría.`,
+                }
+              : {
+                  tone: "ok",
+                  title: "Aceptaste la oferta",
+                  text: `${o.comprador} ya recibió la confirmación. Falta que pague el apartado (1 %). Te avisamos cuando llegue.`,
+                }
 
   return (
     <>
       <PageHead
         title="Oferta recibida"
-        subtitle={`${p.nombre} · de ${o.comprador}`}
+        subtitle={`${p.nombre} · de ${o.comprador}${abierta && !hecho ? ` · ${o.plazo.toLowerCase()}` : ""}`}
         actions={
           <>
-            <EstadoBadge estado={o.estado} />
+            <EstadoBadge
+              estado={etapa === 4 && firmado ? "vendida" : (hecho ?? o.estado)}
+            />
             <BackLink href={volver}>
               {proyecto ? "Ofertas del proyecto" : "Ofertas del inmueble"}
             </BackLink>
@@ -64,27 +131,18 @@ export function OwnerOffer({ p, o }: { p: Publicacion; o: Oferta }) {
         }
       />
 
-      {hecho && (
-        <Banner
-          tone={hecho === "rechazada" ? "info" : "ok"}
-          title={
-            hecho === "aceptada"
-              ? "Aceptaste la oferta"
-              : hecho === "contraoferta"
-                ? "Enviaste tu contraoferta"
-                : "Rechazaste la oferta"
-          }
-        >
-          {hecho === "aceptada"
-            ? `${o.comprador} ya recibió la confirmación. Sigue el apartado (1 %), la promesa de compra (10 %) y la entrega de escrituras.`
-            : hecho === "contraoferta"
-              ? `${o.comprador} tiene 3 días para responder. Te avisamos cuando lo haga.`
-              : `${o.comprador} ya fue avisado. Las demás ofertas siguen abiertas.`}
+      {aviso && (
+        <Banner tone={aviso.tone} title={aviso.title}>
+          {aviso.text}
         </Banner>
       )}
 
+      {firmado && firma}
+
       <div className="grid items-start gap-7 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
         <div className="flex flex-col gap-5">
+          {!firmado && firma}
+
           <Card className="gap-4">
             <div className="flex items-center gap-4">
               <Avatar initials={o.iniciales} size={52} />
@@ -122,20 +180,6 @@ export function OwnerOffer({ p, o }: { p: Publicacion; o: Oferta }) {
               </div>
             )}
           </Card>
-
-          {etapa !== null && (
-            <Card className="gap-4">
-              <div>
-                <h2 className="text-2xl">
-                  Etapa {etapa + 1} de 5 · {NOMBRES_ETAPAS[etapa]}
-                </h2>
-                <p className="text-[14px]">
-                  Qué hace cada parte en cada etapa de la oferta.
-                </p>
-              </div>
-              <FlujoOferta actual={etapa} rol="vendedor" />
-            </Card>
-          )}
 
           {abierta && !hecho && (
             <Card className="gap-5">
@@ -198,13 +242,9 @@ export function OwnerOffer({ p, o }: { p: Publicacion; o: Oferta }) {
                 <Button
                   disabled={resp === "contraofertar" && contra <= 0}
                   onClick={() =>
-                    setHecho(
-                      resp === "aceptar"
-                        ? "aceptada"
-                        : resp === "rechazar"
-                          ? "rechazada"
-                          : "contraoferta"
-                    )
+                    resp === "contraofertar"
+                      ? setHecho("contraoferta")
+                      : setConfirma(true)
                   }
                 >
                   {resp === "aceptar"
@@ -214,6 +254,20 @@ export function OwnerOffer({ p, o }: { p: Publicacion; o: Oferta }) {
                       : "Enviar contraoferta"}
                 </Button>
               </div>
+            </Card>
+          )}
+
+          {etapa !== null && (
+            <Card className="gap-4">
+              <div>
+                <h2 className="text-2xl">
+                  Etapa {etapa + 1} de 5 · {NOMBRES_ETAPAS[etapa]}
+                </h2>
+                <p className="text-[14px]">
+                  Abre una etapa para ver qué hace cada parte.
+                </p>
+              </div>
+              <FlujoOferta actual={etapa} rol="vendedor" />
             </Card>
           )}
         </div>
@@ -234,23 +288,54 @@ export function OwnerOffer({ p, o }: { p: Publicacion; o: Oferta }) {
             <Rows
               items={[
                 [proyecto ? "Precio desde" : "Tu precio", formatCOP(p.precio)],
-                ["Otras ofertas", `${p.ofertas.length - 1}`],
+                ["Otras ofertas activas", `${activas.length}`],
               ]}
             />
           </Card>
           {abierta && !hecho && (
             <Note title="Se vence sola">
               Si no respondes antes de que termine el plazo (
-              {o.plazo.toLowerCase()}), la oferta se cierra y{" "}
-              {o.comprador.split(" ")[0]} puede hacer otra.
+              {o.plazo.toLowerCase()}), la oferta se cierra y {nombre} puede
+              hacer otra.
             </Note>
           )}
-          <div className="flex items-center gap-2 text-[14px] text-muted-foreground">
-            <Clock aria-hidden className="size-4" />
-            <Badge variant="secondary">{o.plazo}</Badge>
-          </div>
         </aside>
       </div>
+
+      <ConfirmDialog
+        open={confirma}
+        onOpenChange={setConfirma}
+        titulo={`¿${resp === "rechazar" ? "Rechazar" : "Aceptar"} la oferta de ${o.comprador}?`}
+        texto={
+          resp === "rechazar"
+            ? `Le avisamos y esta oferta se cierra: no podrás volver a abrirla.${activas.length ? " Las demás ofertas siguen abiertas." : ""}`
+            : `${
+                seCierran.length === 0
+                  ? ""
+                  : seCierran.length === 1
+                    ? `La otra oferta activa, de ${seCierran[0].comprador}, se cierra. `
+                    : `Las otras ${seCierran.length} ofertas activas se cierran. `
+              }${nombre} debe pagar el apartado (1 %) para reservar ${bien}.`
+        }
+        filas={[
+          ["Oferta", formatCOP(o.monto)],
+          resp === "rechazar"
+            ? [
+                "Frente a tu precio",
+                diferenciaPct(o.monto, o.precioRef).replace(
+                  " que el precio",
+                  ""
+                ),
+              ]
+            : ["Escrituras", o.escrituras],
+        ]}
+        cancelar="Seguir revisando"
+        confirmar={resp === "rechazar" ? "Rechazar oferta" : "Aceptar oferta"}
+        destructiva={resp === "rechazar"}
+        onConfirm={() =>
+          setHecho(resp === "rechazar" ? "rechazada" : "aceptada")
+        }
+      />
     </>
   )
 }

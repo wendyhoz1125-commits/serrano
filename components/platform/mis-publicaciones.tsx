@@ -31,21 +31,16 @@ import {
 } from "@/components/ui/dialog"
 import { Input, Select } from "@/components/ui/input"
 import { formatCOP } from "@/lib/format"
-import { publicaciones, type Publicacion } from "@/lib/ofertas"
+import {
+  estadoPublicacion,
+  publicaciones,
+  type Publicacion,
+} from "@/lib/ofertas"
 import { cn } from "@/lib/utils"
 
 type Estado = Publicacion["estado"]
 
 const POR_PAGINA = 10
-
-const estadoVariante = {
-  Publicado: "success",
-  Oculta: "secondary",
-  "En revisión": "brand",
-  "Firma de contrato": "brand",
-  "Cambios solicitados": "info",
-  Borrador: "secondary",
-} as const
 
 const estados: Estado[] = [
   "Borrador",
@@ -54,7 +49,23 @@ const estados: Estado[] = [
   "Cambios solicitados",
   "Publicado",
   "Oculta",
+  "Rechazado",
 ]
+
+const creacion = "Etapa 1 de 3 · Creación."
+const revision = "Etapa 2 de 3 · Revisión."
+const firma = "Etapa 3 de 3 · Firma y publicación."
+
+/** En qué etapa de la publicación va cada estado. */
+const etapaPublicacion: Record<Estado, string> = {
+  Borrador: creacion,
+  "En revisión": revision,
+  "Cambios solicitados": revision,
+  Rechazado: revision,
+  "Firma de contrato": firma,
+  Publicado: firma,
+  Oculta: firma,
+}
 
 type Accion = {
   label: string
@@ -142,6 +153,21 @@ function acciones(
           label: "Ver estado",
           href: `/plataforma/vender/estado/${p.id}`,
           icon: <Eye aria-hidden className={ic} />,
+        },
+        asesor,
+      ]
+    case "Rechazado":
+      return [
+        {
+          label: "Ver",
+          href: `/plataforma/vender/no-aprobada/${p.id}`,
+          icon: <Eye aria-hidden className={ic} />,
+          principal: true,
+        },
+        {
+          label: "Publicar de nuevo",
+          href: "/plataforma/publicar",
+          icon: <Pencil aria-hidden className={ic} />,
         },
         asesor,
       ]
@@ -264,6 +290,10 @@ function progreso(p: Publicacion) {
 }
 
 function detalle(p: Publicacion) {
+  return `${etapaPublicacion[p.estado]} ${resumen(p)}`
+}
+
+function resumen(p: Publicacion) {
   const nuevas = p.ofertas.filter((o) => o.estado === "nueva").length
   if (p.estado === "Oculta")
     return "No aparece en la web. Puedes mostrarla cuando quieras."
@@ -290,13 +320,19 @@ function Tarjeta({ p, cambios }: { p: Publicacion; cambios: Cambios }) {
           <h2 className="text-xl">
             {/* Toda la tarjeta es un enlace a cómo se ve la ficha publicada. */}
             <Link
-              href={`/plataforma/${p.tipo === "proyecto" ? "proyectos" : "ventas"}/${p.id}`}
+              href={
+                p.estado === "Rechazado"
+                  ? `/plataforma/vender/no-aprobada/${p.id}`
+                  : `/plataforma/${p.tipo === "proyecto" ? "proyectos" : "ventas"}/${p.id}`
+              }
               className="after:absolute after:inset-0 after:rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
             >
               {p.nombre}
             </Link>
           </h2>
-          <Badge variant={estadoVariante[p.estado]}>{p.estado}</Badge>
+          <Badge variant={estadoPublicacion[p.estado].variante}>
+            {estadoPublicacion[p.estado].texto}
+          </Badge>
         </div>
         <span className="text-muted-foreground">
           {p.ciudad}
@@ -319,6 +355,17 @@ function Tarjeta({ p, cambios }: { p: Publicacion; cambios: Cambios }) {
               style={{ width: `${(prog.hechos / prog.total) * 100}%` }}
             />
           </div>
+        )}
+        {p.estado === "Rechazado" && (
+          <Link
+            href={`/plataforma/vender/no-aprobada/${p.id}`}
+            className={cn(
+              buttonVariants({ variant: "outline", size: "sm" }),
+              "relative z-10 mt-1 self-start"
+            )}
+          >
+            Ver
+          </Link>
         )}
         {p.ofertas.length > 0 && (
           <div className="relative z-10 mt-1 flex flex-wrap items-center gap-3 self-start">
@@ -426,7 +473,7 @@ export function MisPublicaciones() {
         pasos={[
           "Creas tu inmueble",
           "Serrano lo revisa en 1 a 2 días hábiles",
-          "Se publica cuando lo aprueba",
+          "Firmas el contrato y lo publicamos",
         ]}
       />
 
@@ -465,7 +512,8 @@ export function MisPublicaciones() {
           <option value="">Todos los estados ({lista.length})</option>
           {estados.map((e) => (
             <option key={e} value={e}>
-              {e} ({lista.filter((p) => p.estado === e).length})
+              {estadoPublicacion[e].texto} (
+              {lista.filter((p) => p.estado === e).length})
             </option>
           ))}
         </Select>

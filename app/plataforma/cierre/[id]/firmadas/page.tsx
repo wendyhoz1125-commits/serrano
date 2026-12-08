@@ -1,7 +1,8 @@
 import type { Metadata } from "next"
 import { notFound } from "next/navigation"
 
-import { SignDocument } from "@/components/platform/sign-document"
+import { ExigePaso } from "@/components/platform/exige-paso"
+import { EscriturasFirmadas } from "@/components/platform/notaria"
 import { getCierre, idsConCierre } from "@/lib/cierre"
 
 export const metadata: Metadata = { title: "Escrituras firmadas" }
@@ -18,5 +19,9 @@ export default async function Page({
   const { id } = await params
   const c = getCierre(id)
   if (!c) notFound()
-  return <SignDocument tipo="escrituras" c={c} firmadas />
+  return (
+    <ExigePaso c={c} paso="escrituras">
+      <EscriturasFirmadas c={c} />
+    </ExigePaso>
+  )
 }

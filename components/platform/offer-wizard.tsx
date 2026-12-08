@@ -86,7 +86,10 @@ export function OfferWizard({ o }: { o: Ofertable }) {
   if (paso === 2) {
     return (
       <>
-        <PageHead title="Oferta enviada" subtitle="Ya le avisamos al dueño." />
+        <PageHead
+          title="Oferta enviada"
+          subtitle="Ya le avisamos al vendedor."
+        />
         <Stepper steps={pasos} now={2} />
         <ResultCard
           title="Enviaste tu oferta"
@@ -110,7 +113,7 @@ export function OfferWizard({ o }: { o: Ofertable }) {
         >
           {formatCOP(monto)} por {o.name}
           {unidad ? ` (${unidad})` : ""}. <b>Todavía no hay acuerdo:</b> el
-          dueño la recibe y entra en revisión.
+          vendedor la recibe y entra en revisión.
         </ResultCard>
         <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,max(320px,calc(50%_-_10px))),1fr))] gap-5">
           <Card>
@@ -165,7 +168,7 @@ export function OfferWizard({ o }: { o: Ofertable }) {
             <div>
               <h2 className="text-[24px]">¿Cuánto quieres ofrecer?</h2>
               <p className="mt-1 text-[14px]">
-                Cuéntale al dueño tu oferta y cómo piensas pagarla.
+                Cuéntale al vendedor tu oferta y cómo piensas pagarla.
               </p>
             </div>
 
@@ -176,7 +179,7 @@ export function OfferWizard({ o }: { o: Ofertable }) {
                   <p className="mt-0.5 text-[14px] text-muted-foreground">
                     Elige la tipología
                     {(o.torres ?? 0) > 0 ? ", la torre y el piso" : ""}. Así el
-                    dueño sabe exactamente a qué unidad te refieres.
+                    vendedor sabe exactamente a qué unidad te refieres.
                   </p>
                 </div>
                 <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,max(220px,calc(33%_-_14px))),1fr))] gap-5">
@@ -369,7 +372,7 @@ export function OfferWizard({ o }: { o: Ofertable }) {
               </Field>
             </div>
 
-            <Field label="Mensaje para el dueño (opcional)">
+            <Field label="Mensaje para el vendedor (opcional)">
               {(id) => (
                 <textarea
                   id={id}
@@ -381,7 +384,7 @@ export function OfferWizard({ o }: { o: Ofertable }) {
               )}
             </Field>
 
-            <div className="flex items-center justify-between gap-3 border-t border-border pt-5">
+            <div className="flex items-center justify-between gap-3 border-t border-border pt-5 max-sm:flex-col-reverse max-sm:items-stretch">
               <Link
                 href={
                   o.kind === "proyecto"
@@ -407,8 +410,7 @@ export function OfferWizard({ o }: { o: Ofertable }) {
             <div>
               <h2 className="text-[24px]">Revisa tu oferta</h2>
               <p className="mt-1 text-[14px]">
-                Después de enviarla, el dueño la revisa con el asesor de
-                Serrano.
+                Después de enviarla pasa a revisión, con el asesor de Serrano.
               </p>
             </div>
 
@@ -479,7 +481,7 @@ export function OfferWizard({ o }: { o: Ofertable }) {
               />
               <span>
                 Entiendo que la oferta no es un compromiso de compra hasta que
-                el dueño la acepte y firmemos. Al continuar aceptas los{" "}
+                el vendedor la acepte y firmemos. Al continuar aceptas los{" "}
                 <a
                   href="/terminos-de-uso/"
                   target="_blank"
@@ -492,7 +494,7 @@ export function OfferWizard({ o }: { o: Ofertable }) {
               </span>
             </label>
 
-            <div className="flex items-center justify-between gap-3 border-t border-border pt-5">
+            <div className="flex items-center justify-between gap-3 border-t border-border pt-5 max-sm:flex-col-reverse max-sm:items-stretch">
               <Button variant="outline" onClick={() => setPaso(0)}>
                 ← Atrás
               </Button>
@@ -509,7 +511,7 @@ export function OfferWizard({ o }: { o: Ofertable }) {
             extra={unidad ? [["Tu unidad", unidad]] : undefined}
           />
           <Note title="Todavía no es una compra">
-            Tu oferta solo se concreta cuando el dueño la acepta. Puedes
+            Tu oferta solo se concreta cuando el vendedor la acepta. Puedes
             retirarla antes de que responda a {verb}.
           </Note>
         </aside>

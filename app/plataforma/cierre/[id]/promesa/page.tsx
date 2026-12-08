@@ -1,6 +1,7 @@
 import type { Metadata } from "next"
 import { notFound } from "next/navigation"
 
+import { ExigePaso } from "@/components/platform/exige-paso"
 import { SignDocument } from "@/components/platform/sign-document"
 import { getCierre, idsConCierre } from "@/lib/cierre"
 
@@ -18,5 +19,9 @@ export default async function Page({
   const { id } = await params
   const c = getCierre(id)
   if (!c) notFound()
-  return <SignDocument tipo="promesa" c={c} />
+  return (
+    <ExigePaso c={c} paso="apartado">
+      <SignDocument c={c} />
+    </ExigePaso>
+  )
 }

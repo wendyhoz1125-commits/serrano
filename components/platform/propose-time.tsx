@@ -140,7 +140,7 @@ export function ProposeTime({ v }: { v: Visita }) {
               />
             )}
           </Field>
-          <div className="flex items-center justify-between gap-3 border-t border-border pt-5">
+          <div className="flex items-center justify-between gap-3 border-t border-border pt-5 max-sm:flex-col-reverse max-sm:items-stretch">
             <Link
               href="/plataforma/agenda"
               className={buttonVariants({ variant: "outline" })}

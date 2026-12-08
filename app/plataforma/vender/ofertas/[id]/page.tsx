@@ -1,27 +1,14 @@
 import type { Metadata } from "next"
 import { ContactAdvisorButton } from "@/components/platform/contact-advisor-button"
-import Link from "@/components/site/link"
 import { notFound } from "next/navigation"
 
 import { Photo } from "@/components/photo"
-import {
-  Avatar,
-  BackLink,
-  EstadoBadge,
-  PageHead,
-} from "@/components/platform/parts"
+import { OfertasRecibidas } from "@/components/platform/ofertas-recibidas"
+import { BackLink, PageHead } from "@/components/platform/parts"
 import { Badge } from "@/components/ui/badge"
-import { buttonVariants } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
-import { NOMBRES_ETAPAS, etapaVendedor } from "@/lib/etapas"
 import { formatCOP } from "@/lib/format"
-import {
-  diferenciaPct,
-  formaPagoLabel,
-  getPublicacion,
-  publicaciones,
-} from "@/lib/ofertas"
-import { cn } from "@/lib/utils"
+import { diferenciaPct, getPublicacion, publicaciones } from "@/lib/ofertas"
 
 export const metadata: Metadata = { title: "Ofertas recibidas" }
 
@@ -115,54 +102,7 @@ export default async function Page({
         ))}
       </div>
 
-      <section aria-label="Ofertas" className="flex flex-col gap-3.5">
-        {p.ofertas.map((o) => (
-          <article
-            key={o.id}
-            className={cn(
-              "grid items-center gap-4 rounded-xl border border-border bg-card px-5 py-4 md:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)_auto]",
-              o.estado === "nueva" && "border-primary"
-            )}
-          >
-            <div className="flex items-center gap-3.5">
-              <Avatar initials={o.iniciales} />
-              <div className="flex min-w-0 flex-col">
-                <b className="text-[16px]">{o.comprador}</b>
-                <span className="text-[14px] text-muted-foreground">
-                  {o.unidad ??
-                    `${formaPagoLabel[o.pago]} · escrituras ${o.escrituras.toLowerCase()}`}
-                </span>
-              </div>
-            </div>
-            <div className="flex flex-col">
-              <b className="font-heading text-xl font-semibold">
-                {formatCOP(o.monto)}
-              </b>
-              <span className="text-sm text-muted-foreground">
-                {diferenciaPct(o.monto, o.precioRef)}
-              </span>
-            </div>
-            <div className="flex flex-col items-start gap-1.5">
-              <EstadoBadge estado={o.estado} />
-              {etapaVendedor(o) !== null && (
-                <span className="text-sm font-semibold">
-                  Etapa {etapaVendedor(o)! + 1} de 5 ·{" "}
-                  {NOMBRES_ETAPAS[etapaVendedor(o)!]}
-                </span>
-              )}
-              <span className="text-sm text-muted-foreground">{o.plazo}</span>
-            </div>
-            <Link
-              href={`/plataforma/vender/ofertas/${p.id}/${o.id}`}
-              className={buttonVariants({
-                variant: o.estado === "nueva" ? "default" : "outline",
-              })}
-            >
-              {o.estado === "nueva" ? "Responder" : "Ver oferta"}
-            </Link>
-          </article>
-        ))}
-      </section>
+      <OfertasRecibidas p={p} />
 
       <div className="flex flex-wrap items-center gap-4 rounded-lg border-l-4 border-primary bg-accent px-4 py-3.5">
         <div className="flex flex-col">

@@ -23,6 +23,7 @@ import { Button, buttonVariants } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Input, PhoneInput, Select } from "@/components/ui/input"
+import { guardarMarca, marcaPago } from "@/lib/avance"
 import type { Cierre } from "@/lib/cierre"
 import { formatCOP } from "@/lib/format"
 import { cn } from "@/lib/utils"
@@ -68,7 +69,7 @@ function Resumen({ c, modo }: { c: Cierre; modo: Modo }) {
       ? c.apartado
       : c.primerPago
   return (
-    <Card className="gap-2.5">
+    <Card className="gap-2.5 max-lg:order-first">
       <h3 className="text-xl">Lo que pagas hoy</h3>
       <b className="font-heading text-3xl font-semibold">{formatCOP(monto)}</b>
       <Rows
@@ -86,10 +87,10 @@ function Resumen({ c, modo }: { c: Cierre; modo: Modo }) {
       />
       <span className="text-sm text-muted-foreground">
         {saldo
-          ? `Ya pagaste el 1 % (${formatCOP(c.apartado)}) y el 10 % (${formatCOP(c.primerPago)}). Con este pago completas el precio acordado.`
+          ? `Con este pago completas ${formatCOP(c.acordado)}: el 1 % (${formatCOP(c.apartado)}) y el 10 % (${formatCOP(c.primerPago)}) ya los pagaste.`
           : modo === "apartado"
-            ? `Después firmas la promesa y pagas el 10 % (${formatCOP(c.primerPago)}). El resto (${formatCOP(c.saldo)}) se paga al firmar las escrituras.`
-            : `Ya apartaste con el 1 % (${formatCOP(c.apartado)}). El saldo (${formatCOP(c.saldo)}) se paga al firmar las escrituras, con tu crédito y recursos propios.`}
+            ? `Después firmas la promesa y pagas el 10 % (${formatCOP(c.primerPago)}). El resto (${formatCOP(c.saldo)}) se paga antes de las escrituras.`
+            : `Ya apartaste con el 1 % (${formatCOP(c.apartado)}). El saldo (${formatCOP(c.saldo)}) se paga antes de las escrituras, con tu crédito y recursos propios.`}
       </span>
     </Card>
   )
@@ -110,7 +111,7 @@ function Seguro({ modo }: { modo: Modo }) {
           guarda los datos de tu tarjeta ni de tu cuenta, y el pago queda
           protegido{" "}
           {saldo
-            ? "hasta que el inmueble quede a tu nombre"
+            ? "hasta que se registre el inmueble a tu nombre"
             : "hasta que se firmen las escrituras"}
           .
         </span>
@@ -152,7 +153,7 @@ function Metodos({
   )
 }
 
-/** Pago con pasarela (el 1 % del apartado, el 10 % de la promesa o el saldo de las escrituras): forma de pago → datos → pasarela → resultado. */
+/** Pago con pasarela (el 1 % del apartado, el 10 % de la promesa o el saldo): forma de pago → datos → pasarela → resultado. */
 export function PaymentFlow({
   c,
   modo = "primer",
@@ -173,6 +174,9 @@ export function PaymentFlow({
   const [intento, setIntento] = useState(false)
   const [acepta, setAcepta] = useState(false)
   const base = `/plataforma/cierre/${c.oferta.id}`
+  const referencia = saldo
+    ? "Referencia SR-20261223-0187"
+    : "Referencia SR-20261109-0412"
 
   /* Datos del pagador (los pide la pasarela) */
   const [nombres, setNombres] = useState("Camila")
@@ -265,14 +269,12 @@ export function PaymentFlow({
           }
         />
         <Stepper steps={pasos} now={2} />
-        <ResultCard
-          title="Recibimos tu pago"
-          chip="Referencia SR-20261109-0412"
-        >
+        <ResultCard title="Recibimos tu pago" chip={referencia}>
           {saldo ? (
             <>
               {formatCOP(monto)} por el saldo.{" "}
-              <b>Con este pago completaste el precio del inmueble.</b>
+              <b>Con este pago completaste el precio del inmueble.</b> Sigue la
+              firma de las escrituras en la notaría.
             </>
           ) : apartado ? (
             <>
@@ -292,7 +294,10 @@ export function PaymentFlow({
             <h3 className="text-2xl">Tu comprobante</h3>
             <Rows
               items={[
-                ["Fecha", "9 de noviembre de 2026, 11:42 a. m."],
+                [
+                  "Fecha",
+                  `${saldo ? "23 de diciembre" : "9 de noviembre"} de 2026, 11:42 a. m.`,
+                ],
                 ["Valor", formatCOP(monto)],
                 [
                   "Forma de pago",
@@ -312,43 +317,11 @@ export function PaymentFlow({
           </Card>
           <Card>
             <h3 className="text-2xl">Lo que sigue</h3>
-            {saldo ? (
-              <Timeline
-                items={[
-                  {
-                    state: "done",
-                    title: "Apartado (1 %) pagado",
-                    text: "10 de noviembre",
-                  },
-                  {
-                    state: "done",
-                    title: "Promesa firmada y 10 % pagado",
-                    text: "12 de noviembre",
-                  },
-                  {
-                    state: "done",
-                    title: "Escrituras firmadas y saldo pagado",
-                    text: "Hoy, 23 de diciembre",
-                  },
-                  {
-                    state: "now",
-                    title: "Registro del inmueble",
-                    text: "Se hace a tu nombre, suele tardar unos días",
-                  },
-                  {
-                    state: "todo",
-                    title: "Entrega",
-                    text: "El asesor coordina la entrega",
-                  },
-                ]}
-              />
-            ) : (
-              <FlujoOferta actual={apartado ? 3 : 4} rol="comprador" />
-            )}
+            <FlujoOferta actual={apartado ? 3 : 4} rol="comprador" />
             <div className="flex flex-wrap gap-3 max-sm:w-full max-sm:flex-col">
               {saldo ? (
-                <Link href={`${base}/firmadas`} className={buttonVariants()}>
-                  Ver escrituras firmadas
+                <Link href={`${base}/escrituras`} className={buttonVariants()}>
+                  Ver la cita en la notaría
                 </Link>
               ) : apartado ? (
                 <>
@@ -398,13 +371,23 @@ export function PaymentFlow({
             el resultado.
           </p>
           <span className="rounded-full border border-border bg-accent px-4 py-1.5 font-semibold">
-            Referencia SR-20261109-0412
+            {referencia}
           </span>
           <div className="mt-2 flex flex-wrap justify-center gap-3">
             <Button variant="outline" onClick={() => setEtapa("datos")}>
               Volver
             </Button>
-            <Button onClick={() => setEtapa("recibido")}>
+            <Button
+              onClick={() => {
+                guardarMarca(
+                  marcaPago(
+                    c.oferta.id,
+                    saldo ? "saldo" : apartado ? "apartado" : "promesa"
+                  )
+                )
+                setEtapa("recibido")
+              }}
+            >
               Ir ahora a pagar
             </Button>
           </div>
@@ -500,14 +483,14 @@ export function PaymentFlow({
                   {etapa === "fallido"
                     ? "Tu proceso sigue abierto mientras el pago esté pendiente: tienes 48 horas."
                     : saldo
-                      ? "Ya firmaste las escrituras. Con este pago completas el precio y el inmueble pasa a tu nombre. Puedes pagar con PSE o con tarjeta."
+                      ? "Paga antes de la cita en la notaría: con este pago completas el valor del inmueble. Puedes pagar con PSE o con tarjeta."
                       : apartado
                         ? "La oferta fue aceptada. Con este primer pago del 1 % el inmueble queda apartado a tu nombre mientras firmas la promesa. Puedes pagar con PSE o con tarjeta."
                         : "Ya firmaste la promesa de compraventa. Con este pago del 10 % avanzas hacia las escrituras. Puedes pagar con PSE o con tarjeta."}
                 </p>
               </div>
               <Metodos value={metodo} onChange={setMetodo} />
-              <div className="flex items-center justify-between gap-3 border-t border-border pt-5">
+              <div className="flex items-center justify-between gap-3 border-t border-border pt-5 max-sm:flex-col-reverse max-sm:items-stretch">
                 <ContactAdvisorButton />
                 <Button onClick={() => setEtapa("datos")}>
                   {etapa === "fallido" ? "Volver a pagar" : "Continuar"}
@@ -943,7 +926,7 @@ export function PaymentFlow({
                 </span>
               </label>
 
-              <div className="flex items-center justify-between gap-3 border-t border-border pt-5">
+              <div className="flex items-center justify-between gap-3 border-t border-border pt-5 max-sm:flex-col-reverse max-sm:items-stretch">
                 <Button variant="outline" onClick={() => setEtapa("forma")}>
                   ← Atrás
                 </Button>
@@ -996,7 +979,7 @@ export function PaymentFlow({
           )}
         </Card>
 
-        <aside className="flex flex-col gap-5 lg:sticky lg:top-6">
+        <aside className="flex flex-col gap-5 max-lg:contents lg:sticky lg:top-6">
           <Resumen c={c} modo={modo} />
           <Seguro modo={modo} />
           {etapa !== "forma" && (

@@ -306,7 +306,7 @@ export function HomeVendedor() {
                   </span>
                 </div>
               </div>
-              <Badge variant="secondary">En revisión</Badge>
+              <Badge variant="info">Revisión</Badge>
             </div>
             <Etapas
               items={[

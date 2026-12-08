@@ -12,7 +12,8 @@ export const ETAPAS = [
     titulo: "Revisión",
     comprador:
       "Espera la respuesta (hasta 5 días). Si hay contraoferta, la acepta o la rechaza.",
-    vendedor: "Con el asesor de Serrano, acepta, contraoferta o rechaza.",
+    vendedor:
+      "Decide si acepta, contraoferta o rechaza; su asesor de Serrano acompaña.",
   },
   {
     titulo: "Apartar (1 %)",
@@ -28,17 +29,23 @@ export const ETAPAS = [
   {
     titulo: "Entrega de escrituras",
     comprador:
-      "Firma escrituras y paga el saldo (89 %), con crédito o recursos propios.",
-    vendedor: "Firma escrituras, recibe el saldo y entrega el inmueble.",
+      "Paga el saldo (89 %), con crédito o recursos propios, y firma las escrituras en la notaría.",
+    vendedor:
+      "Firma las escrituras en la notaría, recibe el saldo y entrega el inmueble.",
   },
 ] as const
 
 export const NOMBRES_ETAPAS = ETAPAS.map((e) => e.titulo)
 
-/** Etapa en la que va una oferta del comprador (0 a 4). */
+/** "Etapa 2 de 5 · Revisión" (la etapa se cuenta desde 0). */
+export const textoEtapa = (etapa: number) =>
+  `Etapa ${etapa + 1} de 5 · ${NOMBRES_ETAPAS[etapa]}`
+
+/** Etapa en la que va una oferta del comprador (0 a 4); 5 si la compra terminó. */
 export function etapaComprador(o: MiOferta) {
   if (o.estado === "enviada") return 0
   if (o.estado === "contraoferta") return 1
+  if (o.escriturado) return 5
   if (o.promesaPagada) return 4
   if (o.apartadoPagado) return 3
   return 2
