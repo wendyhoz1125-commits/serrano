@@ -1,11 +1,12 @@
 import Image from "next/image"
 import Link from "next/link"
+import { Check } from "lucide-react"
 
 import { Carousel } from "@/components/site/carousel"
+import { Faq } from "@/components/site/faq"
 import { HomeSearch } from "@/components/site/home-search"
 import { ProjectCard, PropertyCard } from "@/components/site/cards"
 import {
-  CheckList,
   Container,
   darkGradient,
   Eyebrow,
@@ -34,12 +35,42 @@ const creditSteps = [
   ["3", "Sigue tu solicitud", "Consulta el estado en línea cuando quieras."],
 ]
 
+const insurancePoints = [
+  ["Compara y elige tu cobertura", "Revisa las opciones y escoge la que se ajusta a tu inmueble."],
+  ["Contrata en línea, sin papeleo", "Haz todo el proceso desde tu cuenta."],
+  ["Descarga tu póliza y revisa tus pagos", "Consúltalos cuando los necesites."],
+]
+
+const faq: [string, string][] = [
+  [
+    "¿Necesito una cuenta para ver los inmuebles?",
+    "No. Puedes explorar inmuebles y proyectos sin cuenta. Para agendar una visita, negociar o guardar favoritos, inicia sesión.",
+  ],
+  [
+    "¿Cómo agendo una visita?",
+    "Inicia sesión, abre la ficha del inmueble o del proyecto y elige la opción para agendar tu visita.",
+  ],
+  [
+    "¿Puedo publicar mi propio inmueble?",
+    "Sí. Desde tu cuenta cargas los datos y las fotos y lo publicas. La misma cuenta sirve para comprar y para vender.",
+  ],
+  [
+    "¿Qué diferencia hay entre Ventas y Proyectos?",
+    "En Ventas encuentras inmuebles disponibles para comprar. En Proyectos ves obras de constructoras, con sus planos, precios y fechas de entrega.",
+  ],
+  [
+    "¿Cómo contrato un seguro para mi inmueble?",
+    "Compara las coberturas, contrata en línea desde tu cuenta y descarga allí tu póliza cuando la necesites.",
+  ],
+]
+
 export default function Home() {
   return (
     <>
-      {/* Héroe */}
+      {/* Héroe: foto con el buscador encima */}
+      <h1 className="sr-only">Buscar inmuebles</h1>
       <Container className="pt-6">
-        <section className="on-dark relative isolate overflow-hidden rounded-xl bg-primary text-white">
+        <div className="relative h-[400px] overflow-hidden rounded-xl bg-[#1a1c1e] sm:h-[380px] lg:h-[440px]">
           <Image
             src="/fotos/hero-torres.jpg"
             alt=""
@@ -48,33 +79,10 @@ export default function Home() {
             sizes="100vw"
             className="hero-bg object-cover object-[center_35%] grayscale"
           />
-          <div className="absolute inset-0 bg-[linear-gradient(90deg,rgb(26_28_30/0.95)_0%,rgb(26_28_30/0.85)_45%,rgb(26_28_30/0.25)_100%)]" />
-          <div className="hero-enter relative flex max-w-[820px] flex-col items-start gap-7 px-6 pt-20 pb-44 md:px-20 md:pt-24">
-            <Eyebrow className="text-[#e3e6e9]">Tú decides cada paso</Eyebrow>
-            <h1 className="text-[clamp(31px,4.3vw,50px)] leading-[1.08] text-white">
-              Tu próximo inmueble, a tu ritmo y bajo tu control.
-            </h1>
-            <p className="max-w-[640px] text-lg text-[#f1f3f4]">
-              Ve inmuebles, agenda visitas, negocia o publica el tuyo, todo
-              desde tu cuenta, sin presiones.
-            </p>
-            <div className="flex flex-wrap gap-3 max-sm:w-full max-sm:flex-col">
-              <Link href="/acceso" className={buttonVariants()}>
-                Empezar ahora
-              </Link>
-              <Link
-                href="/acceso?modo=login"
-                className={buttonVariants({ variant: "outline" })}
-              >
-                Ya tengo cuenta
-              </Link>
-            </div>
-          </div>
-        </section>
-
-        {/* Buscador que sobresale del héroe */}
-        <HomeSearch />
+          <div className="absolute inset-0 bg-[rgb(17_18_20/0.62)]" />
+        </div>
       </Container>
+      <HomeSearch />
 
       {/* Por qué Serrano */}
       <Container className="mt-20">
@@ -127,9 +135,9 @@ export default function Home() {
             action={
               <Link
                 href="/acceso"
-                className={buttonVariants({ variant: "link" })}
+                className={buttonVariants({ variant: "outline" })}
               >
-                Inicia sesión o regístrate →
+                Inicia sesión o regístrate
               </Link>
             }
           />
@@ -229,6 +237,15 @@ export default function Home() {
       {/* Seguros */}
       <Container className="mt-20">
         <div className="grid items-center gap-14 lg:grid-cols-2">
+          <div data-foto className="relative h-[480px] overflow-hidden rounded-xl">
+            <Image
+              src="/fotos/familia-seguros.jpg"
+              alt="Familia sonriendo bajo un techo de cartón entre cajas de mudanza"
+              fill
+              sizes="(min-width: 1024px) 50vw, 100vw"
+              className="object-cover object-[60%_40%]"
+            />
+          </div>
           <div className="flex flex-col gap-6">
             <Eyebrow>Seguros</Eyebrow>
             <h2 className="max-w-[900px] text-[clamp(26px,3.2vw,36px)] leading-[1.15]">
@@ -238,13 +255,25 @@ export default function Home() {
               Elige el seguro para tu inmueble, contrátalo desde tu cuenta y
               descarga tu póliza cuando la necesites.
             </p>
-            <CheckList
-              items={[
-                "Compara y elige tu cobertura",
-                "Contrata en línea, sin papeleo",
-                "Descarga tu póliza y revisa tus pagos",
-              ]}
-            />
+            <ul className="flex flex-col gap-3">
+              {insurancePoints.map(([t, d]) => (
+                <li
+                  key={t}
+                  className="flex items-center gap-3 rounded-lg border border-border px-4 py-3.5"
+                >
+                  <span
+                    aria-hidden
+                    className="flex size-8 flex-none items-center justify-center rounded-full bg-primary text-primary-foreground"
+                  >
+                    <Check className="size-4" strokeWidth={3} />
+                  </span>
+                  <div>
+                    <b className="block">{t}</b>
+                    <p className="text-sm text-muted-foreground">{d}</p>
+                  </div>
+                </li>
+              ))}
+            </ul>
             <div className="flex flex-wrap gap-3 max-sm:w-full max-sm:flex-col">
               <Link href="/acceso?modo=login" className={buttonVariants()}>
                 Cotizar mi seguro
@@ -256,15 +285,6 @@ export default function Home() {
                 Ver coberturas
               </Link>
             </div>
-          </div>
-          <div data-foto className="relative h-[480px] overflow-hidden rounded-xl">
-            <Image
-              src="/fotos/familia-seguros.jpg"
-              alt="Familia sonriendo bajo un techo de cartón entre cajas de mudanza"
-              fill
-              sizes="(min-width: 1024px) 50vw, 100vw"
-              className="object-cover object-[60%_40%]"
-            />
           </div>
         </div>
       </Container>
@@ -286,9 +306,15 @@ export default function Home() {
         />
         <Carousel label="Inmuebles disponibles">
           {properties.map((p) => (
-            <PropertyCard key={p.id} p={p} imageHeight={300} />
+            <PropertyCard key={p.id} p={p} imageHeight={300} precioPrimero />
           ))}
         </Carousel>
+      </Container>
+
+      {/* Preguntas frecuentes */}
+      <Container className="mt-20">
+        <SectionHead eyebrow="Ayuda" title="Preguntas frecuentes" />
+        <Faq items={faq} sueltas />
       </Container>
     </>
   )

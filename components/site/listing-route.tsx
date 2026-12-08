@@ -4,6 +4,7 @@ import { Suspense } from "react"
 import { usePathname, useSearchParams } from "next/navigation"
 
 import { Listing } from "@/components/site/listing"
+import { leerFiltros } from "@/lib/filtros"
 
 const stages = ["Sobre planos", "En construcción", "Entrega inmediata"]
 
@@ -24,6 +25,7 @@ function Inner({ kind }: { kind: "ventas" | "proyectos" }) {
     <Listing
       kind={kind}
       filter={filter}
+      filtros={leerFiltros(params)}
       orden={o}
       enPlataforma={enPlataforma}
     />

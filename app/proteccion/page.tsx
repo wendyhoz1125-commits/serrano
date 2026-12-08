@@ -1,11 +1,82 @@
 import type { Metadata } from "next"
 
+import {
+  CheckList,
+  Container,
+  SectionHead,
+} from "@/components/site/blocks"
+import { CotizadorSeguro } from "@/components/site/cotizadores"
+import Link from "@/components/site/link"
 import { ServicePage } from "@/components/site/service-page"
+import { buttonVariants } from "@/components/ui/button"
 
 export const metadata: Metadata = {
   title: "Seguros",
   description:
     "Elige, contrata y descarga el seguro de tu inmueble desde tu cuenta.",
+}
+
+const datos: [string, string, string[]][] = [
+  [
+    "Tus datos",
+    "Quién toma el seguro.",
+    ["Nombre completo y documento", "Fecha de nacimiento", "Correo y celular", "Actividad económica"],
+  ],
+  [
+    "Tu inmueble",
+    "Qué vas a asegurar.",
+    [
+      "Tipo de vivienda y dirección",
+      "Ciudad y estrato",
+      "Área aproximada y año de construcción",
+      "Número de pisos o piso del apartamento",
+    ],
+  ],
+  [
+    "Valor y protección",
+    "Cuánto y qué cubrir.",
+    [
+      "Valor comercial o de reconstrucción",
+      "Si tiene crédito hipotecario",
+      "Valor de muebles y electrodomésticos, si los aseguras",
+      "Objetos de valor, si los quieres incluir",
+    ],
+  ],
+]
+
+function DatosParaCotizar() {
+  return (
+    <Container className="mt-20">
+      <SectionHead
+        eyebrow="Antes de cotizar"
+        title="Qué te pueden pedir para cotizar"
+        text="Ten estos datos a la mano. Lo que se pide puede variar según el seguro y la aseguradora."
+      />
+      <div className="grid gap-6 md:grid-cols-3">
+        {datos.map(([titulo, sub, lista]) => (
+          <article
+            key={titulo}
+            className="flex flex-col gap-4 rounded-xl border border-border bg-card p-7"
+          >
+            <div>
+              <h3 className="text-2xl">{titulo}</h3>
+              <p className="text-muted-foreground">{sub}</p>
+            </div>
+            <CheckList items={lista} />
+          </article>
+        ))}
+      </div>
+      <div className="mt-6 flex justify-center">
+        <Link
+          href="/acceso"
+          hrefPlataforma="/plataforma/proteccion/cotizar"
+          className={buttonVariants()}
+        >
+          Cotizar mi seguro
+        </Link>
+      </div>
+    </Container>
+  )
 }
 
 export default function Page() {
@@ -62,6 +133,22 @@ export default function Page() {
         "Responsabilidad civil frente a terceros",
       ]}
       listCta="Ver coberturas en mi cuenta"
+      listImage={{
+        src: "/fotos/familia-seguros.jpg",
+        alt: "Familia sonriendo bajo un techo de cartón entre cajas de mudanza",
+        position: "60% 40%",
+      }}
+      cierre={[
+        "Contrata tu seguro hoy, desde tu cuenta.",
+        "Elige tu seguro, contrata en línea y descarga tu póliza cuando quieras.",
+      ]}
+      nota="Los precios y coberturas los define cada aseguradora."
+      trasOpciones={
+        <>
+          <CotizadorSeguro />
+          <DatosParaCotizar />
+        </>
+      }
       faq={[
         ["¿Cuándo empieza a cubrirme el seguro?", "Al contratar y pagar, la aseguradora te confirma la fecha de inicio de la póliza en tu cuenta."],
         ["¿Necesito seguro si compro con un crédito?", "Normalmente la entidad financiera pide seguros asociados al crédito. Tu cuenta te muestra cuáles aplican a tu caso."],

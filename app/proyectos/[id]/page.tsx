@@ -7,13 +7,11 @@ import { ProjectCard } from "@/components/site/cards"
 import {
   CheckList,
   Container,
-  FinanceInsuranceCtas,
   SectionHead,
   StatCard,
 } from "@/components/site/blocks"
 import {
   AccountAside,
-  GastosEscrituras,
   BackBar,
   Gallery,
   Where,
@@ -113,6 +111,8 @@ export default async function ProjectPage({
             <CheckList items={p.amenities} cols={2} />
           </section>
 
+          <Tipologias project={p.name} typologies={p.typologies} />
+
           <section className="flex flex-col gap-4">
             <h2 className="text-[28px]">Ubicación y sala de ventas</h2>
             <LocationMap label={p.name} />
@@ -135,18 +135,6 @@ export default async function ProjectPage({
           visitHref={`/plataforma/visita/${p.id}`}
           agendaId={p.id}
         />
-      </div>
-
-      <div className="mt-10">
-        <Tipologias project={p.name} typologies={p.typologies} />
-      </div>
-
-      <div className="mt-10">
-        <GastosEscrituras price={p.priceFrom} desde proyecto />
-      </div>
-
-      <div className="mt-6">
-        <FinanceInsuranceCtas />
       </div>
 
       <section className="mt-6">

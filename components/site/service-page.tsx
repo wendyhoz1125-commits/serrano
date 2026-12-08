@@ -41,7 +41,12 @@ export function ServicePage({
   listText,
   list,
   listCta,
+  listImage,
   faq,
+  cierre,
+  nota,
+  trasOpciones,
+  trasLista,
 }: {
   eyebrow: string
   title: string
@@ -57,7 +62,14 @@ export function ServicePage({
   listText: string
   list: string[]
   listCta: string
+  listImage: { src: string; alt: string; position?: string }
   faq: [string, string][]
+  /** Franja final: título y texto propios de la página. */
+  cierre: [string, string]
+  /** Aclaración bajo la franja final. */
+  nota: string
+  trasOpciones?: React.ReactNode
+  trasLista?: React.ReactNode
 }) {
   return (
     <>
@@ -122,7 +134,10 @@ export function ServicePage({
               <Link
                 href={o.href ?? "/acceso"}
                 hrefPlataforma={o.hrefPlataforma}
-                className={cn(buttonVariants({ variant: "outline" }), "mt-auto")}
+                className={cn(
+                  buttonVariants({ variant: "outline" }),
+                  "mt-auto w-full"
+                )}
               >
                 {o.cta}
               </Link>
@@ -130,6 +145,8 @@ export function ServicePage({
           ))}
         </div>
       </Container>
+
+      {trasOpciones}
 
       <Container className="mt-20">
         <section
@@ -169,28 +186,39 @@ export function ServicePage({
       </Container>
 
       <Container className="mt-20">
-        <div className="grid items-start gap-10 lg:grid-cols-2">
+        <div className="grid items-center gap-10 lg:grid-cols-2">
+          <div data-foto className="relative h-[320px] overflow-hidden rounded-xl lg:h-[480px]">
+            <Image
+              src={listImage.src}
+              alt={listImage.alt}
+              fill
+              sizes="(min-width: 1024px) 50vw, 100vw"
+              style={{ objectPosition: listImage.position ?? "center" }}
+              className="object-cover"
+            />
+          </div>
           <div className="flex flex-col items-start gap-5">
             <Eyebrow>{listHead[0]}</Eyebrow>
             <h2 className="text-[clamp(24px,3.1vw,33px)]">{listHead[1]}</h2>
             <p>{listText}</p>
+            <CheckList items={list} />
             <Link href="/acceso" className={buttonVariants()}>
               {listCta}
             </Link>
           </div>
-          <div className="rounded-xl border border-border bg-accent p-7">
-            <CheckList items={list} />
-          </div>
         </div>
       </Container>
 
+      {trasLista}
+
       <Container className="mt-20">
         <SectionHead eyebrow="Preguntas frecuentes" title="Resolvemos tus dudas" />
-        <Faq items={faq} />
+        <Faq items={faq} sueltas />
       </Container>
 
-      <Container className="mt-20 mb-20">
-        <AccountBand />
+      <Container className="mt-20 mb-20 flex flex-col gap-4">
+        <AccountBand title={cierre[0]} text={cierre[1]} />
+        <p className="text-sm text-muted-foreground">{nota}</p>
       </Container>
     </>
   )

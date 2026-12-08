@@ -591,11 +591,15 @@ export function Asistentes({
               </span>
             </div>
             <span className="text-[14px] text-muted-foreground">
-              C.C. {p.identificacion} · {p.telefono}
+              {[`C.C. ${p.identificacion}`, p.telefono]
+                .filter(Boolean)
+                .join(" · ")}
             </span>
-            <span className="text-[14px] break-all text-muted-foreground">
-              {p.correo}
-            </span>
+            {p.correo && (
+              <span className="text-[14px] break-all text-muted-foreground">
+                {p.correo}
+              </span>
+            )}
           </li>
         ))}
       </ul>

@@ -3,7 +3,9 @@ import { Check, ChevronDown } from "lucide-react"
 
 import { ProjectCard, PropertyCard } from "@/components/site/cards"
 import { AccountBand, Container } from "@/components/site/blocks"
+import { Chip, FilterBar, FiltrosActivos } from "@/components/site/filter-bar"
 import { FiltersSheet } from "@/components/site/filters-sheet"
+import { ProyectoChips } from "@/components/site/proyecto-chips"
 import {
   ListingSplit,
   VistaCards,
@@ -13,12 +15,21 @@ import { MapPanel, type MapPin } from "@/components/site/map-panel"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { formatCOP, formatMillions } from "@/lib/format"
 import { projects, properties, type Stage } from "@/lib/data"
+import {
+  cumple,
+  escribirFiltros,
+  normaliza,
+  sinFiltros,
+  type Filtros,
+} from "@/lib/filtros"
 import { cn } from "@/lib/utils"
 
 export type ListingProps = {
   kind: "ventas" | "proyectos"
   /** Filtro rápido por la URL: tipo (nuevo|usado) en ventas, etapa en proyectos. */
   filter?: string
+  /** Filtros de la URL (barra de ventas y buscador de la portada). */
+  filtros?: Filtros
   /** Orden elegido en la URL (?orden=). */
   orden?: string
   /** Dentro de la plataforma el ancho útil lo da el contenido (hay menú lateral), no la ventana. */
@@ -30,7 +41,7 @@ const sortOptions = {
     ["recientes", "Más recientes"],
     ["precio-asc", "Precio: menor a mayor"],
     ["precio-desc", "Precio: mayor a menor"],
-    ["area-desc", "Mayor área"],
+    ["popularidad", "Popularidad"],
   ],
   proyectos: [
     ["recientes", "Más recientes"],
@@ -49,6 +60,7 @@ const stageRank: Record<Stage, number> = {
 export function Listing({
   kind,
   filter,
+  filtros = sinFiltros,
   orden,
   enPlataforma = false,
 }: ListingProps) {
@@ -56,7 +68,7 @@ export function Listing({
   const base = `${enPlataforma ? "/plataforma" : ""}${isProjects ? "/proyectos" : "/ventas"}`
   const sortKey = orden ?? "recientes"
   const href = (opts: { filtro?: string; orden?: string }) => {
-    const q = new URLSearchParams()
+    const q = escribirFiltros(filtros)
     const f = opts.filtro ?? filter
     if (f) q.set(isProjects ? "etapa" : "tipo", f)
     const o = opts.orden ?? orden
@@ -67,7 +79,14 @@ export function Listing({
 
   const items = isProjects
     ? projects
-        .filter((p) => !filter || p.stage === filter)
+        .filter(
+          (p) =>
+            (!filter || p.stage === filter) &&
+            (!filtros.zona ||
+              normaliza(`${p.name} ${p.city} ${p.address}`).includes(
+                normaliza(filtros.zona)
+              ))
+        )
         .sort((a, b) =>
           sortKey === "precio-asc"
             ? a.priceFrom - b.priceFrom
@@ -78,14 +97,17 @@ export function Listing({
                 : 0
         )
     : properties
-        .filter((p) => !filter || p.type.toLowerCase() === filter)
+        .filter(
+          (p) =>
+            (!filter || p.type.toLowerCase() === filter) && cumple(p, filtros)
+        )
         .sort((a, b) =>
           sortKey === "precio-asc"
             ? a.price - b.price
             : sortKey === "precio-desc"
               ? b.price - a.price
-              : sortKey === "area-desc"
-                ? b.area - a.area
+              : sortKey === "popularidad"
+                ? Number(!!b.featured) - Number(!!a.featured)
                 : 0
         )
   const sorts = sortOptions[isProjects ? "proyectos" : "inmuebles"]
@@ -93,40 +115,41 @@ export function Listing({
   const total = items.length
 
   const pins: MapPin[] = isProjects
-    ? projects.map((p, i) => ({
+    ? (items as typeof projects).map((p, i) => ({
         label: formatMillions(p.priceFrom),
         left: p.mapPin.left,
         top: p.mapPin.top,
         href: `/proyectos/${p.id}`,
         selected: i === 0,
       }))
-    : properties.map((p, i) => ({
+    : (items as typeof properties).map((p, i) => ({
         label: formatMillions(p.price),
-        left: [28, 66, 42, 80, 22, 58][i % 6],
-        top: [50, 24, 34, 44, 68, 72][i % 6],
+        left: [28, 66, 42, 80, 22, 58, 62][i % 7],
+        top: [50, 24, 34, 44, 68, 72, 55][i % 7],
         href: `/ventas/${p.id}`,
         selected: i === 0,
       }))
 
-  const first = isProjects ? projects[0] : properties[0]
-  const popup = isProjects
-    ? {
-        href: `/proyectos/${projects[0].id}`,
-        tone: projects[0].tone,
-        name: projects[0].name,
-        location: projects[0].city,
-        data: `${projects[0].areaRange} · ${projects[0].bedsRange}`,
-        price: formatCOP(projects[0].priceFrom),
-      }
-    : {
-        href: `/ventas/${properties[0].id}`,
-        tone: properties[0].tone,
-        name: properties[0].name,
-        location: properties[0].city,
-        data: `${properties[0].beds} hab. · ${properties[0].baths} baños · ${properties[0].area} m²`,
-        price: formatCOP(properties[0].price),
-      }
-  void first
+  const primero = items[0]
+  const popup = !primero
+    ? undefined
+    : "priceFrom" in primero
+      ? {
+          href: `/proyectos/${primero.id}`,
+          tone: primero.tone,
+          name: primero.name,
+          location: primero.city,
+          data: `${primero.areaRange} · ${primero.bedsRange}`,
+          price: formatCOP(primero.priceFrom),
+        }
+      : {
+          href: `/ventas/${primero.id}`,
+          tone: primero.tone,
+          name: primero.name,
+          location: primero.city,
+          data: `${primero.beds} hab. · ${primero.baths} baños · ${primero.area} m²`,
+          price: formatCOP(primero.price),
+        }
 
   const ordenar = (
     <details data-autoclose className="group/ord relative">
@@ -164,64 +187,151 @@ export function Listing({
     </details>
   )
 
+  const encontrados = (
+    <p className="text-lg">
+      <b>
+        {total} {isProjects ? "proyectos" : "inmuebles"}
+      </b>{" "}
+      encontrados.
+      <SoloSitio>
+        {" "}
+        {isProjects
+          ? "Para agendar una visita o negociar, inicia sesión."
+          : "Para agendar o negociar, inicia sesión."}
+      </SoloSitio>
+    </p>
+  )
+  const filtrosYVista = (
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
+      <FiltersSheet
+        kind={kind === "ventas" ? "inmuebles" : "proyectos"}
+        total={total}
+      />
+      <VistaToggle />
+    </div>
+  )
+
+  /* Dentro de la plataforma: título con explicación y filtros en el panel lateral. */
+  const cabeceraPlataforma = (
+    <>
+      <div className="mb-2">
+        <h1 className="text-[clamp(26px,3.1vw,34px)] leading-tight">
+          {isProjects ? "Buscar proyectos" : "Buscar inmuebles"}
+        </h1>
+        <p className="mt-1.5 text-lg">
+          {isProjects
+            ? "Proyectos de constructoras: sobre planos, en construcción y de entrega inmediata."
+            : "Encuentra casas, apartamentos, lotes y locales en venta. Agenda tu visita desde aquí."}
+        </p>
+      </div>
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
+        {encontrados}
+        {ordenar}
+      </div>
+      {filtrosYVista}
+    </>
+  )
+
+  const cabeceraProyectos = (
+    <>
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
+        <h1 className="text-[clamp(28px,3.6vw,36px)]">Proyectos</h1>
+        {ordenar}
+      </div>
+      {encontrados}
+      {filtrosYVista}
+      <div role="group" aria-label="Etapa" className="flex flex-wrap gap-2">
+        {["", ...Object.keys(stageRank).reverse()].map((etapa) => (
+          <Link
+            key={etapa}
+            href={href({ filtro: etapa })}
+            aria-current={(filter ?? "") === etapa ? "true" : undefined}
+            className={buttonVariants({
+              variant: (filter ?? "") === etapa ? "default" : "outline",
+            })}
+          >
+            {etapa || "Todas"}
+          </Link>
+        ))}
+      </div>
+      <div className="flex flex-wrap items-center gap-2">
+        {filtros.zona ? (
+          <Chip
+            label={filtros.zona}
+            href={filter ? `${base}?etapa=${filter}` : base}
+          />
+        ) : (
+          <ProyectoChips />
+        )}
+      </div>
+    </>
+  )
+
+  const cabeceraVentas = (
+    <>
+      <nav aria-label="Ruta" className="text-sm text-muted-foreground">
+        <Link href="/" className="underline-offset-4 hover:underline">
+          Inicio
+        </Link>{" "}
+        › <span aria-current="page">Ventas</span>
+      </nav>
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
+        <div className="flex flex-wrap items-baseline gap-x-3">
+          <h1 className="font-sans text-[19px]">Inmuebles en venta</h1>
+          <p className="text-sm text-muted-foreground">
+            <b className="text-foreground">{total}</b>{" "}
+            {total === 1 ? "resultado" : "resultados"}
+          </p>
+        </div>
+        {ordenar}
+      </div>
+      <div className="flex flex-wrap items-center gap-3">
+        <FilterBar
+          key={escribirFiltros(filtros).toString()}
+          inicial={filtros}
+          base={base}
+          tipo={filter}
+        />
+        <VistaToggle />
+      </div>
+      <FiltrosActivos filtros={filtros} base={base} tipo={filter} />
+    </>
+  )
+
   return (
     <Container className="flex flex-col gap-10 pt-6 pb-18">
       <div className={enPlataforma ? "@container" : undefined}>
         <ListingSplit
           enPlataforma={enPlataforma}
+          cabecera={
+            enPlataforma
+              ? undefined
+              : isProjects
+                ? cabeceraProyectos
+                : cabeceraVentas
+          }
+          cabeceraAncha={!isProjects}
           resultados={
             <section
               aria-label="Resultados"
               className="flex min-w-0 flex-col gap-5"
             >
-              <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
-                {enPlataforma ? (
-                  <div>
-                    <h1 className="text-[clamp(26px,3.1vw,34px)] leading-tight">
-                      {isProjects ? "Buscar proyectos" : "Buscar inmuebles"}
-                    </h1>
-                    <p className="mt-1.5 text-lg">
-                      {isProjects
-                        ? "Proyectos de constructoras: sobre planos, en construcción y de entrega inmediata."
-                        : "Encuentra casas, apartamentos, lotes y locales en venta. Agenda tu visita desde aquí."}
-                    </p>
-                  </div>
-                ) : (
-                  <h1 className="text-[clamp(28px,3.6vw,36px)]">
-                    {isProjects ? "Proyectos" : "Ventas"}
-                  </h1>
-                )}
-                <div className="flex items-center gap-2.5">
-                  {!enPlataforma && ordenar}
-                </div>
-              </div>
-
+              {enPlataforma && cabeceraPlataforma}
               <h2 className="sr-only">Resultados</h2>
-              <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
-                <p className="text-lg">
-                  <b>
-                    {total} {isProjects ? "proyectos" : "inmuebles"}
-                  </b>{" "}
-                  encontrados.
-                  <SoloSitio>
-                    {" "}
-                    {isProjects
-                      ? "Para agendar una visita o negociar, inicia sesión."
-                      : "Para agendar o negociar, inicia sesión."}
-                  </SoloSitio>
-                </p>
-                {enPlataforma && (
-                  <div className="flex items-center gap-2.5">{ordenar}</div>
-                )}
-              </div>
-
-              <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
-                <FiltersSheet
-                  kind={kind === "ventas" ? "inmuebles" : "proyectos"}
-                  total={total}
-                />
-                <VistaToggle />
-              </div>
+              {total === 0 && (
+                <div className="flex flex-col items-start gap-3 rounded-xl border border-border p-6">
+                  <p>
+                    No encontramos {isProjects ? "proyectos" : "inmuebles"} con
+                    esos filtros.
+                  </p>
+                  <Link
+                    href={base}
+                    className={buttonVariants({ variant: "outline" })}
+                  >
+                    Limpiar filtros
+                  </Link>
+                </div>
+              )}
 
               <VistaCards>
                 <div
@@ -252,7 +362,10 @@ export function Listing({
 
                 <nav
                   aria-label="Paginación"
-                  className="flex flex-wrap justify-end gap-3"
+                  className={cn(
+                    "flex flex-wrap gap-3",
+                    enPlataforma ? "justify-end" : "justify-center"
+                  )}
                 >
                   <Button variant="outline" size="sm" disabled>
                     ← Anterior
@@ -284,7 +397,7 @@ export function Listing({
           }
         />
       </div>
-      <AccountBand />
+      {isProjects && <AccountBand />}
     </Container>
   )
 }

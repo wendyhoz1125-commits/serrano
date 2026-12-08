@@ -1,6 +1,5 @@
 import Link, { SoloSitio } from "@/components/site/link"
 import { Check } from "lucide-react"
-import Image from "next/image"
 
 import { buttonVariants } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
@@ -142,7 +141,13 @@ export function StatCard({
 }
 
 /** Franja oscura: invita a crear cuenta (el primer botón es blanco relleno, el segundo de contorno). */
-export function AccountBand() {
+export function AccountBand({
+  title = "Agenda visitas y negocia desde tu cuenta",
+  text = "Crea tu cuenta una sola vez y úsala para comprar y para vender.",
+}: {
+  title?: string
+  text?: string
+}) {
   return (
     <SoloSitio>
       <section
@@ -153,11 +158,9 @@ export function AccountBand() {
       >
         <div className="flex min-w-[260px] flex-1 basis-[420px] flex-col gap-2">
           <h2 className="text-[24px] leading-tight text-white">
-            Agenda visitas y negocia desde tu cuenta
+            {title}
           </h2>
-          <p className="text-[#e4e7ea]">
-            Crea tu cuenta una sola vez y úsala para comprar y para vender.
-          </p>
+          <p className="text-[#e4e7ea]">{text}</p>
         </div>
         <div className="flex flex-wrap gap-3 max-sm:w-full max-sm:flex-col">
           <Link href="/acceso" className={buttonVariants()}>
@@ -172,201 +175,5 @@ export function AccountBand() {
         </div>
       </section>
     </SoloSitio>
-  )
-}
-
-/** Banner comercial a todo el ancho: texto a la izquierda y foto a la derecha. */
-function Banner({
-  id,
-  dark,
-  icon,
-  eyebrow,
-  title,
-  text,
-  items,
-  primary,
-  secondary,
-  foto,
-  alt,
-  position,
-}: {
-  id: string
-  dark?: boolean
-  icon: React.ReactNode
-  eyebrow: string
-  title: string
-  text: string
-  items: string[]
-  primary: { href: string; label: string }
-  secondary: { href: string; label: string }
-  foto: string
-  alt: string
-  position: string
-}) {
-  return (
-    <section
-      aria-labelledby={id}
-      className={cn(
-        "grid overflow-hidden rounded-2xl lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]",
-        dark
-          ? cn("on-dark text-white", darkGradient)
-          : "border border-border bg-accent"
-      )}
-    >
-      <div className="flex flex-col items-start gap-5 p-8 md:p-12">
-        <div className="flex items-center gap-3">
-          <span
-            className={cn(
-              "flex size-12 items-center justify-center rounded-full",
-              dark ? "bg-white/15" : "bg-background"
-            )}
-          >
-            {icon}
-          </span>
-          <Eyebrow className={dark ? "text-[#e3e6e9]" : undefined}>
-            {eyebrow}
-          </Eyebrow>
-        </div>
-        <h2
-          id={id}
-          className={cn(
-            "max-w-[18ch] text-[clamp(30px,3.6vw,46px)] leading-[1.1]",
-            dark && "text-white"
-          )}
-        >
-          {title}
-        </h2>
-        <p
-          className={cn(
-            "max-w-[56ch] text-lg md:text-xl",
-            dark ? "text-[#e4e7ea]" : "text-muted-foreground"
-          )}
-        >
-          {text}
-        </p>
-        <ul className="flex flex-wrap gap-x-6 gap-y-2">
-          {items.map((t) => (
-            <li key={t} className="flex items-center gap-2 font-semibold">
-              <Check
-                aria-hidden
-                className={cn("size-5", dark ? "text-white" : "text-success")}
-                strokeWidth={2.6}
-              />
-              {t}
-            </li>
-          ))}
-        </ul>
-        <div className="mt-2 flex flex-wrap gap-3 max-sm:w-full max-sm:flex-col">
-          <Link
-            href={primary.href}
-            className={buttonVariants({ size: "lg" })}
-          >
-            {primary.label}
-          </Link>
-          <Link
-            href={secondary.href}
-            className={buttonVariants({ variant: "outline", size: "lg" })}
-          >
-            {secondary.label}
-          </Link>
-        </div>
-      </div>
-      <div className="relative min-h-[240px] lg:min-h-[360px]">
-        <Image
-          src={foto}
-          alt={alt}
-          fill
-          sizes="(min-width: 1024px) 45vw, 100vw"
-          className="object-cover"
-          style={{ objectPosition: position }}
-        />
-        {dark && (
-          <div
-            aria-hidden
-            className="absolute inset-0 bg-gradient-to-b from-[#1a1c1e]/70 via-transparent to-transparent lg:bg-gradient-to-r lg:from-[#1a1c1e]/80"
-          />
-        )}
-      </div>
-    </section>
-  )
-}
-
-export function FinanceInsuranceCtas() {
-  return (
-    <div className="flex flex-col gap-6">
-      <Banner
-        id="pr-fin"
-        dark
-        icon={<BanknoteIcon />}
-        eyebrow="Créditos"
-        title="Tu inmueble, con la cuota que se ajusta a ti"
-        text="Simula tu crédito, sube tus documentos y sigue el estado de tu solicitud desde tu cuenta, sin filas y a tu ritmo."
-        items={[
-          "Simula tu cuota en línea",
-          "Sube tus documentos desde tu cuenta",
-          "Consulta el estado de tu solicitud",
-        ]}
-        primary={{ href: "/acceso?modo=login", label: "Simular mi crédito" }}
-        secondary={{ href: "/financiacion", label: "Ver cómo funciona" }}
-        foto="/fotos/financiacion.jpg"
-        alt="Pareja revisando su crédito de vivienda"
-        position="center 30%"
-      />
-      <Banner
-        id="pr-seg"
-        icon={<ShieldIcon />}
-        eyebrow="Seguros"
-        title="Protege tu nuevo hogar desde el primer día"
-        text="Elige el seguro para tu inmueble, contrátalo desde tu cuenta y descarga tu póliza cuando la necesites."
-        items={[
-          "Compara y elige tu cobertura",
-          "Contrata en línea, sin papeleo",
-          "Descarga tu póliza y revisa tus pagos",
-        ]}
-        primary={{ href: "/acceso?modo=login", label: "Cotizar mi seguro" }}
-        secondary={{ href: "/proteccion", label: "Ver coberturas" }}
-        foto="/fotos/familia-seguros.jpg"
-        alt="Familia sonriendo bajo un techo de cartón entre cajas de mudanza"
-        position="60% 40%"
-      />
-    </div>
-  )
-}
-
-function BanknoteIcon() {
-  return (
-    <svg
-      width="28"
-      height="28"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden
-    >
-      <rect x="3" y="6" width="18" height="12" rx="2" />
-      <circle cx="12" cy="12" r="2.5" />
-    </svg>
-  )
-}
-
-function ShieldIcon() {
-  return (
-    <svg
-      width="28"
-      height="28"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden
-    >
-      <path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6l7-3z" />
-      <path d="M9 12l2 2 4-4" />
-    </svg>
   )
 }

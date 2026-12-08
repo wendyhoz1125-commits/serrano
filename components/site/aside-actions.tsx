@@ -24,26 +24,16 @@ export function AsideActions({
   if (nombre && offerHref) {
     return (
       <>
-        <CardContent>
-          <Link href={offerHref} className={cn(buttonVariants(), "w-full")}>
-            Hacer una oferta
-          </Link>
-        </CardContent>
-        <hr className="border-border" />
-        {agendaId && (
-          <>
-            <CardContent>
-              <AgendaRapida id={agendaId} destino={visitHref} />
-            </CardContent>
-            <hr className="border-border" />
-          </>
-        )}
-        <CardFooter className="flex-col items-start gap-2">
-          <h3 className="text-2xl">Así es la negociación</h3>
-          <p>1. Haces tu oferta desde tu cuenta.</p>
-          <p>2. El vendedor responde ahí mismo.</p>
-          <p>3. Acuerdan, apartas con el 1 % y firman la promesa.</p>
-        </CardFooter>
+        {agendaId && <AgendaRapida id={agendaId} destino={visitHref} />}
+        <Link
+          href={offerHref}
+          className={cn(
+            buttonVariants({ variant: agendaId ? "outline" : "default" }),
+            "w-full"
+          )}
+        >
+          Hacer una oferta
+        </Link>
       </>
     )
   }

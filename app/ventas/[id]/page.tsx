@@ -6,13 +6,11 @@ import { PropertyCard } from "@/components/site/cards"
 import {
   CheckList,
   Container,
-  FinanceInsuranceCtas,
   SectionHead,
   StatCard,
 } from "@/components/site/blocks"
 import {
   AccountAside,
-  GastosEscrituras,
   BackBar,
   Gallery,
   Where,
@@ -69,7 +67,6 @@ export default async function PropertyPage({
               <Badge variant={p.type === "Nuevo" ? "brand" : "secondary"}>
                 {p.type}
               </Badge>
-              {p.featured && <Badge variant="info">Destacado</Badge>}
               <span className="ml-2 text-muted-foreground">
                 Código {p.code}
               </span>
@@ -129,14 +126,6 @@ export default async function PropertyPage({
           visitHref={`/plataforma/visita/${p.id}`}
           agendaId={p.id}
         />
-      </div>
-
-      <div className="mt-10">
-        <GastosEscrituras price={p.price} />
-      </div>
-
-      <div className="mt-6">
-        <FinanceInsuranceCtas />
       </div>
 
       <section className="mt-6">

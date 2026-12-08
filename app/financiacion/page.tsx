@@ -1,5 +1,6 @@
 import type { Metadata } from "next"
 
+import { CotizadorCredito } from "@/components/site/cotizadores"
 import { ServicePage } from "@/components/site/service-page"
 
 export const metadata: Metadata = {
@@ -62,6 +63,13 @@ export default function Page() {
         "Declaración de renta, si la presentas",
       ]}
       listCta="Subir mis documentos"
+      listImage={{ src: "/fotos/muestra-2.jpg", alt: "Casa de líneas modernas" }}
+      cierre={[
+        "Empieza tu solicitud hoy, desde tu cuenta.",
+        "Sube tus documentos y sigue el estado de tu crédito, todo por tu cuenta.",
+      ]}
+      nota="Las tasas, montos y condiciones los define cada entidad financiera."
+      trasLista={<CotizadorCredito />}
       faq={[
         ["¿Cuánto me prestan para comprar?", "Depende de tus ingresos, tus deudas y el valor del inmueble. La entidad financiera define el monto final."],
         ["¿Necesito cuota inicial?", "Normalmente sí: se aporta un porcentaje del valor del inmueble. Tu cuenta te muestra el que aplica a tu caso."],

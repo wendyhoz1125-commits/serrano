@@ -16,6 +16,10 @@ import { cn } from "@/lib/utils"
 const fieldBase =
   "h-8 w-full rounded-lg border border-input bg-background px-2.5 text-base text-foreground md:text-sm placeholder:text-muted-foreground transition-[color,border-color,box-shadow] duration-150 outline-none hover:border-primary focus:border-ring focus:ring-3 focus:ring-ring/50 disabled:cursor-not-allowed disabled:bg-muted disabled:text-secondary aria-invalid:border-destructive"
 
+/** Campo sobre foto o franja oscura (buscador de la portada, cotizadores). Vale para Input y Select. */
+const campoOscuro =
+  "border-white/55 bg-black/45 text-white placeholder:text-[#e4e7ea] hover:border-white focus:border-white focus:ring-white/45 data-placeholder:text-white dark:bg-black/45 dark:hover:bg-black/45 [&_svg]:text-white"
+
 function Input({ className, ...props }: React.ComponentProps<"input">) {
   return (
     <input data-slot="input" className={cn(fieldBase, className)} {...props} />
@@ -227,4 +231,4 @@ function Field({
   )
 }
 
-export { Input, PhoneInput, Select, Label, Field }
+export { campoOscuro, Input, PhoneInput, Select, Label, Field }

@@ -100,7 +100,7 @@ export function MapPanel({
   className,
 }: {
   pins: MapPin[]
-  popup: {
+  popup?: {
     href: string
     tone: number
     name: string
@@ -137,7 +137,7 @@ export function MapPanel({
         "group relative overflow-hidden bg-[#e4e7ea]",
         ampliado
           ? "fixed inset-0 z-[80] h-dvh rounded-none"
-          : "h-[520px] rounded-xl lg:sticky lg:top-24 lg:h-[calc(100dvh-8rem)] lg:min-h-[560px]",
+          : "h-[520px] rounded-xl lg:sticky lg:top-24 lg:h-[min(calc(100dvh-8rem),860px)] lg:min-h-[560px]",
         className
       )}
     >
@@ -164,6 +164,7 @@ export function MapPanel({
         </span>
       </div>
       <Zoom ampliado={ampliado} onAmpliar={() => setAmpliado((v) => !v)} />
+      {popup && (
       <Link
         href={popup.href}
         className={cn(
@@ -181,6 +182,7 @@ export function MapPanel({
           <span className="text-xl font-bold whitespace-nowrap">{popup.price}</span>
         </div>
       </Link>
+      )}
     </aside>
   )
 }

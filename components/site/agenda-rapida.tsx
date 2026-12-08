@@ -1,13 +1,13 @@
 "use client"
 
-import { Plus, X } from "lucide-react"
+import { CalendarDays } from "lucide-react"
 import { useRouter } from "next/navigation"
-import { useState } from "react"
+import { useRef, useState } from "react"
 
-import { HourPicker } from "@/components/platform/day-picker"
+import { DayPicker } from "@/components/platform/day-picker"
 import Link from "@/components/site/link"
 import { Button, buttonVariants } from "@/components/ui/button"
-import { Input, PhoneInput, Select } from "@/components/ui/input"
+import { Input, PhoneInput } from "@/components/ui/input"
 import {
   CLAVE_AGENDA_PENDIENTE,
   hayHorarios,
@@ -20,72 +20,34 @@ import {
 import { getOfertable } from "@/lib/ofertas"
 import { cn } from "@/lib/utils"
 
-const dias = Array.from({ length: 30 }, (_, k) => k + 1).filter(hayHorarios)
-const MAX_ACOMPANANTES = 3
+const primerDia =
+  Array.from({ length: 30 }, (_, k) => k + 1).find(hayHorarios) ?? 1
+const MAX_ACOMPANANTES = 2
 const vacia = (): DatosPersona => ({
   nombre: "",
   correo: "",
   identificacion: "",
   telefono: "",
 })
-const completa = (p: DatosPersona) =>
+/* A quien agenda se le piden todos los datos; a cada acompañante, nombre e identificación. */
+const completa = (p: DatosPersona, i: number) =>
   p.nombre.trim() &&
-  /.+@.+\..+/.test(p.correo.trim()) &&
   p.identificacion.trim() &&
-  p.telefono.trim()
+  (i > 0 || (/.+@.+\..+/.test(p.correo.trim()) && p.telefono.trim()))
 
-function Persona({
+const mayuscula = (s: string) => s.replace(/^./, (c) => c.toUpperCase())
+
+function Grupo({
   titulo,
-  p,
-  onChange,
-  onQuitar,
+  children,
 }: {
-  titulo: string
-  p: DatosPersona
-  onChange: (p: DatosPersona) => void
-  onQuitar?: () => void
+  titulo: React.ReactNode
+  children: React.ReactNode
 }) {
-  const campo = (k: keyof DatosPersona) => ({
-    value: p[k],
-    onChange: (e: React.ChangeEvent<HTMLInputElement>) =>
-      onChange({ ...p, [k]: e.target.value }),
-  })
   return (
-    <fieldset className="flex flex-col gap-3 rounded-lg border border-border p-4">
-      <legend className="flex w-full items-center justify-between px-1">
-        <b>{titulo}</b>
-        {onQuitar && (
-          <button
-            type="button"
-            onClick={onQuitar}
-            aria-label={`Quitar a ${titulo}`}
-            className="flex cursor-pointer items-center gap-1 text-sm font-semibold underline"
-          >
-            <X aria-hidden className="size-3.5" />
-            Quitar
-          </button>
-        )}
-      </legend>
-      <label className="flex flex-col gap-1.5">
-        Nombre completo
-        <Input autoComplete="off" {...campo("nombre")} />
-      </label>
-      <label className="flex flex-col gap-1.5">
-        Correo electrónico
-        <Input type="email" autoComplete="off" {...campo("correo")} />
-      </label>
-      <label className="flex flex-col gap-1.5">
-        Número de identificación
-        <Input
-          inputMode="numeric"
-          autoComplete="off"
-          {...campo("identificacion")}
-        />
-      </label>
-      <label className="flex flex-col gap-1.5">
-        Teléfono
-        <PhoneInput {...campo("telefono")} />
-      </label>
+    <fieldset className="flex min-w-0 flex-col gap-2">
+      <legend className="mb-2 text-sm font-bold">{titulo}</legend>
+      {children}
     </fieldset>
   )
 }
@@ -107,9 +69,18 @@ export function AgendaRapida({
     getOfertable(id)?.kind === "proyecto"
       ? "en la sala de ventas"
       : "en el inmueble"
-  const [dia, setDia] = useState(dias[0])
+  const calendario = useRef<HTMLDetailsElement>(null)
+  const [dia, setDia] = useState(primerDia)
   const [hora, setHora] = useState<string | null>(null)
   const [personas, setPersonas] = useState<DatosPersona[]>([vacia()])
+  const acompanantes = personas.length - 1
+  const cambiaPersona = (i: number, k: keyof DatosPersona, v: string) =>
+    setPersonas((a) => a.map((x, n) => (n === i ? { ...x, [k]: v } : x)))
+  const campo = (i: number, k: keyof DatosPersona) => ({
+    value: personas[i][k],
+    onChange: (e: React.ChangeEvent<HTMLInputElement>) =>
+      cambiaPersona(i, k, e.target.value),
+  })
   const [pide, setPide] = useState(false)
 
   const listo = !!hora && personas.every(completa)
@@ -175,63 +146,123 @@ export function AgendaRapida({
           Elige el día y la hora {sala}.
         </p>
       </div>
-      <label className="flex flex-col gap-1.5">
-        <b>Día</b>
-        <Select
-          value={String(dia)}
-          onChange={(e) => {
-            setDia(Number(e.target.value))
-            setHora(null)
-          }}
-        >
-          {dias.map((d) => (
-            <option key={d} value={d}>
-              {nombreDia(d).replace(/^./, (c) => c.toUpperCase())}
-            </option>
-          ))}
-        </Select>
-      </label>
-      <div className="flex flex-col gap-1.5">
-        <b>Hora</b>
-        <HourPicker
-          horas={horasLibres(dia)}
-          value={hora ? [hora] : []}
-          onToggle={setHora}
-        />
-      </div>
 
-      {personas.map((p, i) => (
-        <Persona
-          key={i}
-          titulo={i === 0 ? "Tus datos" : `Acompañante ${i}`}
-          p={p}
-          onChange={(n) =>
-            setPersonas((a) => a.map((x, k) => (k === i ? n : x)))
-          }
-          onQuitar={
-            i > 0
-              ? () => setPersonas((a) => a.filter((_, k) => k !== i))
-              : undefined
-          }
+      <Grupo titulo="1. Día">
+        <details ref={calendario} data-autoclose className="relative">
+          <summary className="flex min-h-10 cursor-pointer list-none items-center justify-between gap-3 rounded-lg border border-input pr-1 pl-3 text-sm marker:hidden hover:border-primary [&::-webkit-details-marker]:hidden">
+            {mayuscula(nombreDia(dia))}
+            <span className="flex size-8 items-center justify-center rounded-md bg-primary text-primary-foreground">
+              <CalendarDays aria-hidden className="size-4" />
+              <span className="sr-only">Abrir calendario</span>
+            </span>
+          </summary>
+          <div className="absolute inset-x-0 top-full z-40 mt-2 rounded-lg bg-popover p-3 text-popover-foreground shadow-md ring-1 ring-foreground/10">
+            <DayPicker
+              value={dia}
+              onChange={(d) => {
+                setDia(d)
+                setHora(null)
+                calendario.current?.removeAttribute("open")
+              }}
+            />
+          </div>
+        </details>
+      </Grupo>
+
+      <Grupo titulo="2. Hora">
+        <div className="grid grid-cols-4 gap-1.5">
+          {horasLibres(dia).map((h) => (
+            <button
+              key={h}
+              type="button"
+              aria-pressed={hora === h}
+              onClick={() => setHora(h)}
+              className="min-h-9 cursor-pointer rounded-lg border border-border px-1 text-xs font-semibold whitespace-nowrap transition-colors hover:border-primary aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-primary-foreground"
+            >
+              {hora12(h)}
+            </button>
+          ))}
+        </div>
+      </Grupo>
+
+      <Grupo titulo="3. Tus datos">
+        <Input
+          aria-label="Nombre completo"
+          placeholder="Nombre completo"
+          autoComplete="name"
+          {...campo(0, "nombre")}
         />
-      ))}
-      {personas.length <= MAX_ACOMPANANTES && (
-        <Button
-          type="button"
-          variant="outline"
-          className="w-full"
-          onClick={() => setPersonas((a) => [...a, vacia()])}
-        >
-          <Plus aria-hidden />
-          Añadir acompañante ({personas.length - 1} de {MAX_ACOMPANANTES})
-        </Button>
-      )}
+        <Input
+          type="email"
+          aria-label="Correo electrónico"
+          placeholder="Correo electrónico"
+          autoComplete="email"
+          {...campo(0, "correo")}
+        />
+        <Input
+          inputMode="numeric"
+          aria-label="Número de identificación"
+          placeholder="Identificación"
+          autoComplete="off"
+          {...campo(0, "identificacion")}
+        />
+        <PhoneInput aria-label="Teléfono" {...campo(0, "telefono")} />
+      </Grupo>
+
+      <Grupo
+        titulo={
+          <>
+            Acompañantes{" "}
+            <small className="ml-1 font-normal text-muted-foreground">
+              máximo {MAX_ACOMPANANTES}
+            </small>
+          </>
+        }
+      >
+        <div className="grid grid-cols-[2fr_1fr_1fr] gap-1.5">
+          {["Voy solo", "1", "2"].map((l, n) => (
+            <button
+              key={l}
+              type="button"
+              aria-pressed={acompanantes === n}
+              onClick={() =>
+                setPersonas((a) =>
+                  Array.from({ length: n + 1 }, (_, k) => a[k] ?? vacia())
+                )
+              }
+              className="min-h-9 cursor-pointer rounded-lg border border-border text-sm font-semibold transition-colors hover:border-primary aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-primary-foreground"
+            >
+              {l}
+            </button>
+          ))}
+        </div>
+        {personas.slice(1).map((_, k) => (
+          <fieldset key={k} className="mt-1 flex flex-col gap-2">
+            <legend className="mb-1.5 text-sm font-semibold">
+              Acompañante {k + 1}
+            </legend>
+            <Input
+              aria-label={`Nombre completo del acompañante ${k + 1}`}
+              placeholder="Nombre completo"
+              autoComplete="off"
+              {...campo(k + 1, "nombre")}
+            />
+            <Input
+              inputMode="numeric"
+              aria-label={`Número de identificación del acompañante ${k + 1}`}
+              placeholder="Identificación"
+              autoComplete="off"
+              {...campo(k + 1, "identificacion")}
+            />
+          </fieldset>
+        ))}
+      </Grupo>
 
       <Button type="submit" className="w-full" disabled={!listo}>
         Agendar visita
       </Button>
       <p className="text-sm text-muted-foreground">
-        Cada visita dura 45 minutos. Compartimos estos datos con quien atiende.
+        La visita dura 45 minutos. Compartimos estos datos con quien atiende.
       </p>
     </form>
   )

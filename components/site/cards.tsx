@@ -4,6 +4,8 @@ import Link from "@/components/site/link"
 import { MapPin } from "lucide-react"
 
 import { Photo } from "@/components/photo"
+import { Favorito } from "@/components/site/favorito"
+import { FotosCard } from "@/components/site/fotos-card"
 import { Badge } from "@/components/ui/badge"
 import { buttonVariants } from "@/components/ui/button"
 import { formatCOP } from "@/lib/format"
@@ -19,11 +21,11 @@ export function Meta({
   className?: string
 }) {
   return (
-    <div className={cn("flex flex-wrap text-base font-medium", className)}>
+    <div className={cn("flex flex-wrap text-sm font-medium", className)}>
       {items.map((t, i) => (
         <span
           key={t}
-          className={cn("px-4", i === 0 ? "pl-0" : "border-l-2 border-border")}
+          className={cn("px-3", i === 0 ? "pl-0" : "border-l-2 border-border")}
         >
           {t}
         </span>
@@ -33,12 +35,13 @@ export function Meta({
 }
 
 const cardBase =
-  "lift flex flex-col overflow-hidden rounded-xl border border-border bg-card"
+  "lift relative flex flex-col overflow-hidden rounded-xl border border-border bg-card"
+const sinLineas = "[&>span]:border-l-0 [&>span]:pl-0"
 const selectedRing = "border-primary shadow-[0_0_0_2px_var(--primary)]"
 
 function Location({ children }: { children: React.ReactNode }) {
   return (
-    <span className="absolute bottom-3.5 left-4 z-10 flex items-center gap-1.5 text-base font-semibold text-white">
+    <span className="absolute bottom-3.5 left-4 z-10 flex items-center gap-1.5 text-sm font-semibold text-white">
       <MapPin aria-hidden className="size-4" strokeWidth={2.2} />
       {children}
     </span>
@@ -51,46 +54,76 @@ function Shade() {
   )
 }
 
+/** Toda la tarjeta abre la ficha; corazón y flechas quedan por encima. El botón sigue siendo el acceso con teclado. */
+function Cubre({ href }: { href: string }) {
+  return (
+    <Link
+      href={href}
+      aria-hidden
+      tabIndex={-1}
+      className="absolute inset-0 z-20"
+    />
+  )
+}
+
 /* ---------- Tarjetas (cuadrícula) ---------- */
 
 export function PropertyCard({
   p,
   selected,
   imageHeight = 230,
+  precioPrimero = false,
 }: {
   p: Property
   selected?: boolean
   imageHeight?: number
+  /** Portada: el precio encabeza la tarjeta y la ciudad va bajo el nombre. */
+  precioPrimero?: boolean
 }) {
+  const precio = (
+    <span
+      className={cn(
+        "text-[19px] leading-tight font-bold whitespace-nowrap",
+        !precioPrimero && "mt-auto"
+      )}
+    >
+      {formatCOP(p.price)}
+    </span>
+  )
   return (
     <article
       className={cn(cardBase, selected && selectedRing)}
       aria-current={selected ? "true" : undefined}
     >
       <div className="relative overflow-hidden" style={{ height: imageHeight }}>
-        <Photo tone={p.tone} label={`Foto de ${p.name}`} />
+        <FotosCard tone={p.tone} label={`Foto de ${p.name}`} />
         <Shade />
-        <div className="absolute top-4 right-4 left-4 z-10 flex flex-wrap gap-2">
+        <Favorito id={p.id} nombre={p.name} />
+        <div className="absolute top-4 right-16 left-4 z-10 flex flex-wrap gap-2">
           <Badge variant={p.type === "Nuevo" ? "brand" : "secondary"}>
             {p.type}
           </Badge>
-          {p.featured && <Badge variant="info">Destacado</Badge>}
         </div>
-        <Location>{p.city}</Location>
+        {!precioPrimero && <Location>{p.city}</Location>}
       </div>
-      <div className="flex flex-1 flex-col gap-3 px-6 pt-6 pb-2">
-        <h3 className="font-heading text-2xl leading-tight font-semibold">
+      <div className="flex flex-1 flex-col gap-2 px-4 pt-4 pb-2 text-sm">
+        {precioPrimero && precio}
+        <h3 className="font-heading text-xl leading-tight font-semibold">
           {p.name}
         </h3>
-        <Meta items={[`${p.beds} hab.`, `${p.baths} baños`, `${p.area} m²`]} />
-        {selected && (
-          <span className="text-base font-bold">● Seleccionado en el mapa</span>
+        {precioPrimero && (
+          <span className="text-muted-foreground">{p.city}</span>
         )}
-        <span className="mt-auto text-[24px] leading-tight font-bold whitespace-nowrap">
-          {formatCOP(p.price)}
-        </span>
+        <Meta
+          items={[`${p.beds} hab.`, `${p.baths} baños`, `${p.area} m²`]}
+          className={sinLineas}
+        />
+        {selected && (
+          <span className="font-bold">● Seleccionado en el mapa</span>
+        )}
+        {!precioPrimero && precio}
       </div>
-      <div className="px-6 pt-2 pb-6">
+      <div className="px-4 pt-2 pb-4">
         <Link
           href={`/ventas/${p.id}`}
           className={cn(buttonVariants({ variant: "outline" }), "w-full")}
@@ -98,6 +131,7 @@ export function PropertyCard({
           Ver inmueble
         </Link>
       </div>
+      <Cubre href={`/ventas/${p.id}`} />
     </article>
   )
 }
@@ -117,31 +151,32 @@ export function ProjectCard({
       aria-current={selected ? "true" : undefined}
     >
       <div className="relative overflow-hidden" style={{ height: imageHeight }}>
-        <Photo tone={p.tone} label={`Render del proyecto ${p.name}`} />
+        <FotosCard tone={p.tone} label={`Render del proyecto ${p.name}`} />
         <Shade />
-        <div className="absolute top-4 right-4 left-4 z-10 flex flex-wrap gap-2">
+        <Favorito id={p.id} nombre={p.name} />
+        <div className="absolute top-4 right-16 left-4 z-10 flex flex-wrap gap-2">
           <Badge variant="success">{p.stage}</Badge>
         </div>
         <Location>{p.city}</Location>
       </div>
-      <div className="flex flex-1 flex-col gap-3 px-6 pt-6 pb-2">
-        <h3 className="font-heading text-2xl leading-tight font-semibold">
+      <div className="flex flex-1 flex-col gap-2 px-4 pt-4 pb-2 text-sm">
+        <h3 className="font-heading text-xl leading-tight font-semibold">
           {p.name}
         </h3>
         <span className="text-muted-foreground">{p.developer}</span>
-        <Meta items={[p.areaRange, p.bedsRange]} />
+        <Meta items={[p.areaRange, p.bedsRange]} className={sinLineas} />
         <span className="font-semibold">{p.delivery}</span>
         {selected && (
-          <span className="text-base font-bold">● Seleccionado en el mapa</span>
+          <span className="font-bold">● Seleccionado en el mapa</span>
         )}
         <div className="mt-auto flex flex-col">
           <span className="text-muted-foreground">Desde</span>
-          <span className="text-[24px] leading-tight font-bold whitespace-nowrap">
+          <span className="text-[19px] leading-tight font-bold whitespace-nowrap">
             {formatCOP(p.priceFrom)}
           </span>
         </div>
       </div>
-      <div className="px-6 pt-2 pb-6">
+      <div className="px-4 pt-2 pb-4">
         <Link
           href={`/proyectos/${p.id}`}
           className={cn(buttonVariants({ variant: "outline" }), "w-full")}
@@ -149,6 +184,7 @@ export function ProjectCard({
           Ver proyecto
         </Link>
       </div>
+      <Cubre href={`/proyectos/${p.id}`} />
     </article>
   )
 }
@@ -206,7 +242,6 @@ export function PropertyRow({
           <Badge variant={p.type === "Nuevo" ? "brand" : "secondary"}>
             {p.type}
           </Badge>
-          {p.featured && <Badge variant="info">Destacado</Badge>}
         </>
       }
     >
