@@ -107,14 +107,14 @@ export const estadoCredito: Record<
   EstadoCredito,
   { texto: string; variante: "info" | "success" | "secondary" | "destructive" }
 > = {
-  estudio: { texto: "En estudio", variante: "info" },
-  cambios: { texto: "Requiere cambios", variante: "destructive" },
-  aprobada: { texto: "Viabilidad aprobada", variante: "success" },
-  no_aprobada: { texto: "No aprobada", variante: "secondary" },
+  estudio: { texto: "Revisión", variante: "info" },
+  cambios: { texto: "Correcciones", variante: "destructive" },
+  aprobada: { texto: "Aprobada", variante: "success" },
+  no_aprobada: { texto: "Rechazada", variante: "secondary" },
   cerrada: { texto: "Cerrada", variante: "secondary" },
 }
 
-export const etapasCredito = ["Enviada", "En estudio", "Respuesta", "Documentos"]
+export const etapasCredito = ["Enviada", "Revisión", "Respuesta", "Documentos"]
 
 const KEY = "serrano:creditos"
 let cache: { raw: string; lista: SolicitudCredito[] } = { raw: "", lista: [] }

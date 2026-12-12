@@ -38,7 +38,7 @@ function textoEtapa(s: SolicitudCredito, k: number, reenviada: boolean) {
   if (s.estado === "cerrada" && e === "alert")
     return `Cerrada ${s.cierre?.fecha === "hoy" ? "hoy" : `el ${s.cierre?.fecha ?? ""}`}: desististe.`
   if (s.estado === "no_aprobada" && e === "alert")
-    return `No aprobada el ${s.respuesta?.fecha ?? ""}.`
+    return `Rechazada el ${s.respuesta?.fecha ?? ""}.`
   if (k === 1)
     return e === "done"
       ? "Un asesor revisó tu solicitud."

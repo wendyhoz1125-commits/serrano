@@ -23,14 +23,17 @@ export function AuthShell({
   return (
     <div className="grid min-h-dvh w-full gap-0 lg:grid-cols-2">
       <aside className="on-dark relative hidden flex-col justify-between gap-10 overflow-hidden p-10 text-white lg:sticky lg:top-0 lg:flex lg:h-screen xl:p-14">
-        <Image
-          src="/fotos/hero-torres.jpg"
-          alt=""
-          fill
-          priority
-          sizes="50vw"
-          className="object-cover contrast-[1.05] grayscale"
-        />
+        {/* El panel es sticky en escritorio; la foto necesita un padre absolute para llenarlo. */}
+        <div aria-hidden className="absolute inset-0">
+          <Image
+            src="/fotos/hero-torres.jpg"
+            alt=""
+            fill
+            priority
+            sizes="50vw"
+            className="object-cover contrast-[1.05] grayscale"
+          />
+        </div>
         <div
           aria-hidden
           className="absolute inset-0 bg-[linear-gradient(180deg,rgba(11,12,13,0.78)_0%,rgba(26,28,30,0.72)_55%,rgba(11,12,13,0.88)_100%)]"

@@ -124,12 +124,12 @@ export const segurosBase: SolicitudSeguro[] = [
 
 export const estadoSeguro: Record<
   EstadoSeguro,
-  { texto: string; variante: "info" | "success" | "secondary" }
+  { texto: string; variante: "info" | "success" | "secondary" | "warning" }
 > = {
-  falta: { texto: "Te falta un paso", variante: "info" },
-  cotizacion: { texto: "En cotización", variante: "info" },
-  lista: { texto: "Cotización lista", variante: "success" },
-  activa: { texto: "Póliza activa", variante: "success" },
+  falta: { texto: "Incompleta", variante: "warning" },
+  cotizacion: { texto: "Cotizando", variante: "info" },
+  lista: { texto: "Pendiente", variante: "warning" },
+  activa: { texto: "Activa", variante: "success" },
   cerrada: { texto: "Cerrada", variante: "secondary" },
 }
 

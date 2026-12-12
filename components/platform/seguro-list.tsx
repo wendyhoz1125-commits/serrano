@@ -289,7 +289,7 @@ function Contenido() {
   const faltan = activas.filter((s) => s.estado === "falta")
   const kpis: [string, number][] = [
     ["Activas", activas.length],
-    ["Te falta algo", faltan.length],
+    ["Incompletas", faltan.length],
     ["Aprobadas", aprobadas.length],
   ]
   const ver = (g: Filtro) => f === "todas" || f === g

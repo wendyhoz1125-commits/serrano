@@ -34,6 +34,8 @@
   --color-silver: var(--silver);
   --color-info: var(--info);
   --color-info-soft: var(--info-soft);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);
@@ -81,6 +83,9 @@
   /* Azul claro: estado que espera una respuesta de la persona (por ejemplo, una contraoferta). */
   --info: #1e4d8f;
   --info-soft: #e0edff;
+  /* Amarillo: pendiente de la persona para poder terminar el proceso (por ejemplo, elegir una opción). */
+  --warning: #6b4200;
+  --warning-soft: #ffefb8;
   --radius: 0.625rem;
 
   /* Movimiento: duraciones y curvas en un solo lugar (se amplían sin tocar componentes). */
@@ -118,6 +123,8 @@
   --silver: #5a6066;
   --info: #8fb8ff;
   --info-soft: #15294a;
+  --warning: #ffd37a;
+  --warning-soft: #3a2c0a;
   color-scheme: dark;
 }
 /* Las zonas que ya son oscuras en el tema claro (héroes, bandas, menú lateral) conservan su paleta. */
@@ -142,6 +149,8 @@
   --success-soft: #dceae3;
   --info: #1e4d8f;
   --info-soft: #e0edff;
+  --warning: #6b4200;
+  --warning-soft: #ffefb8;
   --silver: #9fa5ab;
   color-scheme: light;
 }

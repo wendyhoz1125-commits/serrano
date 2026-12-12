@@ -371,7 +371,7 @@ function Wizard() {
         <Card className="gap-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h3 className="text-2xl">Qué sigue</h3>
-            <Badge variant="info">En cotización</Badge>
+            <Badge variant="info">Cotizando</Badge>
           </div>
           <Rows
             items={[

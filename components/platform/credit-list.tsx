@@ -26,8 +26,8 @@ type Filtro = "todas" | "curso" | "cambios" | "aprobadas" | "cerradas"
 
 const filtros: [Filtro, string][] = [
   ["todas", "Todas"],
-  ["curso", "En estudio"],
-  ["cambios", "Requieren cambios"],
+  ["curso", "Revisión"],
+  ["cambios", "Correcciones"],
   ["aprobadas", "Aprobadas"],
   ["cerradas", "Cerradas"],
 ]
@@ -115,7 +115,7 @@ function Tarjeta({ s, onDesistir }: { s: SolicitudCredito; onDesistir: () => voi
                 )}
               />
               {ahora && s.estado === "no_aprobada"
-                ? `${t} · no aprobada`
+                ? `${t} · rechazada`
                 : ahora && s.estado === "cerrada"
                   ? `${t} · aquí se cerró`
                   : t}
@@ -245,8 +245,8 @@ function Contenido() {
   const lista = todas.filter((s) => coincide(s, f))
   const kpis: [string, number][] = [
     ["Solicitudes", todas.length],
-    ["En estudio", todas.filter((s) => s.estado === "estudio").length],
-    ["Requieren cambios", todas.filter((s) => s.estado === "cambios").length],
+    ["Revisión", todas.filter((s) => s.estado === "estudio").length],
+    ["Correcciones", todas.filter((s) => s.estado === "cambios").length],
     ["Aprobadas", todas.filter((s) => s.estado === "aprobada").length],
   ]
 
