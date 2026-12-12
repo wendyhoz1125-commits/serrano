@@ -133,7 +133,7 @@ export function HelpCenter() {
             e.preventDefault()
             ver(q)
           }}
-          className="mt-6 flex max-w-[640px] gap-3"
+          className="mt-6 flex max-w-[640px] flex-wrap gap-3"
         >
           <div className="relative flex-1">
             <Search
@@ -258,7 +258,7 @@ export function HelpCenter() {
           eyebrow="¿No encuentras lo que buscas?"
           title="Escríbenos o llámanos"
         />
-        <div className="grid gap-6 md:grid-cols-3">
+        <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
           {[
             [
               "Llámanos",
@@ -290,7 +290,8 @@ export function HelpCenter() {
                   href={href}
                   className={buttonVariants({
                     variant: "outline",
-                    className: "bg-transparent hover:bg-foreground/5",
+                    className:
+                      "h-auto min-h-8 max-w-full bg-transparent py-1.5 break-all whitespace-normal hover:bg-foreground/5",
                   })}
                 >
                   {v}

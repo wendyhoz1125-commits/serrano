@@ -581,7 +581,7 @@ export function Asistentes({
       <ul className="flex flex-col gap-2.5">
         {personas.map((p, i) => (
           <li
-            key={p.identificacion}
+            key={i}
             className="flex flex-col gap-1 rounded-lg border border-border px-4 py-3"
           >
             <div className="flex items-center justify-between gap-3">
@@ -653,11 +653,11 @@ export function DocRow({
   detalle: string
 }) {
   return (
-    <div className="flex items-center gap-3.5 border-y border-border py-3.5">
+    <div className="flex flex-wrap items-center gap-3.5 border-y border-border py-3.5">
       <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-accent">
         <FileText aria-hidden className="size-5" />
       </span>
-      <div className="flex min-w-0 flex-1 flex-col">
+      <div className="flex min-w-40 flex-1 flex-col">
         <b>{archivo}</b>
         <span className="text-[14px] text-muted-foreground">{detalle}</span>
       </div>

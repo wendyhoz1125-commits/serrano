@@ -74,7 +74,7 @@ export default async function Page({
         contrato; después lo publicamos y te avisamos.
       </Banner>
 
-      <div className="grid items-start gap-7 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+      <div className="grid grid-cols-1 items-start gap-7 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
         <Card className="gap-5">
           <div>
             <h2 className="text-2xl">Contrato de corretaje</h2>
@@ -85,11 +85,11 @@ export default async function Page({
             </p>
           </div>
 
-          <div className="flex items-center gap-3.5 border-y border-border py-3.5">
+          <div className="flex flex-wrap items-center gap-3.5 border-y border-border py-3.5">
             <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-accent">
               <FileText aria-hidden className="size-5" />
             </span>
-            <div className="flex min-w-0 flex-1 flex-col">
+            <div className="flex min-w-40 flex-1 flex-col">
               <b>Contrato de corretaje.pdf</b>
               <span className="text-[14px] text-muted-foreground">
                 6 páginas · preparado por el asesor de Serrano

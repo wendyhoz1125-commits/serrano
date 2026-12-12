@@ -2,7 +2,7 @@
 
 import Link from "@/components/site/link"
 import { ChevronLeft, ChevronRight, Info } from "lucide-react"
-import { useMemo, useState, useSyncExternalStore } from "react"
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react"
 
 import {
   Asistentes,
@@ -13,7 +13,7 @@ import {
 } from "@/components/platform/parts"
 import { Sheet, SheetBody, SheetContent } from "@/components/ui/sheet"
 import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
+import { Button, buttonVariants } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { Select } from "@/components/ui/input"
 import {
@@ -22,6 +22,7 @@ import {
   MES,
   hora12,
   idx,
+  leerVisitas,
   minutos,
   nombreCorto,
   nombreDia,
@@ -29,6 +30,7 @@ import {
   type Visita,
   asistentes,
 } from "@/lib/agenda"
+import { getOfertable } from "@/lib/ofertas"
 import { cn } from "@/lib/utils"
 
 type Vista = "dia" | "semana" | "mes"
@@ -394,6 +396,9 @@ function Solicitud({
   )
 }
 
+/** Primer día de la semana que se muestra para un día dado. */
+const semanaDe = (d: number) => Math.max(2, 9 + 7 * Math.floor((d - 9) / 7))
+
 const consulta = "(max-width: 1023px)"
 /** true en móvil y tablet (menos de 1024 px), donde el detalle abre en una hoja inferior. */
 function useMovil() {
@@ -424,6 +429,19 @@ export function AgendaView() {
     titulo: string
     texto: string
   } | null>(null)
+
+  /* Visitas pedidas desde las fichas: se suman y el calendario abre en la última. */
+  /* eslint-disable react-hooks/set-state-in-effect -- lectura única de localStorage al montar */
+  useEffect(() => {
+    const mias = leerVisitas()
+    const ultima = mias.at(-1)
+    if (!ultima) return
+    setVisitas([...visitasIniciales, ...mias])
+    setPickId(ultima.id)
+    setDia(ultima.dia)
+    setSemana(semanaDe(ultima.dia))
+  }, [])
+  /* eslint-enable react-hooks/set-state-in-effect */
 
   const visibles = useMemo(
     () => visitas.filter((v) => filtro === "todas" || v.tipo === filtro),
@@ -470,10 +488,10 @@ export function AgendaView() {
   }
   function elegir(v: Visita) {
     setPickId(v.id)
-    if (v.tipo === "atiendo" && v.estado === "pendiente") {
+    if ((v.tipo === "atiendo" && v.estado === "pendiente") || v.asistentes) {
       setDetalle(v.id)
       setDia(v.dia)
-      setSemana(Math.max(2, 9 + 7 * Math.floor((v.dia - 9) / 7)))
+      setSemana(semanaDe(v.dia))
     }
   }
   function mover(delta: number) {
@@ -488,7 +506,9 @@ export function AgendaView() {
         <Avatar initials={sel.iniciales} size={52} />
         <div className="flex flex-col">
           <b className="text-xl">{sel.quien}</b>
-          <span className="text-muted-foreground">Cuenta verificada</span>
+          <span className="text-muted-foreground">
+            {sel.asistentes ? "Visita que pediste" : "Cuenta verificada"}
+          </span>
         </div>
       </div>
       <div>
@@ -501,37 +521,55 @@ export function AgendaView() {
           ["Hora", hora12(sel.hora)],
         ]}
       />
-      <Asistentes personas={asistentes(sel.quien, sel.personas)} />
+      <Asistentes
+        personas={sel.asistentes ?? asistentes(sel.quien, sel.personas)}
+      />
       {sel.mensaje && (
         <div className="flex flex-col gap-1.5 rounded-lg border border-border bg-muted px-4 py-3.5">
           <b>Su mensaje</b>
           <p className="text-[14px]">“{sel.mensaje}”</p>
         </div>
       )}
-      <div
-        role="note"
-        className="flex gap-3 rounded-lg border-l-4 border-primary bg-accent px-4 py-3.5"
-      >
-        <Info aria-hidden className="mt-0.5 size-5 shrink-0" />
-        <div className="flex flex-col gap-0.5">
-          <b>Sin cruces</b>
-          <span className="text-[14px]">
-            A las {hora12(sel.hora)} tienes libre. Vence en 6 horas.
-          </span>
-        </div>
-      </div>
-      <div className="flex flex-col gap-3">
-        <Button onClick={() => aceptar(sel)}>Aceptar visita</Button>
-        <Link
-          href={`/plataforma/agenda/proponer/${sel.id}`}
-          className="inline-flex h-9 items-center justify-center rounded-lg border border-input px-4 text-sm font-medium hover:bg-accent"
-        >
-          Proponer otra hora
-        </Link>
-        <Button variant="ghost" onClick={() => rechazar(sel)}>
-          No puedo atender
-        </Button>
-      </div>
+      {sel.asistentes ? (
+        <>
+          <p className="text-[14px] text-muted-foreground">
+            Todavía no está confirmada: quien atiende debe aceptarla.
+          </p>
+          <Link
+            href={`/plataforma/${getOfertable(sel.inmuebleId ?? "")?.kind === "proyecto" ? "proyectos" : "ventas"}/${sel.inmuebleId}`}
+            className={buttonVariants({ variant: "outline" })}
+          >
+            Ver la ficha
+          </Link>
+        </>
+      ) : (
+        <>
+          <div
+            role="note"
+            className="flex gap-3 rounded-lg border-l-4 border-primary bg-accent px-4 py-3.5"
+          >
+            <Info aria-hidden className="mt-0.5 size-5 shrink-0" />
+            <div className="flex flex-col gap-0.5">
+              <b>Sin cruces</b>
+              <span className="text-[14px]">
+                A las {hora12(sel.hora)} tienes libre. Vence en 6 horas.
+              </span>
+            </div>
+          </div>
+          <div className="flex flex-col gap-3">
+            <Button onClick={() => aceptar(sel)}>Aceptar visita</Button>
+            <Link
+              href={`/plataforma/agenda/proponer/${sel.id}`}
+              className="inline-flex h-9 items-center justify-center rounded-lg border border-input px-4 text-sm font-medium hover:bg-accent"
+            >
+              Proponer otra hora
+            </Link>
+            <Button variant="ghost" onClick={() => rechazar(sel)}>
+              No puedo atender
+            </Button>
+          </div>
+        </>
+      )}
     </>
   )
 
@@ -559,7 +597,7 @@ export function AgendaView() {
             ["mes", "Mes"],
           ]}
         />
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           <Button
             variant="outline"
             size="sm"
@@ -578,7 +616,7 @@ export function AgendaView() {
           >
             <ChevronRight aria-hidden />
           </Button>
-          <b className="min-w-[200px] px-1.5 font-heading text-xl font-semibold">
+          <b className="px-1.5 font-heading text-xl font-semibold sm:min-w-[200px]">
             {rango}
           </b>
           <Button
@@ -693,9 +731,7 @@ export function AgendaView() {
                         setPickId(v.id)
                         setDetalle(v.id)
                         setDia(v.dia)
-                        setSemana(
-                          Math.max(2, 9 + 7 * Math.floor((v.dia - 9) / 7))
-                        )
+                        setSemana(semanaDe(v.dia))
                       }}
                       onAceptar={() => aceptar(v)}
                     />

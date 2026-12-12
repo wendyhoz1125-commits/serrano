@@ -222,7 +222,7 @@ export function HomeVendedor() {
 
       <section className="flex flex-col gap-4">
         <h2 className="text-[24px]">Tus inmuebles</h2>
-        <div className="grid gap-5 xl:grid-cols-2">
+        <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
           <Card className="gap-4 p-6">
             <div className="flex items-start justify-between gap-3">
               <div className="flex min-w-0 items-center gap-4">

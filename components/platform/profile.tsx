@@ -224,7 +224,7 @@ export function ProfileView() {
               </span>
             </div>
           </li>
-          <li className="flex items-center justify-between gap-3 border-t border-border py-3">
+          <li className="flex flex-wrap items-center justify-between gap-3 border-t border-border py-3">
             <div>
               <b>Safari en iPhone</b>
               <br />

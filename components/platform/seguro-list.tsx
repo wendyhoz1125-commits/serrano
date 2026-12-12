@@ -175,7 +175,7 @@ function Vacia() {
         title="Mis seguros"
         subtitle="Tus solicitudes y tus pólizas en un solo lugar."
       />
-      <div className="grid items-start gap-7 lg:grid-cols-[minmax(0,1fr)_340px]">
+      <div className="grid grid-cols-1 items-start gap-7 lg:grid-cols-[minmax(0,1fr)_340px]">
         <div className="flex flex-col gap-4">
           <Card className="items-center gap-5 px-8 py-12 text-center">
             <span className="flex size-16 items-center justify-center rounded-full bg-success-soft text-success">
@@ -310,7 +310,7 @@ function Contenido() {
           </Link>
         }
       />
-      <div className="grid items-start gap-7 lg:grid-cols-[minmax(0,1fr)_340px]">
+      <div className="grid grid-cols-1 items-start gap-7 lg:grid-cols-[minmax(0,1fr)_340px]">
         <div className="flex flex-col gap-4">
           <div className="grid grid-cols-3 gap-4">
             {kpis.map(([k, n]) => (

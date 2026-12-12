@@ -25,8 +25,12 @@ export function MobileMenu({ children }: { children: ReactNode }) {
     setEstado((e) => (e === "abierto" ? "cerrando" : e))
   }
 
-  // Al navegar, el menú se cierra sin animación.
-  useEffect(() => setEstado("cerrado"), [pathname])
+  // Al navegar, el menú se cierra sin animación (se ajusta al pintar, sin efecto).
+  const [ruta, setRuta] = useState(pathname)
+  if (ruta !== pathname) {
+    setRuta(pathname)
+    setEstado("cerrado")
+  }
 
   // Se desmonta justo al terminar la animación de cierre (500 ms); también por animationend si llega antes.
   useEffect(() => {

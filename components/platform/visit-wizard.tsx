@@ -22,6 +22,7 @@ import { Checkbox } from "@/components/ui/checkbox"
 import { PhoneInput } from "@/components/ui/input"
 import {
   CLAVE_AGENDA_PENDIENTE,
+  guardarVisita,
   horasLibres,
   hora12,
   nombreDia,
@@ -52,12 +53,31 @@ export function VisitWizard({ o }: { o: Ofertable }) {
       const p = JSON.parse(raw) as AgendaPendiente
       if (p.id !== o.id) return
       localStorage.removeItem(CLAVE_AGENDA_PENDIENTE)
+      guardarVisita({
+        id: `mia-${o.id}-${p.dia}-${p.hora}`,
+        dia: p.dia,
+        hora: p.hora,
+        tipo: "voy",
+        estado: "pendiente",
+        quien: o.name,
+        iniciales: o.name
+          .split(" ")
+          .slice(-2)
+          .map((x) => x[0])
+          .join("")
+          .toUpperCase(),
+        inmueble: o.name,
+        inmuebleId: o.id,
+        personas: p.personas.length,
+        asistentes: p.personas,
+        corto: o.name.split(" ").at(-1) ?? o.name,
+      })
       setDia(p.dia)
       setHora(p.hora)
       setPersonas(Math.min(6, p.personas.length))
       setPaso(2)
     } catch {}
-  }, [o.id])
+  }, [o.id, o.name])
   /* eslint-enable react-hooks/set-state-in-effect */
   const ficha = o.kind === "proyecto" ? `/proyectos/${o.id}` : `/ventas/${o.id}`
   const sala = o.kind === "proyecto" ? "la sala de ventas" : "el inmueble"

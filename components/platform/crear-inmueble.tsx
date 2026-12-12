@@ -172,7 +172,7 @@ export function Segmentado<T extends string>({
     <div
       role="radiogroup"
       aria-label={label}
-      className="inline-flex self-start rounded-[10px] border border-border bg-background p-1"
+      className="inline-flex max-w-full flex-wrap self-start rounded-[10px] border border-border bg-background p-1"
     >
       {options.map((v) => (
         <button

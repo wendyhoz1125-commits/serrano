@@ -95,6 +95,8 @@ export type Visita = {
   detalle?: string
   /** Texto corto para el calendario. */
   corto: string
+  /** Datos de quienes asisten, en las visitas pedidas desde este navegador. */
+  asistentes?: DatosPersona[]
 }
 
 export const visitasIniciales: Visita[] = [
@@ -356,6 +358,25 @@ export type AgendaPendiente = {
   hora: string
   /** La primera es quien agenda; las otras (hasta 3) son sus acompañantes. */
   personas: DatosPersona[]
+}
+
+/* ---- Visitas que la persona pidió en este navegador (demo sin servidor) ---- */
+
+export const CLAVE_VISITAS = "serrano:visitas"
+
+export function leerVisitas(): Visita[] {
+  try {
+    return JSON.parse(localStorage.getItem(CLAVE_VISITAS) ?? "[]") as Visita[]
+  } catch {
+    return []
+  }
+}
+
+export function guardarVisita(v: Visita) {
+  try {
+    const otras = leerVisitas().filter((x) => x.id !== v.id)
+    localStorage.setItem(CLAVE_VISITAS, JSON.stringify([...otras, v]))
+  } catch {}
 }
 
 /* ---- Quiénes asisten a una visita ---- */

@@ -251,6 +251,8 @@ function TourViewer({
     setZoom(1)
   }
 
+  const boton360 =
+    "flex size-11 cursor-pointer items-center justify-center rounded-lg bg-white text-[#2a2d30] hover:bg-[#f1f3f4]"
   const subtitulo = `Recorrido 360° · ${estancias[e].nombre}`
 
   return (
@@ -372,24 +374,27 @@ function TourViewer({
                 setX(0)
               },
             },
-            {
-              l: "Pantalla completa",
-              i: <Maximize2 aria-hidden className="size-5" />,
-              f: () => {
-                caja.current?.requestFullscreen?.().catch(() => {})
-              },
-            },
           ].map((b) => (
             <button
               key={b.l}
               type="button"
               aria-label={b.l}
               onClick={b.f}
-              className="flex size-11 cursor-pointer items-center justify-center rounded-lg bg-white text-[#2a2d30] hover:bg-[#f1f3f4]"
+              className={boton360}
             >
               {b.i}
             </button>
           ))}
+          <button
+            type="button"
+            aria-label="Pantalla completa"
+            onClick={() => {
+              caja.current?.requestFullscreen?.().catch(() => {})
+            }}
+            className={boton360}
+          >
+            <Maximize2 aria-hidden className="size-5" />
+          </button>
         </div>
       </div>
     </Viewer>

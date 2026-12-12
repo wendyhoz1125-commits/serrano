@@ -2,7 +2,6 @@ import Image from "next/image"
 import Link from "next/link"
 
 import { CheckList, Eyebrow } from "@/components/site/blocks"
-import { cn } from "@/lib/utils"
 
 export type AuthCopy = {
   eyebrow: string

@@ -48,7 +48,7 @@ function Comparar({ o }: { o: MiOferta }) {
     <div
       role="table"
       aria-label="Tu oferta y la contraoferta"
-      className="overflow-hidden rounded-xl border border-border"
+      className="overflow-x-auto rounded-xl border border-border"
     >
       <div
         role="row"
@@ -360,7 +360,7 @@ export function BuyerOffer({ o: base }: { o: MiOferta }) {
           Cambió el precio y el plazo de las escrituras. Puedes aceptarla, hacer
           otra oferta o retirarte. Tienes 3 días para responder.
         </Banner>
-        <div className="grid items-start gap-7 lg:grid-cols-[minmax(0,1fr)_340px]">
+        <div className="grid grid-cols-1 items-start gap-7 lg:grid-cols-[minmax(0,1fr)_340px]">
           <Card className="gap-5">
             <h2 className="text-2xl">Compara</h2>
             <Comparar o={o} />
@@ -432,7 +432,7 @@ export function BuyerOffer({ o: base }: { o: MiOferta }) {
         Pasa a revisión y vale hasta el {o.vigencia}. Te avisamos por correo y
         WhatsApp cuando responda.
       </Banner>
-      <div className="grid items-start gap-7 lg:grid-cols-[minmax(0,1fr)_340px]">
+      <div className="grid grid-cols-1 items-start gap-7 lg:grid-cols-[minmax(0,1fr)_340px]">
         <div className="flex flex-col gap-5">
           <Card>
             <h3 className="text-2xl">Tu oferta</h3>
