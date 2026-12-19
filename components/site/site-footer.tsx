@@ -1,4 +1,4 @@
-import { Mail } from "lucide-react"
+import { Mail, MapPin } from "lucide-react"
 import Image from "next/image"
 import Link from "next/link"
 
@@ -9,6 +9,7 @@ import {
   WhatsAppIcon,
   YouTubeIcon,
 } from "@/components/site/icons"
+import { navItems } from "@/lib/nav"
 import { cn } from "@/lib/utils"
 
 const social = [
@@ -70,17 +71,13 @@ export function SiteFooter() {
 
         <div>
           <h4 className="mb-3.5 font-sans text-base font-semibold tracking-[0.06em] text-[#e3e6e9] uppercase">
-            Ventas
+            Menú
           </h4>
-          <Link href="/proyectos" className={linkClass}>
-            Proyectos
-          </Link>
-          <Link href="/ventas" className={linkClass}>
-            Inmuebles nuevos
-          </Link>
-          <Link href="/ventas" className={linkClass}>
-            Inmuebles usados
-          </Link>
+          {navItems.map((item) => (
+            <Link key={item.href} href={item.href} className={linkClass}>
+              {item.label}
+            </Link>
+          ))}
         </div>
 
         <div>
@@ -99,9 +96,13 @@ export function SiteFooter() {
           <h4 className="mb-3.5 font-sans text-base font-semibold tracking-[0.06em] text-[#e3e6e9] uppercase">
             Ubicación y contacto
           </h4>
-          <p className="py-1.5">Dirección: Carrera 29 #45-45</p>
-          <p className="py-1.5">Ciudad: Bucaramanga</p>
-          <p className="py-1.5">Departamento: Santander</p>
+          <a
+            href="mailto:contacto@serrano-inmobiliaria.com"
+            className={cn(linkClass, "flex items-center gap-2")}
+          >
+            <Mail aria-hidden className="size-[18px] shrink-0" />
+            <span className="underline underline-offset-4">contacto@serrano-inmobiliaria.com</span>
+          </a>
           <a
             href="https://wa.me/573222023280"
             aria-label="Escríbenos por WhatsApp al +57 322 202 3280"
@@ -110,13 +111,10 @@ export function SiteFooter() {
             <WhatsAppIcon className="size-[18px] shrink-0" />
             <span className="underline underline-offset-4">+57 322 202 3280</span>
           </a>
-          <a
-            href="mailto:contacto@serrano-inmobiliaria.com"
-            className={cn(linkClass, "flex items-center gap-2")}
-          >
-            <Mail aria-hidden className="size-[18px] shrink-0" />
-            <span className="underline underline-offset-4">contacto@serrano-inmobiliaria.com</span>
-          </a>
+          <p className="flex items-center gap-2 py-1.5">
+            <MapPin aria-hidden className="size-[18px] shrink-0" />
+            <span>Carrera 29 #45-45, Bucaramanga, Santander</span>
+          </p>
         </div>
       </div>
       <div className="border-t border-[#3c4044] text-[13px]">

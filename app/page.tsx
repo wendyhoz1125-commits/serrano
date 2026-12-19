@@ -1,12 +1,12 @@
 import Image from "next/image"
 import Link from "next/link"
-import { Check } from "lucide-react"
 
 import { Carousel } from "@/components/site/carousel"
 import { Faq } from "@/components/site/faq"
 import { HomeSearch } from "@/components/site/home-search"
 import { ProjectCard, PropertyCard } from "@/components/site/cards"
 import {
+  CheckList,
   Container,
   darkGradient,
   Eyebrow,
@@ -33,12 +33,6 @@ const creditSteps = [
   ["1", "Simula", "Calcula tu cuota con el valor del inmueble y el plazo que prefieras."],
   ["2", "Sube tus documentos", "Adjúntalos desde tu cuenta, sin desplazarte."],
   ["3", "Sigue tu solicitud", "Consulta el estado en línea cuando quieras."],
-]
-
-const insurancePoints = [
-  ["Compara y elige tu cobertura", "Revisa las opciones y escoge la que se ajusta a tu inmueble."],
-  ["Contrata en línea, sin papeleo", "Haz todo el proceso desde tu cuenta."],
-  ["Descarga tu póliza y revisa tus pagos", "Consúltalos cuando los necesites."],
 ]
 
 const faq: [string, string][] = [
@@ -259,15 +253,6 @@ export default function Home() {
       {/* Seguros */}
       <Container className="mt-20">
         <div className="grid items-center gap-14 lg:grid-cols-2">
-          <div data-foto className="relative h-[480px] overflow-hidden rounded-xl">
-            <Image
-              src="/fotos/familia-seguros.jpg"
-              alt="Familia sonriendo bajo un techo de cartón entre cajas de mudanza"
-              fill
-              sizes="(min-width: 1024px) 50vw, 100vw"
-              className="object-cover object-[60%_40%]"
-            />
-          </div>
           <div className="flex flex-col gap-6">
             <Eyebrow>Seguros</Eyebrow>
             <h2 className="max-w-[900px] text-[clamp(26px,3.2vw,36px)] leading-[1.15]">
@@ -277,25 +262,13 @@ export default function Home() {
               Elige el seguro para tu inmueble, contrátalo desde tu cuenta y
               descarga tu póliza cuando la necesites.
             </p>
-            <ul className="flex flex-col gap-3">
-              {insurancePoints.map(([t, d]) => (
-                <li
-                  key={t}
-                  className="flex items-center gap-3 rounded-lg border border-border px-4 py-3.5"
-                >
-                  <span
-                    aria-hidden
-                    className="flex size-8 flex-none items-center justify-center rounded-full bg-primary text-primary-foreground"
-                  >
-                    <Check className="size-4" strokeWidth={3} />
-                  </span>
-                  <div>
-                    <b className="block">{t}</b>
-                    <p className="text-sm text-muted-foreground">{d}</p>
-                  </div>
-                </li>
-              ))}
-            </ul>
+            <CheckList
+              items={[
+                "Compara y elige tu cobertura",
+                "Contrata en línea, sin papeleo",
+                "Descarga tu póliza y revisa tus pagos",
+              ]}
+            />
             <div className="flex flex-wrap gap-3 max-sm:w-full max-sm:flex-col">
               <Link href="/acceso?modo=login" className={buttonVariants()}>
                 Cotizar mi seguro
@@ -307,6 +280,15 @@ export default function Home() {
                 Ver coberturas
               </Link>
             </div>
+          </div>
+          <div data-foto className="relative h-[480px] overflow-hidden rounded-xl">
+            <Image
+              src="/fotos/familia-seguros.jpg"
+              alt="Familia sonriendo bajo un techo de cartón entre cajas de mudanza"
+              fill
+              sizes="(min-width: 1024px) 50vw, 100vw"
+              className="object-cover object-[60%_40%]"
+            />
           </div>
         </div>
       </Container>
