@@ -3,6 +3,7 @@ import { Inter, Source_Serif_4 } from "next/font/google"
 
 import "./globals.css"
 import { TooltipProvider } from "@/components/ui/tooltip"
+import { AccessModal } from "@/components/site/access-modal"
 import { MonedaProvider } from "@/components/site/moneda-provider"
 import { NavTracker } from "@/components/site/nav-tracker"
 import { Reveal } from "@/components/site/reveal"
@@ -53,6 +54,7 @@ export default function RootLayout({
         <TooltipProvider delay={300}>
           <MonedaProvider>
             <SiteChrome>{children}</SiteChrome>
+            <AccessModal />
           </MonedaProvider>
         </TooltipProvider>
       </body>

@@ -177,7 +177,7 @@ function Nav({ cerrado, pathname }: { cerrado: boolean; pathname: string }) {
 function IrAIniciarSesion({ destino }: { destino: string }) {
   const router = useRouter()
   useEffect(() => {
-    router.replace(`/acceso?modo=login&volver=${encodeURIComponent(destino)}`)
+    router.replace(`/?acceso=login&volver=${encodeURIComponent(destino)}`)
   }, [router, destino])
   return null
 }

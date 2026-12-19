@@ -1,55 +1,41 @@
 "use client"
 
 import Link from "next/link"
-import { useRouter, useSearchParams } from "next/navigation"
+import { useRouter } from "next/navigation"
 import { useCallback, useState } from "react"
 
-import { AuthShell } from "@/components/site/auth-shell"
 import { Recaptcha } from "@/components/site/recaptcha"
 import { buttonVariants } from "@/components/ui/button"
 import { Field, Input, Label, PhoneInput, Select } from "@/components/ui/input"
 import { guardarNombre } from "@/lib/session"
 import { cn } from "@/lib/utils"
 
-const copy = {
-  registro: {
-    eyebrow: "Una cuenta, todo el proceso",
-    title: "Crea tu cuenta y haz todo desde ahí",
-    text: "No hay formularios sueltos: desde tu sesión haces cada paso, a tu ritmo.",
-    items: [
-      "Mira inmuebles y proyectos sin presiones",
-      "Agenda visitas y negocia desde tu cuenta",
-      "Publica tu inmueble y sube tus fotos",
-      "Sube las fotos de tu inmueble",
-    ],
-  },
-  login: {
-    eyebrow: "Qué bueno verte de nuevo",
-    title: "Entra a tu cuenta y sigue donde lo dejaste",
-    text: "Tus visitas, ofertas, créditos y seguros te esperan en un solo lugar.",
-    items: [
-      "Revisa tus visitas agendadas",
-      "Sigue tus negociaciones y ofertas",
-      "Administra tus inmuebles publicados",
-      "Consulta el estado de tu crédito o tu seguro",
-    ],
-  },
-}
+export type ModoAcceso = "registro" | "login"
 
-export function AccessForm() {
+/** Formulario de inicio de sesión y registro; vive dentro de la ventana modal (`AccessModal`). */
+export function AccessForm({
+  modo,
+  onModo,
+  volver,
+  onListo,
+}: {
+  modo: ModoAcceso
+  onModo: (m: ModoAcceso) => void
+  volver: string | null
+  onListo: () => void
+}) {
   const router = useRouter()
-  const params = useSearchParams()
-  const [modo, setModo] = useState<"registro" | "login">(
-    params.get("modo") === "login" ? "login" : "registro"
-  )
-  const [tipo, setTipo] = useState<"natural" | "empresa">("natural")
+  const setModo = onModo
+  const [tipo, setTipo] = useState<"persona" | "inmobiliaria">("persona")
+  const [persona, setPersona] = useState<"natural" | "juridica">("natural")
   const [tipoDoc, setTipoDoc] = useState("CC")
   const [verClave, setVerClave] = useState(false)
   const [captcha, setCaptcha] = useState<string | null>(null)
   const onCaptcha = useCallback((t: string | null) => setCaptcha(t), [])
   const [errores, setErrores] = useState<Record<string, string>>({})
-  const c = copy[modo]
-  const empresa = modo === "registro" && tipo === "empresa"
+  /* Inmobiliaria y persona jurídica piden los datos de la empresa; la persona natural, los suyos. */
+  const empresa =
+    modo === "registro" && (tipo === "inmobiliaria" || persona === "juridica")
 
   function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
@@ -91,7 +77,7 @@ export function AccessForm() {
           : val("nombre")
     guardarNombre(nombre.split(" ")[0])
     /* Si venía de la plataforma, vuelve a donde estaba (solo rutas del propio sitio). */
-    const volver = params.get("volver")
+    onListo()
     router.push(
       volver && volver.startsWith("/") && !volver.startsWith("//")
         ? volver
@@ -100,7 +86,7 @@ export function AccessForm() {
   }
 
   return (
-    <AuthShell copy={c} back={{ href: "/", label: "← Volver al inicio" }}>
+    <div className="flex flex-col gap-6">
       <div
         role="tablist"
         aria-label="Cuenta"
@@ -133,26 +119,50 @@ export function AccessForm() {
 
       <form onSubmit={onSubmit} noValidate className="flex flex-col gap-5">
         {modo === "registro" && (
-          <Field>
-            <Label htmlFor="tipo">Tipo de cuenta</Label>
-            <Select
-              id="tipo"
-              name="tipo"
-              value={tipo}
-              onChange={(e) => {
-                setTipo(e.target.value as "natural" | "empresa")
-                setErrores({})
-              }}
-            >
-              <option value="natural">Persona natural</option>
-              <option value="empresa">Empresa</option>
-            </Select>
-            <span className="text-muted-foreground">
-              {tipo === "empresa"
-                ? "Para registrar una empresa o una inmobiliaria."
-                : "Para comprar o vender a nombre propio."}
-            </span>
-          </Field>
+          <>
+            <Field>
+              <Label htmlFor="tipo">Tipo de cuenta</Label>
+              <Select
+                id="tipo"
+                name="tipo"
+                value={tipo}
+                onChange={(e) => {
+                  setTipo(e.target.value as "persona" | "inmobiliaria")
+                  setErrores({})
+                }}
+              >
+                <option value="persona">Persona</option>
+                <option value="inmobiliaria">Inmobiliaria</option>
+              </Select>
+              <span className="text-muted-foreground">
+                {tipo === "inmobiliaria"
+                  ? "Para publicar y gestionar inmuebles como inmobiliaria."
+                  : "Para comprar o vender por tu cuenta."}
+              </span>
+            </Field>
+            {tipo === "persona" && (
+              <Field>
+                <Label htmlFor="persona">Tipo de persona</Label>
+                <Select
+                  id="persona"
+                  name="persona"
+                  value={persona}
+                  onChange={(e) => {
+                    setPersona(e.target.value as "natural" | "juridica")
+                    setErrores({})
+                  }}
+                >
+                  <option value="natural">Persona natural</option>
+                  <option value="juridica">Persona jurídica</option>
+                </Select>
+                <span className="text-muted-foreground">
+                  {persona === "juridica"
+                    ? "Para comprar o vender a nombre de tu empresa."
+                    : "Para comprar o vender a nombre propio."}
+                </span>
+              </Field>
+            )}
+          </>
         )}
         {empresa ? (
           <>
@@ -345,7 +355,7 @@ export function AccessForm() {
           {modo === "login"
             ? "¿Aún no tienes cuenta?"
             : empresa
-              ? "Después te pediremos la Cámara de Comercio y el RUT para verificar la empresa."
+              ? "Después te pediremos la Cámara de Comercio y el RUT para verificar tu empresa o inmobiliaria."
               : "Después elegirás qué quieres hacer: comprar, vender o ambas."}{" "}
           {modo === "login" && (
             <button
@@ -358,7 +368,7 @@ export function AccessForm() {
           )}
         </p>
       </form>
-    </AuthShell>
+    </div>
   )
 }
 
