@@ -3,7 +3,6 @@ import { Inter, Source_Serif_4 } from "next/font/google"
 
 import "./globals.css"
 import { TooltipProvider } from "@/components/ui/tooltip"
-import { scriptTema } from "@/lib/tema"
 import { MonedaProvider } from "@/components/site/moneda-provider"
 import { NavTracker } from "@/components/site/nav-tracker"
 import { Reveal } from "@/components/site/reveal"
@@ -42,9 +41,6 @@ export default function RootLayout({
       suppressHydrationWarning
       className={`${inter.variable} ${sourceSerif.variable}`}
     >
-      <head>
-        <script dangerouslySetInnerHTML={{ __html: scriptTema }} />
-      </head>
       <body className="font-sans antialiased">
         <a
           href="#contenido"

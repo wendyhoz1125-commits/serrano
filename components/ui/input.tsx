@@ -18,7 +18,7 @@ const fieldBase =
 
 /** Campo sobre foto o franja oscura (buscador de la portada, cotizadores). Vale para Input y Select. */
 const campoOscuro =
-  "border-white/55 bg-black/45 text-white placeholder:text-[#e4e7ea] hover:border-white focus:border-white focus:ring-white/45 data-placeholder:text-white dark:bg-black/45 dark:hover:bg-black/45 [&_svg]:text-white"
+  "border-white/55 bg-black/45 text-white placeholder:text-[#e4e7ea] hover:border-white focus:border-white focus:ring-white/45 data-placeholder:text-white [&_svg]:text-white"
 
 function Input({ className, ...props }: React.ComponentProps<"input">) {
   return (

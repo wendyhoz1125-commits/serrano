@@ -24,7 +24,6 @@ import { useEffect, useState, useSyncExternalStore } from "react"
 import { Breadcrumbs } from "@/components/platform/breadcrumbs"
 import { ConversationCenter } from "@/components/platform/conversation-center"
 import { LanguageMenu } from "@/components/site/language-menu"
-import { ThemeToggle } from "@/components/site/theme-toggle"
 import { Tip } from "@/components/ui/tooltip"
 import { useNoLeidas } from "@/components/platform/notifications"
 import { cerrarSesion, useNombre } from "@/lib/session"
@@ -316,7 +315,6 @@ export function PlatformShell({ children }: { children: React.ReactNode }) {
             />
           </Link>
           <div className="ml-auto flex items-center">
-            <ThemeToggle className="-mr-0.5" />
             <LanguageMenu />
           </div>
           <button
@@ -419,13 +417,12 @@ export function PlatformShell({ children }: { children: React.ReactNode }) {
           </aside>
         </div>
         <div className="stagger mx-auto flex w-full max-w-[1200px] flex-col gap-6 px-5 pt-6 pb-8 md:px-10 md:py-10 lg:pt-5">
-          {/* Migas de pan a la izquierda; idioma y tema a la derecha, en la misma línea */}
+          {/* Migas de pan a la izquierda; idioma a la derecha, en la misma línea */}
           <div className="-mb-2 flex min-h-8 items-center justify-between gap-4 max-lg:not-has-[nav]:hidden">
             <div className="min-w-0 flex-1">
               <Breadcrumbs />
             </div>
             <div className="hidden shrink-0 items-center lg:flex">
-              <ThemeToggle className="-mr-0.5" />
               <LanguageMenu />
             </div>
           </div>

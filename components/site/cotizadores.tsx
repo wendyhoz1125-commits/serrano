@@ -167,7 +167,7 @@ function Resultado({
         /* La caja del resultado es blanca en los dos temas: el botón se queda oscuro. */
         className={cn(
           buttonVariants(),
-          "w-full dark:bg-[#1a1c1e] dark:text-white dark:hover:bg-[#3c4044]"
+          "w-full"
         )}
       >
         {accion}

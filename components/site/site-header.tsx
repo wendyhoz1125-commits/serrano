@@ -6,7 +6,6 @@ import { AutoCloseMenus } from "@/components/site/auto-close-menus"
 import { MobileMenu } from "@/components/site/mobile-menu"
 import { LanguageMenu } from "@/components/site/language-menu"
 import { NavLinks } from "@/components/site/nav-links"
-import { ThemeToggle } from "@/components/site/theme-toggle"
 import { cn } from "@/lib/utils"
 
 export function SiteHeader() {
@@ -21,7 +20,7 @@ export function SiteHeader() {
             width={157}
             height={60}
             priority
-            className="h-10 w-auto mix-blend-multiply md:h-12 dark:mix-blend-screen dark:invert"
+            className="h-10 w-auto mix-blend-multiply md:h-12"
           />
         </Link>
 
@@ -43,7 +42,6 @@ export function SiteHeader() {
         </div>
 
         <div className="ml-auto flex items-center xl:ml-0">
-          <ThemeToggle className="-mr-0.5" />
           <LanguageMenu />
           {/* Menú móvil y tablet, con animación al abrir y cerrar */}
           <MobileMenu>

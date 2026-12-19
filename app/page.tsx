@@ -67,10 +67,9 @@ const faq: [string, string][] = [
 export default function Home() {
   return (
     <>
-      {/* Héroe: foto con el buscador encima */}
-      <h1 className="sr-only">Buscar inmuebles</h1>
+      {/* Héroe */}
       <Container className="pt-6">
-        <div className="relative h-[400px] overflow-hidden rounded-xl bg-[#1a1c1e] sm:h-[380px] lg:h-[440px]">
+        <section className="on-dark relative isolate overflow-hidden rounded-xl bg-primary text-white">
           <Image
             src="/fotos/hero-torres.jpg"
             alt=""
@@ -79,10 +78,33 @@ export default function Home() {
             sizes="100vw"
             className="hero-bg object-cover object-[center_35%] grayscale"
           />
-          <div className="absolute inset-0 bg-[rgb(17_18_20/0.62)]" />
-        </div>
+          <div className="absolute inset-0 bg-[linear-gradient(90deg,rgb(26_28_30/0.95)_0%,rgb(26_28_30/0.85)_45%,rgb(26_28_30/0.25)_100%)]" />
+          <div className="hero-enter relative flex max-w-[820px] flex-col items-start gap-7 px-6 pt-20 pb-44 md:px-20 md:pt-24">
+            <Eyebrow className="text-[#e3e6e9]">Tú decides cada paso</Eyebrow>
+            <h1 className="text-[clamp(31px,4.3vw,50px)] leading-[1.08] text-white">
+              Tu próximo inmueble, a tu ritmo y bajo tu control.
+            </h1>
+            <p className="max-w-[640px] text-lg text-[#f1f3f4]">
+              Ve inmuebles, agenda visitas, negocia o publica el tuyo, todo
+              desde tu cuenta, sin presiones.
+            </p>
+            <div className="flex flex-wrap gap-3 max-sm:w-full max-sm:flex-col">
+              <Link href="/acceso" className={buttonVariants()}>
+                Empezar ahora
+              </Link>
+              <Link
+                href="/acceso?modo=login"
+                className={buttonVariants({ variant: "outline" })}
+              >
+                Ya tengo cuenta
+              </Link>
+            </div>
+          </div>
+        </section>
+
+        {/* Buscador que sobresale del héroe */}
+        <HomeSearch />
       </Container>
-      <HomeSearch />
 
       {/* Por qué Serrano */}
       <Container className="mt-20">
