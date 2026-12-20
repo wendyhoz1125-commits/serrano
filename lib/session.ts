@@ -29,8 +29,27 @@ export function useNombre() {
   return useSyncExternalStore(subscribe, read, () => "")
 }
 
-export function guardarNombre(nombre: string) {
+export type TipoCliente = "propietario" | "inmobiliaria"
+const KEY_TIPO = "serrano:tipo-cliente"
+
+function leerTipo(): TipoCliente {
   try {
+    return localStorage.getItem(KEY_TIPO) === "inmobiliaria"
+      ? "inmobiliaria"
+      : "propietario"
+  } catch {
+    return "propietario"
+  }
+}
+
+/** Tipo de cuenta elegido al registrarse (define la comisión de venta). */
+export function useTipoCliente() {
+  return useSyncExternalStore(subscribe, leerTipo, () => "propietario" as const)
+}
+
+export function guardarNombre(nombre: string, tipo?: TipoCliente) {
+  try {
+    if (tipo) localStorage.setItem(KEY_TIPO, tipo)
     localStorage.setItem(KEY, nombre)
   } catch {}
   window.dispatchEvent(new Event("serrano:sesion"))
@@ -39,6 +58,7 @@ export function guardarNombre(nombre: string) {
 export function cerrarSesion() {
   try {
     localStorage.removeItem(KEY)
+    localStorage.removeItem(KEY_TIPO)
     /* Las visitas pedidas llevan datos personales: no quedan para la siguiente cuenta. */
     localStorage.removeItem(CLAVE_VISITAS)
   } catch {}

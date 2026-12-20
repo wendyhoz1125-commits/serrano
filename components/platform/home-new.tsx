@@ -2,6 +2,7 @@
 
 import Link from "@/components/site/link"
 import { ContactAdvisorButton } from "@/components/platform/contact-advisor-button"
+import { GraficaOfertas } from "@/components/platform/grafica-ofertas"
 import {
   Calculator,
   ChevronDown,
@@ -101,7 +102,15 @@ const arteVender = (
     <path d="M300 30h60l34 34-52 52-42-42z" fill="#FFFFFF" />
     <circle cx="342" cy="52" r="5" />
     <path d="M286 124c24-8 40-26 52-46" strokeOpacity=".35" />
-    <rect x="262" y="100" width="64" height="30" rx="6" fill="#1A1C1E" stroke="none" />
+    <rect
+      x="262"
+      y="100"
+      width="64"
+      height="30"
+      rx="6"
+      fill="#1A1C1E"
+      stroke="none"
+    />
     <text
       x="294"
       y="121"
@@ -153,7 +162,7 @@ function Eleccion({
 }
 
 /** Inicio de una persona nueva: ¿quiere comprar o vender? (lámina 18 · Plataforma · Inicio · Persona nueva) */
-export function HomeNew() {
+export function HomeNew({ conOfertas }: { conOfertas?: boolean }) {
   const nombre = useNombre()
   const primero = nombre ? nombre.charAt(0).toUpperCase() + nombre.slice(1) : ""
 
@@ -163,12 +172,14 @@ export function HomeNew() {
 
       {/* Medidas del diseño (lámina 18): alto mínimo 210 px, relleno 36 × 44 px, radio 18 px y la ilustración de la casa a la derecha. */}
       <header className="on-dark relative flex min-h-[200px] flex-nowrap items-center justify-between gap-6 rounded-[18px] bg-[linear-gradient(120deg,#0b0c0d_0%,#1a1c1e_45%,#3c4044_100%)] px-5 py-6 text-white lg:min-h-[240px] lg:px-11 lg:py-9">
-        <div className="banner-in relative z-[1] flex min-w-0 max-w-[62%] flex-col gap-3 lg:max-w-[640px]">
+        <div className="banner-in relative z-[1] flex max-w-[62%] min-w-0 flex-col gap-3 lg:max-w-[640px]">
           <h1 className="truncate text-[26px] leading-[1.1] text-white lg:text-[34px]">
             Te damos la bienvenida{primero ? `, ${primero}` : ""}
           </h1>
           <p className="truncate text-[17px] text-[#e4e7ea]">
-            Tu cuenta está lista. ¿Qué quieres hacer primero?
+            {conOfertas
+              ? "Así van tus ofertas."
+              : "Tu cuenta está lista. ¿Qué quieres hacer primero?"}
           </p>
         </div>
         <svg
@@ -198,6 +209,8 @@ export function HomeNew() {
           <path pathLength={1} d="M60 60h46M72 76h26" strokeOpacity=".25" />
         </svg>
       </header>
+
+      {conOfertas && <GraficaOfertas />}
 
       <div className="grid gap-6 md:grid-cols-2">
         <Eleccion

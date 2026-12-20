@@ -75,7 +75,14 @@ export function AccessForm({
         : empresa
           ? val("representante")
           : val("nombre")
-    guardarNombre(nombre.split(" ")[0])
+    guardarNombre(
+      nombre.split(" ")[0],
+      modo === "registro"
+        ? empresa
+          ? "inmobiliaria"
+          : "propietario"
+        : undefined
+    )
     /* Si venía de la plataforma, vuelve a donde estaba (solo rutas del propio sitio). */
     onListo()
     router.push(

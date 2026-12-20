@@ -10,6 +10,7 @@ import {
   CalcularRecibes,
   PRECIO_BASE,
   gastosVendedor,
+  COMISIONES,
 } from "@/components/platform/calcular-recibes"
 import { PreparaInmuebles } from "@/components/platform/prepara-inmuebles"
 import { Menu } from "@/components/platform/home-new"
@@ -17,7 +18,9 @@ import { Photo } from "@/components/photo"
 import { Badge } from "@/components/ui/badge"
 import { buttonVariants } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
-import { useNombre } from "@/lib/session"
+import { formatCOP } from "@/lib/format"
+import { getPublicacion } from "@/lib/ofertas"
+import { useNombre, useTipoCliente } from "@/lib/session"
 import { cn } from "@/lib/utils"
 
 /** Cuenta desde 0 hasta el valor al entrar (una sola vez; con "reducir movimiento" se queda en el valor final). */
@@ -41,6 +44,16 @@ function Contar({ valor, retraso = 600 }: { valor: number; retraso?: number }) {
   }, [valor, retraso])
   return <span ref={ref}>{valor.toLocaleString("es-CO")}</span>
 }
+
+/* Las dos publicaciones que muestra el inicio; sus cifras salen de `lib/ofertas.ts`. */
+const publicada = getPublicacion("casa-terrazas-de-ruitoque")!
+const enRevision = getPublicacion("apartamento-cabecera")!
+const vigentes = publicada.ofertas.filter(
+  (o) => o.estado !== "vencida" && o.estado !== "rechazada"
+)
+const masAlta = Math.max(...vigentes.map((o) => o.monto))
+const hrefOfertas = `/plataforma/vender/ofertas/${publicada.id}`
+const ciudad = publicada.ciudad.split(",")[0]
 
 const vistas = [14, 18, 22, 16, 28, 34, 30, 26, 38, 44, 40, 36, 48, 54]
 
@@ -160,6 +173,8 @@ export function HomeVendedor() {
   const nombre = useNombre()
   const primero = nombre ? nombre.charAt(0).toUpperCase() + nombre.slice(1) : ""
   const max = Math.max(...vistas)
+  const comision = COMISIONES[useTipoCliente()].urbano
+  const gastos = gastosVendedor(comision).total
 
   return (
     <>
@@ -213,10 +228,10 @@ export function HomeVendedor() {
         <h2 className="text-xl">Requiere tu atención</h2>
         <Atencion
           icono={<Tag aria-hidden className="size-6" />}
-          titulo="Recibiste una oferta por $ 1.180.000.000"
-          texto="Casa Terrazas de Ruitoque · Floridablanca"
+          titulo={`Recibiste una oferta por ${formatCOP(masAlta)}`}
+          texto={`${publicada.nombre} · ${ciudad}`}
           accion="Ver oferta"
-          href="/plataforma/vender/ofertas/casa-terrazas-de-ruitoque"
+          href={hrefOfertas}
         />
       </Card>
 
@@ -227,14 +242,12 @@ export function HomeVendedor() {
             <div className="flex items-start justify-between gap-3">
               <div className="flex min-w-0 items-center gap-4">
                 <div className="relative size-[84px] shrink-0 overflow-hidden rounded-xl">
-                  <Photo tone={1} label="Casa Terrazas de Ruitoque" />
+                  <Photo tone={publicada.tone} label={publicada.nombre} />
                 </div>
                 <div className="min-w-0">
-                  <h3 className="text-[19px]">
-                    Venta: Casa Terrazas de Ruitoque
-                  </h3>
+                  <h3 className="text-[19px]">Venta: {publicada.nombre}</h3>
                   <span className="text-muted-foreground">
-                    Floridablanca, Santander · $ 1.250.000.000
+                    {publicada.ciudad} · {formatCOP(publicada.precio)}
                   </span>
                 </div>
               </div>
@@ -271,9 +284,9 @@ export function HomeVendedor() {
             </div>
             <div className="grid grid-cols-3 gap-3 text-[14px] text-muted-foreground">
               {[
-                [1240, "Vistas del aviso"],
-                [18, "Visitas agendadas"],
-                [2, "Ofertas recibidas"],
+                [publicada.vistas ?? 0, "Vistas del aviso"],
+                [publicada.visitas ?? 0, "Visitas agendadas"],
+                [publicada.ofertas.length, "Ofertas recibidas"],
               ].map(([n, l]) => (
                 <div key={l} className="flex flex-col">
                   <b className="text-[22px] text-foreground">
@@ -285,10 +298,10 @@ export function HomeVendedor() {
             </div>
             <Siguiente
               etiqueta="Siguiente paso"
-              titulo="Responde las 2 ofertas recibidas"
-              texto="La más alta es por $ 1.180.000.000."
+              titulo={`Responde las ${vigentes.length} ofertas vigentes`}
+              texto={`La más alta es por ${formatCOP(masAlta)}.`}
               accion="Ver ofertas"
-              href="/plataforma/vender/ofertas/casa-terrazas-de-ruitoque"
+              href={hrefOfertas}
               principal
             />
           </Card>
@@ -297,12 +310,12 @@ export function HomeVendedor() {
             <div className="flex items-start justify-between gap-3">
               <div className="flex min-w-0 items-center gap-4">
                 <div className="relative size-[84px] shrink-0 overflow-hidden rounded-xl">
-                  <Photo tone={3} label="Casa Lagos del Cacique" />
+                  <Photo tone={enRevision.tone} label={enRevision.nombre} />
                 </div>
                 <div className="min-w-0">
-                  <h3 className="text-[19px]">Venta: Casa Lagos del Cacique</h3>
+                  <h3 className="text-[19px]">Venta: {enRevision.nombre}</h3>
                   <span className="text-muted-foreground">
-                    Bucaramanga, Santander
+                    {enRevision.ciudad}
                   </span>
                 </div>
               </div>
@@ -334,7 +347,7 @@ export function HomeVendedor() {
             <Siguiente
               etiqueta="Siguiente paso"
               titulo="Estamos revisando tu inmueble"
-              texto="Te avisamos cuando esté publicado. Suele tardar 1 día hábil."
+              texto="Te avisamos cuando esté publicado. Suele tardar de 1 a 2 días hábiles."
               accion="Ver mi inmueble"
               href="/plataforma/vender"
             />
@@ -352,24 +365,24 @@ export function HomeVendedor() {
               al precio de venta.
             </p>
             <b className="text-[28px]">
-              {`$ ${Math.round((PRECIO_BASE * (1 - gastosVendedor().total)) / 1_000_000).toLocaleString("es-CO")} M`}{" "}
+              {`$ ${Math.round((PRECIO_BASE * (1 - gastos)) / 1_000_000).toLocaleString("es-CO")} M`}{" "}
               <span className="text-base text-muted-foreground">aprox.</span>
             </b>
             <div aria-hidden className="flex h-3 overflow-hidden rounded-md">
               <i
                 className="bg-primary"
-                style={{ width: `${100 - gastosVendedor().total * 100}%` }}
+                style={{ width: `${100 - gastos * 100}%` }}
               />
               <i
                 className="bg-[#CDD2D7]"
-                style={{ width: `${gastosVendedor().total * 100}%` }}
+                style={{ width: `${gastos * 100}%` }}
               />
             </div>
             <div className="flex flex-wrap gap-x-5 gap-y-1 text-[14px]">
               <span className="flex items-center gap-2">
                 <u className="size-2.5 rounded-sm bg-primary no-underline" />
                 Recibes{" "}
-                {(100 - gastosVendedor().total * 100).toLocaleString("es-CO", {
+                {(100 - gastos * 100).toLocaleString("es-CO", {
                   maximumFractionDigits: 2,
                 })}{" "}
                 %
@@ -377,7 +390,7 @@ export function HomeVendedor() {
               <span className="flex items-center gap-2">
                 <u className="size-2.5 rounded-sm bg-[#CDD2D7] no-underline" />
                 Gastos{" "}
-                {(gastosVendedor().total * 100).toLocaleString("es-CO", {
+                {(gastos * 100).toLocaleString("es-CO", {
                   maximumFractionDigits: 2,
                 })}{" "}
                 %

@@ -2,25 +2,35 @@ import Link from "@/components/site/link"
 
 import { buttonVariants } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
+import { getPublicacion } from "@/lib/ofertas"
 import { cn } from "@/lib/utils"
 
-/* Datos de demostración: vendrán de los inmuebles de la persona. */
+/* Los inmuebles son los de `publicaciones`; el paso de cada uno es de demostración. */
 const PASOS = [
   { n: 1, t: "Fotos", color: "var(--foreground)" },
   { n: 2, t: "Documentos", color: "var(--muted-foreground)" },
-  { n: 3, t: "Paz y salvo", color: "color-mix(in srgb, var(--foreground) 20%, transparent)" },
+  {
+    n: 3,
+    t: "Paz y salvo",
+    color: "color-mix(in srgb, var(--foreground) 20%, transparent)",
+  },
 ]
-const INMUEBLES = [
-  { nombre: "Casa Lagos del Cacique", paso: 2 },
-  { nombre: "Apto Cabecera", paso: 1 },
-  { nombre: "Casa Ruitoque", paso: 3 },
-  { nombre: "Lote Piedecuesta", paso: 2 },
-]
+const INMUEBLES = (
+  [
+    ["casa-villa-campestre", 1],
+    ["apartamento-cabecera", 2],
+    ["casa-pie-de-cuesta", 3],
+  ] as const
+).map(([id, paso]) => ({ nombre: getPublicacion(id)!.nombre, paso }))
 
 export function PreparaInmuebles() {
   const total = INMUEBLES.length
-  const cuenta = PASOS.map((p) => INMUEBLES.filter((i) => i.paso === p.n).length)
-  const inicios = cuenta.map((_, i) => (cuenta.slice(0, i).reduce((a, b) => a + b, 0) / total) * 100)
+  const cuenta = PASOS.map(
+    (p) => INMUEBLES.filter((i) => i.paso === p.n).length
+  )
+  const inicios = cuenta.map(
+    (_, i) => (cuenta.slice(0, i).reduce((a, b) => a + b, 0) / total) * 100
+  )
   return (
     <Card className="gap-4">
       <h3 className="text-2xl">Prepara tus inmuebles</h3>
@@ -53,17 +63,34 @@ export function PreparaInmuebles() {
               />
             )
           })}
-          <text x="56" y="58" textAnchor="middle" fontSize="26" fontWeight="700" fill="var(--foreground)">
+          <text
+            x="56"
+            y="58"
+            textAnchor="middle"
+            fontSize="26"
+            fontWeight="700"
+            fill="var(--foreground)"
+          >
             {total}
           </text>
-          <text x="56" y="74" textAnchor="middle" fontSize="11" fill="var(--muted-foreground)">
+          <text
+            x="56"
+            y="74"
+            textAnchor="middle"
+            fontSize="11"
+            fill="var(--muted-foreground)"
+          >
             inmuebles
           </text>
         </svg>
         <ul className="flex flex-1 flex-col">
           {PASOS.map((p, i) => (
             <li key={p.n} className="flex items-center gap-2 py-1">
-              <i aria-hidden className="size-2.5 flex-none rounded-sm" style={{ background: p.color }} />
+              <i
+                aria-hidden
+                className="size-2.5 flex-none rounded-sm"
+                style={{ background: p.color }}
+              />
               <span>
                 Paso {p.n} · {p.t}
               </span>

@@ -3,7 +3,7 @@
 import { useState } from "react"
 
 import { Button } from "@/components/ui/button"
-import { Input, Label, Field } from "@/components/ui/input"
+import { Input, Label, Field, Select } from "@/components/ui/input"
 import {
   Sheet,
   SheetBody,
@@ -13,29 +13,47 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet"
 import { formatCOP } from "@/lib/format"
+import { useTipoCliente, type TipoCliente } from "@/lib/session"
 
-/* Valores de demostración: la comisión la define Serrano. */
-export const COMISION = 0.05
+/** Comisión mínima de Serrano por tipo de cliente y zona del inmueble. El cliente puede ofrecer una mayor. */
+export const COMISIONES = {
+  propietario: { urbano: 0.05, rural: 0.03 },
+  inmobiliaria: { urbano: 0.0333, rural: 0.02 },
+}
 /** Derechos notariales de la escritura (≈ 0,3 % + IVA y recaudos): total 0,54 % del valor. Por costumbre, mitad vendedor y mitad comprador. */
 export const NOTARIALES = 0.0054
 /** Retención en la fuente: 1 % del valor, la asume el vendedor y se descuenta de su impuesto de renta. */
 export const RETENCION = 0.01
-export const PRECIO_BASE = 1_251_000_000
+export const PRECIO_BASE = 1_250_000_000
 
-export function gastosVendedor() {
+export function gastosVendedor(
+  comision: number = COMISIONES.propietario.urbano
+) {
   const notariales = NOTARIALES / 2
   return {
-    comision: COMISION,
+    comision,
     notariales,
     retencion: RETENCION,
-    total: COMISION + notariales + RETENCION,
+    total: comision + notariales + RETENCION,
   }
 }
 
 export function CalcularRecibes() {
   const [texto, setTexto] = useState(PRECIO_BASE.toLocaleString("es-CO"))
   const precio = Number(texto.replace(/\D/g, "")) || 0
-  const g = gastosVendedor()
+  const tipoCuenta = useTipoCliente()
+  const [tipoElegido, setTipo] = useState<TipoCliente>()
+  const tipo = tipoElegido ?? tipoCuenta
+  /* La zona la debe definir el backend según la geolocalización del inmueble;
+     sin backend, en la demo siempre es urbano. */
+  const zona: keyof (typeof COMISIONES)[TipoCliente] = "urbano"
+  /* Vacío: la comisión mínima que corresponde. */
+  const [otra, setOtra] = useState("")
+  const minima = COMISIONES[tipo][zona]
+  const pedida = Number(otra.replace(",", ".")) / 100
+  const baja = otra !== "" && pedida < minima
+  const alta = otra !== "" && pedida > 0.2
+  const g = gastosVendedor(otra === "" || baja || alta ? minima : pedida)
   const gastos = precio * g.total
   const pct = (n: number) =>
     (n * 100).toLocaleString("es-CO", { maximumFractionDigits: 2 })
@@ -65,6 +83,42 @@ export function CalcularRecibes() {
                 setTexto(n ? n.toLocaleString("es-CO") : "")
               }}
             />
+          </Field>
+          <Field>
+            <Label htmlFor="calc-tipo">Tipo de cliente</Label>
+            <Select
+              id="calc-tipo"
+              value={tipo}
+              onChange={(e) => setTipo(e.target.value as TipoCliente)}
+            >
+              <option value="propietario">Propietario</option>
+              <option value="inmobiliaria">Inmobiliaria</option>
+            </Select>
+          </Field>
+          <Field>
+            <Label htmlFor="calc-comision">Comisión mayor (opcional)</Label>
+            <Input
+              id="calc-comision"
+              inputMode="decimal"
+              placeholder={`${pct(minima)} %`}
+              aria-invalid={baja || alta ? true : undefined}
+              aria-describedby={
+                baja || alta ? "calc-comision-error" : undefined
+              }
+              value={otra}
+              onChange={(e) =>
+                setOtra(e.target.value.replace(/[^\d.,]/g, "").slice(0, 5))
+              }
+            />
+            {(baja || alta) && (
+              <span
+                id="calc-comision-error"
+                role="alert"
+                className="text-sm text-destructive"
+              >
+                {baja ? `La mínima es ${pct(minima)} %.` : "Máximo 20 %."}
+              </span>
+            )}
           </Field>
           <div
             className="flex flex-col gap-3 rounded-xl bg-accent p-5"
@@ -96,7 +150,7 @@ export function CalcularRecibes() {
               [
                 "Comisión de Serrano",
                 g.comision,
-                "Ejemplo; la define Serrano.",
+                `Mínima para ${tipo}, inmueble ${zona}. Puedes ofrecer una mayor.`,
               ],
               [
                 "Gastos notariales (escrituración y papeleo)",
