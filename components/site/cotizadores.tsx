@@ -2,33 +2,28 @@
 
 import Link from "@/components/site/link"
 import { useState } from "react"
-import {
-  Banknote,
-  House,
-  KeyRound,
-  ShieldCheck,
-  Users,
-  type LucideIcon,
-} from "lucide-react"
+import { House, ShieldCheck, Users, type LucideIcon } from "lucide-react"
 
 import { Container, darkGradient, Eyebrow } from "@/components/site/blocks"
 import { buttonVariants } from "@/components/ui/button"
-import { campoOscuro, Input, Select } from "@/components/ui/input"
 import { formatCOP } from "@/lib/format"
 import { cn } from "@/lib/utils"
 
 /* Cotizadores de Seguros y Créditos: pocas preguntas y un valor aproximado. Los valores son de ejemplo. */
 
-function Cotizador({
+export function Cotizador({
   titulo,
   texto,
   children,
   resultado,
+  alinearArriba,
 }: {
   titulo: string
   texto: string
   children: React.ReactNode
   resultado: React.ReactNode
+  /** El resultado empieza a la altura del primer control (formularios largos). */
+  alinearArriba?: boolean
 }) {
   return (
     <Container className="mt-20">
@@ -45,7 +40,12 @@ function Cotizador({
           <h2 className="text-[clamp(24px,2.6vw,28px)] text-white">{titulo}</h2>
           <p className="text-[#d5d9dd]">{texto}</p>
         </div>
-        <div className="grid items-center gap-x-7 gap-y-6 lg:grid-cols-[minmax(0,1fr)_320px]">
+        <div
+          className={cn(
+            "grid gap-x-7 gap-y-6 lg:grid-cols-[minmax(0,1fr)_320px]",
+            alinearArriba ? "items-start" : "items-center"
+          )}
+        >
           <div className="on-dark flex min-w-0 flex-col gap-5">{children}</div>
           <div
             aria-live="polite"
@@ -59,13 +59,13 @@ function Cotizador({
   )
 }
 
-function Pregunta({
+export function Pregunta({
   n,
   titulo,
   children,
   className,
 }: {
-  n: number
+  n?: number
   titulo: string
   children: React.ReactNode
   className?: string
@@ -73,12 +73,14 @@ function Pregunta({
   return (
     <fieldset className={cn("min-w-0", className)}>
       <legend className="mb-2.5 flex items-center gap-2 font-semibold text-white">
-        <span
-          aria-hidden
-          className="flex size-[22px] flex-none items-center justify-center rounded-full border border-white/50 text-xs"
-        >
-          {n}
-        </span>
+        {n !== undefined && (
+          <span
+            aria-hidden
+            className="flex size-[22px] flex-none items-center justify-center rounded-full border border-white/50 text-xs"
+          >
+            {n}
+          </span>
+        )}
         {titulo}
       </legend>
       {children}
@@ -86,7 +88,7 @@ function Pregunta({
   )
 }
 
-function Opciones<T extends string>({
+export function Opciones<T extends string>({
   name,
   valor,
   opciones,
@@ -165,10 +167,7 @@ function Resultado({
         href="/acceso"
         hrefPlataforma={href}
         /* La caja del resultado es blanca en los dos temas: el botón se queda oscuro. */
-        className={cn(
-          buttonVariants(),
-          "w-full"
-        )}
+        className={cn(buttonVariants(), "w-full")}
       >
         {accion}
       </Link>
@@ -254,134 +253,6 @@ export function CotizadorSeguro() {
           ]}
         />
       </Pregunta>
-    </Cotizador>
-  )
-}
-
-/* ---------- Créditos ---------- */
-
-type Para = "vivienda" | "leasing" | "libre"
-
-/* Supuestos de ejemplo: tasa efectiva anual y porcentaje del inmueble que se financia. */
-const condiciones = {
-  vivienda: { tasa: 0.12, financia: 0.7, nombre: "Crédito hipotecario" },
-  leasing: { tasa: 0.125, financia: 0.8, nombre: "Leasing habitacional" },
-  libre: { tasa: 0.22, financia: 1, nombre: "Libre inversión" },
-}
-
-function cuotaMensual(monto: number, tasaAnual: number, anos: number) {
-  const i = Math.pow(1 + tasaAnual, 1 / 12) - 1
-  return (monto * i) / (1 - Math.pow(1 + i, -12 * anos))
-}
-
-const pesos = (x: number) =>
-  x ? formatCOP(Math.round(x / 1000) * 1000) : "$ —"
-
-export function CotizadorCredito() {
-  const [para, setPara] = useState<Para>("vivienda")
-  const [valor, setValor] = useState("350000000")
-  const [monto, setMonto] = useState("50")
-  const [anosCasa, setAnosCasa] = useState("15")
-  const [anosLibre, setAnosLibre] = useState("5")
-
-  const libre = para === "libre"
-  const c = condiciones[para]
-  const base = libre ? Number(monto) * 1_000_000 : Number(valor)
-  const prestamo = base * c.financia
-  const cuota = cuotaMensual(
-    prestamo,
-    c.tasa,
-    Number(libre ? anosLibre : anosCasa)
-  )
-
-  return (
-    <Cotizador
-      titulo="¿Cuánto pagaría de cuota?"
-      texto="Toca tres respuestas y te decimos un valor aproximado."
-      resultado={
-        <Resultado
-          etiqueta="Tu cuota sería cerca de"
-          valor={pesos(cuota)}
-          detalleTitulo="Ver detalle"
-          detalle={[
-            `${c.nombre}: te prestarían cerca de ${pesos(prestamo)}.`,
-            ...(libre
-              ? []
-              : [
-                  `Tú pondrías de cuota inicial cerca de ${pesos(base - prestamo)}.`,
-                ]),
-            `Ingresos sugeridos: desde ${pesos(cuota / 0.3)} al mes.`,
-          ]}
-          accion="Quiero este crédito"
-          href="/plataforma/creditos/nueva"
-          nota="Valor aproximado, lo confirma la entidad."
-        />
-      }
-    >
-      <Pregunta n={1} titulo="¿Para qué lo necesitas?">
-        <Opciones
-          name="para"
-          valor={para}
-          onChange={setPara}
-          className="md:grid-cols-3"
-          opciones={[
-            ["vivienda", "Comprar vivienda", House],
-            ["leasing", "Leasing habitacional", KeyRound],
-            ["libre", "Dinero para lo que necesite", Banknote],
-          ]}
-        />
-      </Pregunta>
-      <div className="grid gap-5 sm:grid-cols-[minmax(0,1fr)_160px] sm:items-end">
-        {libre ? (
-          <Pregunta n={2} titulo="¿Cuánto dinero necesitas?">
-            <Opciones
-              name="monto"
-              valor={monto}
-              onChange={setMonto}
-              className="grid-cols-2 xl:grid-cols-4"
-              opciones={[
-                ["20", "$ 20 millones"],
-                ["50", "$ 50 millones"],
-                ["100", "$ 100 millones"],
-                ["200", "$ 200 millones"],
-              ]}
-            />
-          </Pregunta>
-        ) : (
-          <Pregunta n={2} titulo="¿Cuánto vale el inmueble?">
-            <Input
-              inputMode="numeric"
-              autoComplete="off"
-              aria-label="Valor del inmueble en pesos"
-              placeholder="Ej. $ 350.000.000"
-              value={valor ? formatCOP(Number(valor)) : ""}
-              onChange={(e) =>
-                setValor(e.target.value.replace(/\D/g, "").slice(0, 11))
-              }
-              className={campoOscuro}
-            />
-          </Pregunta>
-        )}
-        <Pregunta n={3} titulo="¿En cuántos años?">
-          <Select
-            key={libre ? "libre" : "casa"}
-            aria-label="Años para pagar"
-            value={libre ? anosLibre : anosCasa}
-            onChange={(e) =>
-              (libre ? setAnosLibre : setAnosCasa)(e.target.value)
-            }
-            className={campoOscuro}
-          >
-            {(libre ? ["1", "3", "5", "7"] : ["5", "10", "15", "20"]).map(
-              (a) => (
-                <option key={a} value={a}>
-                  {a} {a === "1" ? "año" : "años"}
-                </option>
-              )
-            )}
-          </Select>
-        </Pregunta>
-      </div>
     </Cotizador>
   )
 }

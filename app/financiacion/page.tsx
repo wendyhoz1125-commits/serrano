@@ -1,6 +1,6 @@
 import type { Metadata } from "next"
 
-import { CotizadorCredito } from "@/components/site/cotizadores"
+import { CotizadorCredito } from "@/components/site/cotizador-credito"
 import { ServicePage } from "@/components/site/service-page"
 
 export const metadata: Metadata = {

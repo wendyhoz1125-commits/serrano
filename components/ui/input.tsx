@@ -125,8 +125,11 @@ function PhoneInput({
   className,
   codigo: codigoInicial = "+57",
   onCodigoChange,
+  campo,
   ...props
 }: React.ComponentProps<"input"> & {
+  /** Clases para el indicativo y el número (p. ej. `campoOscuro`). */
+  campo?: string
   codigo?: string
   onCodigoChange?: (c: string) => void
 }) {
@@ -161,7 +164,7 @@ function PhoneInput({
           aria-haspopup="listbox"
           aria-expanded={abierto}
           onClick={() => setAbierto((v) => !v)}
-          className={cn(fieldBase, "flex w-[108px] cursor-pointer items-center gap-2 px-2.5")}
+          className={cn(fieldBase, "flex w-[108px] cursor-pointer items-center gap-2 px-2.5", campo)}
         >
           <Bandera iso={actual[2]} />
           <span className="text-sm">{actual[0]}</span>
@@ -201,7 +204,7 @@ function PhoneInput({
         type="tel"
         autoComplete="tel-national"
         placeholder="300 000 0000"
-        className={cn(fieldBase, "min-w-0 flex-1")}
+        className={cn(fieldBase, "min-w-0 flex-1", campo)}
         {...props}
       />
     </div>

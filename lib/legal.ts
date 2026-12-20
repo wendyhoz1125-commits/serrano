@@ -12,7 +12,7 @@ export type Documento = {
 export const politica: Documento = {
   slug: "politica-de-datos",
   titulo: "Política de tratamiento de datos personales",
-  corto: "Política de privacidad",
+  corto: "Política de tratamiento de datos",
   intro:
     "Así tratamos los datos personales que nos compartes en el sitio, la plataforma y el chat con un asesor, y cómo puedes ejercer tus derechos.",
   actualizado: "Vigente desde el 1 de julio de 2017",

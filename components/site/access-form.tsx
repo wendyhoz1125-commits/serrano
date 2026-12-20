@@ -314,7 +314,7 @@ export function AccessForm({
                   rel="noopener noreferrer"
                   className="font-semibold underline"
                 >
-                  política de privacidad
+                  política de tratamiento de datos
                 </a>
                 .
               </span>

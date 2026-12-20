@@ -122,7 +122,7 @@ export function SiteFooter() {
           <span>© Serrano Inmobiliaria</span>
           <span className="flex gap-4">
             <a href="/terminos-de-uso/" target="_blank" rel="noopener noreferrer" className="hover:text-white hover:underline underline-offset-4">Términos de uso</a>
-            <a href="/politica-de-datos/" target="_blank" rel="noopener noreferrer" className="hover:text-white hover:underline underline-offset-4">Política de privacidad</a>
+            <a href="/politica-de-datos/" target="_blank" rel="noopener noreferrer" className="hover:text-white hover:underline underline-offset-4">Política de tratamiento de datos</a>
           </span>
         </div>
       </div>
