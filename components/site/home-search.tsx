@@ -9,15 +9,15 @@ import { campoOscuro, Field, Input, Label, Select } from "@/components/ui/input"
 import { cn } from "@/lib/utils"
 
 const destinos = [
-  ["ventas", "Ventas"],
   ["proyectos", "Proyectos"],
+  ["ventas", "Ventas"],
 ] as const
 
 type Destino = (typeof destinos)[number][0]
 
 export function HomeSearch() {
   const router = useRouter()
-  const [destino, setDestino] = useState<Destino>("ventas")
+  const [destino, setDestino] = useState<Destino>("proyectos")
 
   function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
@@ -61,17 +61,6 @@ export function HomeSearch() {
         ))}
       </fieldset>
       <div className="flex flex-wrap items-end gap-4">
-        <Field className="min-w-[260px] flex-[1_1_280px]">
-          <Label htmlFor="zona" className="text-white">
-            Zona o ciudad
-          </Label>
-          <Input
-            id="zona"
-            name="zona"
-            placeholder="¿Dónde quieres vivir?"
-            className={campoOscuro}
-          />
-        </Field>
         <Field className="min-w-[200px] flex-[1_1_220px]">
           <Label htmlFor="inmueble" className="text-white">
             Tipo de inmueble
@@ -90,6 +79,17 @@ export function HomeSearch() {
             <option>Lote</option>
             <option>Local comercial</option>
           </Select>
+        </Field>
+        <Field className="min-w-[260px] flex-[1_1_280px]">
+          <Label htmlFor="zona" className="text-white">
+            Zona o ciudad
+          </Label>
+          <Input
+            id="zona"
+            name="zona"
+            placeholder="¿Dónde quieres vivir?"
+            className={campoOscuro}
+          />
         </Field>
         <button
           type="submit"

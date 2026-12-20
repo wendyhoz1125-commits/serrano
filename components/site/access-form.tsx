@@ -131,7 +131,7 @@ export function AccessForm({
                   setErrores({})
                 }}
               >
-                <option value="persona">Persona</option>
+                <option value="persona">Propietario</option>
                 <option value="inmobiliaria">Inmobiliaria</option>
               </Select>
               <span className="text-muted-foreground">
