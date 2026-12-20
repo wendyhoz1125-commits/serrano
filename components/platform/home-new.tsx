@@ -226,7 +226,7 @@ export function HomeNew({ conOfertas }: { conOfertas?: boolean }) {
             etiqueta="Buscar"
             opciones={[
               {
-                titulo: "Buscar inmuebles",
+                titulo: "Buscar usados",
                 href: "/ventas",
               },
               {

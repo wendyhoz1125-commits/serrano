@@ -112,7 +112,7 @@ function migas(pathname: string): Crumb[] {
     case "ventas":
     case "proyectos": {
       const lista: Crumb = {
-        label: a === "ventas" ? "Inmuebles" : "Proyectos",
+        label: a === "ventas" ? "Usados" : "Proyectos",
         href: `/plataforma/${a}`,
       }
       if (!b) return [inicio, { label: lista.label }]

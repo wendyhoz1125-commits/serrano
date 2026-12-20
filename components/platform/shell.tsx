@@ -53,7 +53,7 @@ const items: Item[] = [
     match: ["/plataforma/ventas", "/plataforma/proyectos"],
     sub: [
       { label: "Proyectos", href: "/plataforma/proyectos" },
-      { label: "Inmuebles", href: "/plataforma/ventas" },
+      { label: "Usados", href: "/plataforma/ventas" },
     ],
   },
   { label: "Mis ofertas", href: "/plataforma/mis-ofertas", icon: Handshake },
