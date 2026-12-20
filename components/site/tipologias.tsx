@@ -1,6 +1,5 @@
 "use client"
 
-import { MessageSquare } from "lucide-react"
 import { useState } from "react"
 
 import Link from "@/components/site/link"
@@ -11,6 +10,7 @@ import { Label, Select } from "@/components/ui/input"
 import { Slider } from "@/components/ui/slider"
 import type { Typology } from "@/lib/data"
 import { formatCOP } from "@/lib/format"
+import { useNombre } from "@/lib/session"
 import { cn } from "@/lib/utils"
 
 const CUOTAS = [12, 24, 36, 48, 60]
@@ -68,6 +68,7 @@ export function Tipologias({
   project: string
   typologies: Typology[]
 }) {
+  const sesion = useNombre()
   const [i, setI] = useState(0)
   const [ampliado, setAmpliado] = useState(false)
   const t = typologies[i]
@@ -187,16 +188,19 @@ export function Tipologias({
             </div>
           </dl>
           <Link
-            href="/acceso"
+            href={
+              sesion
+                ? "/plataforma/creditos/nueva"
+                : "/acceso?modo=login&volver=/plataforma/creditos/nueva"
+            }
             className={cn(buttonVariants(), "ml-auto w-fit")}
           >
-            Quiero más información
-            <MessageSquare aria-hidden />
+            Solicita crédito
           </Link>
           <p className="text-sm text-muted-foreground">
-            *Este es un simulador de la cotización, los valores pueden cambiar.
-            Si quieres más información, crea tu cuenta o inicia sesión y un
-            experto se pondrá en contacto contigo para resolver tus dudas.
+            *Valores de referencia, pueden cambiar.
+            {!sesion &&
+              " Crea tu cuenta o inicia sesión para iniciar el proceso y conocer más opciones de financiación."}
           </p>
         </div>
       </div>

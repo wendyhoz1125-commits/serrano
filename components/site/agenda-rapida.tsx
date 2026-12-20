@@ -5,9 +5,8 @@ import { useRouter } from "next/navigation"
 import { useRef, useState } from "react"
 
 import { DayPicker } from "@/components/platform/day-picker"
-import Link from "@/components/site/link"
-import { Button, buttonVariants } from "@/components/ui/button"
-import { Input, PhoneInput } from "@/components/ui/input"
+import { abrirAcceso } from "@/components/site/access-modal"
+import { Button } from "@/components/ui/button"
 import {
   CLAVE_AGENDA_PENDIENTE,
   hayHorarios,
@@ -15,26 +14,12 @@ import {
   horasLibres,
   nombreDia,
   type AgendaPendiente,
-  type DatosPersona,
 } from "@/lib/agenda"
 import { getOfertable } from "@/lib/ofertas"
-import { cn } from "@/lib/utils"
+import { useNombre } from "@/lib/session"
 
 const primerDia =
   Array.from({ length: 30 }, (_, k) => k + 1).find(hayHorarios) ?? 1
-const MAX_ACOMPANANTES = 2
-const vacia = (): DatosPersona => ({
-  nombre: "",
-  correo: "",
-  identificacion: "",
-  telefono: "",
-})
-/* A quien agenda se le piden todos los datos; a cada acompañante, nombre e identificación. */
-const completa = (p: DatosPersona, i: number) =>
-  p.nombre.trim() &&
-  p.identificacion.trim() &&
-  (i > 0 || (/.+@.+\..+/.test(p.correo.trim()) && p.telefono.trim()))
-
 const mayuscula = (s: string) => s.replace(/^./, (c) => c.toUpperCase())
 
 function Grupo({
@@ -54,17 +39,18 @@ function Grupo({
 
 /**
  * Formulario para agendar una visita dentro de la ficha, sin abrir otra página.
- * Al agendar se pide iniciar sesión o registrarse; al volver, la visita queda agendada.
+ * Solo pide día y hora. Sin sesión, al agendar abre la ventana de inicio de sesión; al entrar, la visita queda pedida.
  */
 export function AgendaRapida({
   id,
   destino,
 }: {
   id: string
-  /** Con sesión iniciada: al agendar se va a esta página en vez de pedir la cuenta. */
+  /** Con sesión iniciada: página a la que se va al agendar. */
   destino?: string
 }) {
   const router = useRouter()
+  const sesion = useNombre()
   const sala =
     getOfertable(id)?.kind === "proyecto"
       ? "en la sala de ventas"
@@ -72,66 +58,17 @@ export function AgendaRapida({
   const calendario = useRef<HTMLDetailsElement>(null)
   const [dia, setDia] = useState(primerDia)
   const [hora, setHora] = useState<string | null>(null)
-  const [personas, setPersonas] = useState<DatosPersona[]>([vacia()])
-  const acompanantes = personas.length - 1
-  const cambiaPersona = (i: number, k: keyof DatosPersona, v: string) =>
-    setPersonas((a) => a.map((x, n) => (n === i ? { ...x, [k]: v } : x)))
-  const campo = (i: number, k: keyof DatosPersona) => ({
-    value: personas[i][k],
-    onChange: (e: React.ChangeEvent<HTMLInputElement>) =>
-      cambiaPersona(i, k, e.target.value),
-  })
-  const [pide, setPide] = useState(false)
-
-  const listo = !!hora && personas.every(completa)
-  const volver = encodeURIComponent(`/plataforma/visita/${id}`)
 
   function agendar(e: React.FormEvent) {
     e.preventDefault()
-    if (!listo || !hora) return
-    const pendiente: AgendaPendiente = { id, dia, hora, personas }
+    if (!hora) return
+    const pendiente: AgendaPendiente = { id, dia, hora }
     try {
       localStorage.setItem(CLAVE_AGENDA_PENDIENTE, JSON.stringify(pendiente))
     } catch {}
-    if (destino) router.push(destino)
-    else setPide(true)
-  }
-
-  if (pide) {
-    return (
-      <div className="flex flex-col gap-4">
-        <div
-          role="note"
-          className="flex flex-col gap-2 rounded-lg border-2 border-silver bg-accent px-5 py-[18px]"
-        >
-          <b className="font-heading text-xl leading-tight">Un último paso</b>
-          <span>
-            Para completar el agendamiento debes iniciar sesión o registrarte.
-            Cuando lo hagas, tu visita para el {hora && nombreDia(dia)}, a las{" "}
-            {hora && hora12(hora)}, queda agendada.
-          </span>
-        </div>
-        <Link
-          href={`/acceso?volver=${volver}`}
-          className={cn(buttonVariants(), "w-full")}
-        >
-          Crear cuenta
-        </Link>
-        <Link
-          href={`/acceso?modo=login&volver=${volver}`}
-          className={cn(buttonVariants({ variant: "outline" }), "w-full")}
-        >
-          Iniciar sesión
-        </Link>
-        <button
-          type="button"
-          onClick={() => setPide(false)}
-          className="mx-auto w-fit cursor-pointer font-semibold underline"
-        >
-          Cambiar los datos
-        </button>
-      </div>
-    )
+    const ruta = destino ?? `/plataforma/visita/${id}`
+    if (sesion) router.push(ruta)
+    else abrirAcceso("login", ruta)
   }
 
   return (
@@ -185,84 +122,11 @@ export function AgendaRapida({
         </div>
       </Grupo>
 
-      <Grupo titulo="3. Tus datos">
-        <Input
-          aria-label="Nombre completo"
-          placeholder="Nombre completo"
-          autoComplete="name"
-          {...campo(0, "nombre")}
-        />
-        <Input
-          type="email"
-          aria-label="Correo electrónico"
-          placeholder="Correo electrónico"
-          autoComplete="email"
-          {...campo(0, "correo")}
-        />
-        <Input
-          inputMode="numeric"
-          aria-label="Número de identificación"
-          placeholder="Identificación"
-          autoComplete="off"
-          {...campo(0, "identificacion")}
-        />
-        <PhoneInput aria-label="Teléfono" {...campo(0, "telefono")} />
-      </Grupo>
-
-      <Grupo
-        titulo={
-          <>
-            Acompañantes{" "}
-            <small className="ml-1 font-normal text-muted-foreground">
-              máximo {MAX_ACOMPANANTES}
-            </small>
-          </>
-        }
-      >
-        <div className="grid grid-cols-[2fr_1fr_1fr] gap-1.5">
-          {["Voy solo", "1", "2"].map((l, n) => (
-            <button
-              key={l}
-              type="button"
-              aria-pressed={acompanantes === n}
-              onClick={() =>
-                setPersonas((a) =>
-                  Array.from({ length: n + 1 }, (_, k) => a[k] ?? vacia())
-                )
-              }
-              className="min-h-9 cursor-pointer rounded-lg border border-border text-sm font-semibold transition-colors hover:border-primary aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-primary-foreground"
-            >
-              {l}
-            </button>
-          ))}
-        </div>
-        {personas.slice(1).map((_, k) => (
-          <fieldset key={k} className="mt-1 flex flex-col gap-2">
-            <legend className="mb-1.5 text-sm font-semibold">
-              Acompañante {k + 1}
-            </legend>
-            <Input
-              aria-label={`Nombre completo del acompañante ${k + 1}`}
-              placeholder="Nombre completo"
-              autoComplete="off"
-              {...campo(k + 1, "nombre")}
-            />
-            <Input
-              inputMode="numeric"
-              aria-label={`Número de identificación del acompañante ${k + 1}`}
-              placeholder="Identificación"
-              autoComplete="off"
-              {...campo(k + 1, "identificacion")}
-            />
-          </fieldset>
-        ))}
-      </Grupo>
-
-      <Button type="submit" className="w-full" disabled={!listo}>
+      <Button type="submit" className="w-full" disabled={!hora}>
         Agendar visita
       </Button>
       <p className="text-sm text-muted-foreground">
-        La visita dura 45 minutos. Compartimos estos datos con quien atiende.
+        La visita dura 45 minutos.
       </p>
     </form>
   )

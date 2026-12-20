@@ -27,6 +27,7 @@ import {
   hora12,
   nombreDia,
   type AgendaPendiente,
+  asistentes,
 } from "@/lib/agenda"
 import type { Ofertable } from "@/lib/ofertas"
 
@@ -68,13 +69,16 @@ export function VisitWizard({ o }: { o: Ofertable }) {
           .toUpperCase(),
         inmueble: o.name,
         inmuebleId: o.id,
-        personas: p.personas.length,
-        asistentes: p.personas,
+        personas: 1,
+        asistentes: asistentes(
+          localStorage.getItem("serrano:nombre") || "Camila Rodríguez",
+          1
+        ),
         corto: o.name.split(" ").at(-1) ?? o.name,
       })
       setDia(p.dia)
       setHora(p.hora)
-      setPersonas(Math.min(6, p.personas.length))
+      setPersonas(1)
       setPaso(2)
     } catch {}
   }, [o.id, o.name])

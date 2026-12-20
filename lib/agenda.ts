@@ -356,8 +356,6 @@ export type AgendaPendiente = {
   id: string
   dia: number
   hora: string
-  /** La primera es quien agenda; las otras (hasta 3) son sus acompañantes. */
-  personas: DatosPersona[]
 }
 
 /* ---- Visitas que la persona pidió en este navegador (demo sin servidor) ---- */
