@@ -47,8 +47,23 @@ export function useTipoCliente() {
   return useSyncExternalStore(subscribe, leerTipo, () => "propietario" as const)
 }
 
-export function guardarNombre(nombre: string, tipo?: TipoCliente) {
+const KEY_CORREO = "serrano:correo"
+
+export function leerSesion() {
+  let correo = ""
   try {
+    correo = localStorage.getItem(KEY_CORREO) ?? ""
+  } catch {}
+  return { nombre: read(), tipo: leerTipo(), correo }
+}
+
+export function guardarNombre(
+  nombre: string,
+  tipo?: TipoCliente,
+  correo?: string
+) {
+  try {
+    if (correo) localStorage.setItem(KEY_CORREO, correo)
     if (tipo) localStorage.setItem(KEY_TIPO, tipo)
     localStorage.setItem(KEY, nombre)
   } catch {}
@@ -59,6 +74,7 @@ export function cerrarSesion() {
   try {
     localStorage.removeItem(KEY)
     localStorage.removeItem(KEY_TIPO)
+    localStorage.removeItem(KEY_CORREO)
     /* Las visitas pedidas llevan datos personales: no quedan para la siguiente cuenta. */
     localStorage.removeItem(CLAVE_VISITAS)
   } catch {}

@@ -24,6 +24,7 @@ import {
 } from "@/components/platform/parts"
 import { RadioTiles } from "@/components/platform/parts"
 import { Photo } from "@/components/photo"
+import { conIdentidad } from "@/components/site/access-modal"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { Select } from "@/components/ui/input"
@@ -241,11 +242,15 @@ export function OwnerOffer({ p, o }: { p: Publicacion; o: Oferta }) {
                 <ContactAdvisorButton />
                 <Button
                   disabled={resp === "contraofertar" && contra <= 0}
-                  onClick={() =>
-                    resp === "contraofertar"
-                      ? setHecho("contraoferta")
-                      : setConfirma(true)
-                  }
+                  onClick={() => {
+                    if (resp === "rechazar") setConfirma(true)
+                    else
+                      conIdentidad(() =>
+                        resp === "contraofertar"
+                          ? setHecho("contraoferta")
+                          : setConfirma(true)
+                      )
+                  }}
                 >
                   {resp === "aceptar"
                     ? "Aceptar oferta"

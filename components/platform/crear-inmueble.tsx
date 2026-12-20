@@ -26,6 +26,7 @@ import {
   Opcional,
   PageHead,
 } from "@/components/platform/parts"
+import { conIdentidad } from "@/components/site/access-modal"
 import { Badge } from "@/components/ui/badge"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
@@ -401,7 +402,7 @@ export function CrearInmueble({
     const e = validar()
     setError(e)
     if (e) return
-    if (paso === 4) setEnviado(true)
+    if (paso === 4) conIdentidad(() => setEnviado(true))
     else setPaso(paso + 1)
   }
 

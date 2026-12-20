@@ -1,12 +1,23 @@
 "use client"
 
 import { X } from "lucide-react"
-import { usePathname, useSearchParams } from "next/navigation"
+import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { Suspense, useEffect, useRef, useState } from "react"
 
 import { AccessForm, type ModoAcceso } from "@/components/site/access-form"
+import {
+  pasoDe,
+  textosPaso,
+  VerificacionCuenta,
+} from "@/components/site/verificacion-cuenta"
 import { Dialog, DialogClose, DialogContent } from "@/components/ui/dialog"
 import { Tip } from "@/components/ui/tooltip"
+import {
+  type Cuenta,
+  cuentaDeSesion,
+  identidadVigente,
+} from "@/lib/identidad"
+import { guardarNombre } from "@/lib/session"
 
 const textos = {
   login: {
@@ -27,6 +38,21 @@ const EVENTO_ACCESO = "serrano:acceso"
 export function abrirAcceso(modo: ModoAcceso = "login", volver?: string) {
   window.dispatchEvent(
     new CustomEvent(EVENTO_ACCESO, { detail: { modo, volver: volver ?? null } })
+  )
+}
+
+const EVENTO_IDENTIDAD = "serrano:identidad"
+
+/**
+ * Publicar, ofertar y firmar exigen la identidad vigente: si lo está, sigue de una vez;
+ * si no, la pide en una ventana sobre la pantalla (sin perder lo que se lleva) y después sigue.
+ */
+export function conIdentidad(accion: () => void) {
+  const cuenta = cuentaDeSesion()
+  if (!cuenta) return abrirAcceso("login", window.location.pathname)
+  if (identidadVigente(cuenta)) return accion()
+  window.dispatchEvent(
+    new CustomEvent(EVENTO_IDENTIDAD, { detail: { cuenta, accion } })
   )
 }
 
@@ -56,6 +82,33 @@ function Modal() {
   const [abierto, setAbierto] = useState(false)
   const [modo, setModo] = useState<ModoAcceso>("login")
   const [volver, setVolver] = useState<string | null>(null)
+  const [cuenta, setCuenta] = useState<Cuenta | null>(null)
+  const router = useRouter()
+  /* Lo que la persona estaba haciendo cuando se le pidió validar la identidad. */
+  const [accion, setAccion] = useState<(() => void) | null>(null)
+  let texto = cuenta ? textosPaso[pasoDe(cuenta)] : textos[modo]
+  if (accion && cuenta && pasoDe(cuenta) === "identidad")
+    texto = {
+      title: "Valida tu identidad",
+      description:
+        "La necesitamos para publicar, ofertar y firmar. No pierdes lo que llevas.",
+    }
+
+  /* Al cerrar se olvida el paso; la cuenta pendiente se retoma al iniciar sesión. */
+  function cambiar(v: boolean) {
+    setAbierto(v)
+    if (!v) {
+      setCuenta(null)
+      setAccion(null)
+    }
+  }
+
+  function activar(c: Cuenta) {
+    cambiar(false)
+    if (accion) return accion()
+    guardarNombre(c.nombre.split(" ")[0], c.tipo, c.correo)
+    router.push(volver ?? "/plataforma?nuevo")
+  }
 
   const rutaAnterior = useRef(pathname)
   useEffect(() => {
@@ -103,6 +156,17 @@ function Modal() {
     return () => window.removeEventListener(EVENTO_ACCESO, alAbrir)
   }, [])
 
+  useEffect(() => {
+    function alPedirIdentidad(e: Event) {
+      const d = (e as CustomEvent<{ cuenta: Cuenta; accion: () => void }>).detail
+      setCuenta(d.cuenta)
+      setAccion(() => d.accion)
+      setAbierto(true)
+    }
+    window.addEventListener(EVENTO_IDENTIDAD, alPedirIdentidad)
+    return () => window.removeEventListener(EVENTO_IDENTIDAD, alPedirIdentidad)
+  }, [])
+
   /* /?acceso=login|registro (y &volver=…) abre la ventana y limpia la dirección. */
   const acceso = params.get("acceso")
   const destino = params.get("volver")
@@ -126,18 +190,28 @@ function Modal() {
   /* Al cambiar de página (por ejemplo "Olvidé mi contraseña"), la ventana se cierra. */
 
   return (
-    <Dialog open={abierto} onOpenChange={setAbierto}>
+    <Dialog open={abierto} onOpenChange={cambiar}>
       <DialogContent
-        title={textos[modo].title}
-        description={textos[modo].description}
+        title={texto.title}
+        description={texto.description}
         className="max-h-[calc(100dvh-32px)] max-w-[560px] gap-5 overflow-y-auto p-6 sm:p-8"
       >
-        <AccessForm
-          modo={modo}
-          onModo={setModo}
-          volver={volver}
-          onListo={() => setAbierto(false)}
-        />
+        {cuenta ? (
+          <VerificacionCuenta
+            cuenta={cuenta}
+            onCuenta={setCuenta}
+            onActiva={activar}
+            onCerrar={() => cambiar(false)}
+          />
+        ) : (
+          <AccessForm
+            modo={modo}
+            onModo={setModo}
+            volver={volver}
+            onListo={() => cambiar(false)}
+            onVerificar={setCuenta}
+          />
+        )}
         {/* Al final del orden de tabulación: así el foco inicial no cae en el botón (que abriría su tooltip y Escape lo cerraría primero). */}
         <Tip label="Cerrar">
           <DialogClose

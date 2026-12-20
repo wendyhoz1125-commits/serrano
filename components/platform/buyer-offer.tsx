@@ -16,6 +16,7 @@ import {
   Rows,
   Timeline,
 } from "@/components/platform/parts"
+import { conIdentidad } from "@/components/site/access-modal"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { formatCOP } from "@/lib/format"
@@ -379,7 +380,7 @@ export function BuyerOffer({ o: base }: { o: MiOferta }) {
                 >
                   Hacer otra oferta
                 </Link>
-                <Button onClick={() => setEstado("aceptada")}>
+                <Button onClick={() => conIdentidad(() => setEstado("aceptada"))}>
                   Aceptar contraoferta
                 </Button>
               </div>

@@ -1,5 +1,5 @@
 import type { Metadata } from "next"
-import Link from "@/components/site/link"
+import { BotonFirma } from "@/components/platform/boton-firma"
 import { notFound } from "next/navigation"
 import { FileText, ShieldCheck } from "lucide-react"
 
@@ -12,7 +12,7 @@ import {
   Timeline,
 } from "@/components/platform/parts"
 import { Badge } from "@/components/ui/badge"
-import { Button, buttonVariants } from "@/components/ui/button"
+import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { formatCOP } from "@/lib/format"
 import { getPublicacion, publicaciones } from "@/lib/ofertas"
@@ -141,9 +141,7 @@ export default async function Page({
 
           <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-5">
             <ContactAdvisorButton />
-            <Link href="/plataforma/vender" className={buttonVariants()}>
-              Firmar contrato
-            </Link>
+            <BotonFirma href="/plataforma/vender">Firmar contrato</BotonFirma>
           </div>
         </Card>
 

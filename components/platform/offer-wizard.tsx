@@ -17,6 +17,7 @@ import {
   Rows,
   Stepper,
 } from "@/components/platform/parts"
+import { conIdentidad } from "@/components/site/access-modal"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { Checkbox } from "@/components/ui/checkbox"
@@ -498,7 +499,10 @@ export function OfferWizard({ o }: { o: Ofertable }) {
               <Button variant="outline" onClick={() => setPaso(0)}>
                 ← Atrás
               </Button>
-              <Button disabled={!acepta} onClick={() => setPaso(2)}>
+              <Button
+                disabled={!acepta}
+                onClick={() => conIdentidad(() => setPaso(2))}
+              >
                 Enviar oferta
               </Button>
             </div>

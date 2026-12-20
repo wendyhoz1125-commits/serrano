@@ -5,6 +5,7 @@ import { Check } from "lucide-react"
 import { useState } from "react"
 
 import { Container } from "@/components/site/blocks"
+import { conIdentidad } from "@/components/site/access-modal"
 import { buttonVariants } from "@/components/ui/button"
 import { Field, Input, Label, Select } from "@/components/ui/input"
 import { cn } from "@/lib/utils"
@@ -69,7 +70,8 @@ export function PublishWizard() {
   function siguiente() {
     if (paso === 0 && !validarDatos()) return
     if (paso === 1 && !validarFotos()) return
-    setPaso((p) => p + 1)
+    if (paso === 2) conIdentidad(() => setPaso(3))
+    else setPaso((p) => p + 1)
   }
 
   return (

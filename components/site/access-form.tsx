@@ -7,6 +7,13 @@ import { useCallback, useState } from "react"
 import { Recaptcha } from "@/components/site/recaptcha"
 import { buttonVariants } from "@/components/ui/button"
 import { Field, Input, Label, PhoneInput, Select } from "@/components/ui/input"
+import {
+  buscarCuenta,
+  campoRepetido,
+  type Cuenta,
+  enviarCodigos,
+  guardarCuenta,
+} from "@/lib/identidad"
 import { guardarNombre } from "@/lib/session"
 import { cn } from "@/lib/utils"
 
@@ -18,11 +25,14 @@ export function AccessForm({
   onModo,
   volver,
   onListo,
+  onVerificar,
 }: {
   modo: ModoAcceso
   onModo: (m: ModoAcceso) => void
   volver: string | null
   onListo: () => void
+  /** La cuenta todavía no está activa: sigue la verificación. */
+  onVerificar: (cuenta: Cuenta) => void
 }) {
   const router = useRouter()
   const setModo = onModo
@@ -37,9 +47,7 @@ export function AccessForm({
   const empresa =
     modo === "registro" && (tipo === "inmobiliaria" || persona === "juridica")
 
-  function onSubmit(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault()
-    const d = new FormData(e.currentTarget)
+  function validar(d: FormData) {
     const val = (k: string) => String(d.get(k) ?? "").trim()
     const next: Record<string, string> = {}
     if (empresa) {
@@ -51,10 +59,12 @@ export function AccessForm({
         next.representante = "Escribe el nombre del representante legal."
       if (val("documento").replace(/[\s.-]/g, "").length < 5)
         next.documento = "Escribe el número de documento del representante."
-      if (val("telefono").replace(/\D/g, "").length < 7)
-        next.telefono = "Escribe un teléfono de contacto."
+      if (val("celular").replace(/\D/g, "").length < 10)
+        next.celular = "Escribe un celular con 10 dígitos."
     } else if (modo === "registro") {
       if (val("nombre").length < 3) next.nombre = "Escribe tu nombre completo."
+      if (val("documento").replace(/[\s.-]/g, "").length < 5)
+        next.documento = "Escribe tu número de documento."
       if (val("celular").replace(/\D/g, "").length < 10)
         next.celular = "Escribe tu celular con 10 dígitos."
     }
@@ -65,31 +75,76 @@ export function AccessForm({
     if (val("clave").length < 8) next.clave = "Debe tener mínimo 8 caracteres."
     if (modo === "registro" && !d.get("terminos"))
       next.terminos = "Para continuar, acepta los términos."
+    if (modo === "registro" && !d.get("biometricos"))
+      next.biometricos = "Sin esta autorización no podemos validar tu identidad."
     if (modo === "registro" && !captcha)
       next.captcha = "Confirma que no eres un robot."
+    return next
+  }
+
+  /* El dato errado avisa bajo el campo mientras se escribe. */
+  function onInput(e: React.FormEvent<HTMLFormElement>) {
+    const { name, value } = e.target as HTMLInputElement
+    if (!name || (!value && !errores[name])) return
+    const next = validar(new FormData(e.currentTarget))
+    setErrores((previos) => ({ ...previos, [name]: next[name] }))
+  }
+
+  function onSubmit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault()
+    const d = new FormData(e.currentTarget)
+    const val = (k: string) => String(d.get(k) ?? "").trim()
+    const next = validar(d)
     setErrores(next)
     if (Object.keys(next).length) return
-    const nombre =
-      modo === "login"
-        ? val("correo").split("@")[0]
-        : empresa
-          ? val("representante")
-          : val("nombre")
-    guardarNombre(
-      nombre.split(" ")[0],
-      modo === "registro"
-        ? empresa
-          ? "inmobiliaria"
-          : "propietario"
-        : undefined
-    )
-    /* Si venía de la plataforma, vuelve a donde estaba (solo rutas del propio sitio). */
-    onListo()
-    router.push(
-      volver && volver.startsWith("/") && !volver.startsWith("//")
-        ? volver
-        : "/plataforma"
-    )
+    const correo = val("correo").toLowerCase()
+
+    if (modo === "login") {
+      const cuenta = buscarCuenta(correo)
+      if (cuenta && cuenta.estado !== "activa") {
+        /* Retoma la verificación donde quedó. */
+        onVerificar(
+          cuenta.contactoVerificado || cuenta.estado === "revision"
+            ? cuenta
+            : (enviarCodigos(cuenta) ?? cuenta)
+        )
+        return
+      }
+      guardarNombre((cuenta?.nombre ?? correo.split("@")[0]).split(" ")[0], cuenta?.tipo, correo)
+      /* Si venía de la plataforma, vuelve a donde estaba (solo rutas del propio sitio). */
+      onListo()
+      router.push(
+        volver && volver.startsWith("/") && !volver.startsWith("//")
+          ? volver
+          : "/plataforma"
+      )
+      return
+    }
+
+    const datos = {
+      correo,
+      celular: val("celular"),
+      documento: empresa ? val("nit") : val("documento"),
+    }
+    const repetido = campoRepetido(datos)
+    if (repetido) {
+      const campo = repetido === "documento" && empresa ? "nit" : repetido
+      setErrores({
+        [campo]: "Ya hay una cuenta con este dato. Inicia sesión o recupera tu contraseña.",
+      })
+      return
+    }
+    const cuenta: Cuenta = {
+      ...datos,
+      nombre: empresa ? val("representante") : val("nombre"),
+      tipo: tipo === "inmobiliaria" ? "inmobiliaria" : "propietario",
+      empresa,
+      estado: "pendiente",
+      contactoVerificado: false,
+      intentos: 0,
+      envios: [],
+    }
+    onVerificar(enviarCodigos(guardarCuenta(cuenta)) ?? cuenta)
   }
 
   return (
@@ -124,7 +179,12 @@ export function AccessForm({
         ))}
       </div>
 
-      <form onSubmit={onSubmit} noValidate className="flex flex-col gap-5">
+      <form
+        onSubmit={onSubmit}
+        onInput={onInput}
+        noValidate
+        className="flex flex-col gap-5"
+      >
         {modo === "registro" && (
           <>
             <Field>
@@ -234,13 +294,46 @@ export function AccessForm({
           </>
         ) : (
           modo === "registro" && (
-            <Campo
-              id="nombre"
-              label="Nombre completo"
-              ayuda="Como aparece en tu documento."
-              error={errores.nombre}
-              autoComplete="name"
-            />
+            <>
+              <Campo
+                id="nombre"
+                label="Nombre completo"
+                ayuda="Como aparece en tu documento."
+                error={errores.nombre}
+                autoComplete="name"
+              />
+              <Field>
+                <Label htmlFor="documento">Documento de identidad</Label>
+                <div className="grid grid-cols-[130px_minmax(0,1fr)] gap-3">
+                  <Select
+                    name="tipo-documento"
+                    aria-label="Tipo de documento"
+                    value={tipoDoc}
+                    onChange={(e) => setTipoDoc(e.target.value)}
+                  >
+                    <option value="CC">C.C.</option>
+                    <option value="CE">C.E.</option>
+                    <option value="PA">Pasaporte</option>
+                  </Select>
+                  <Input
+                    id="documento"
+                    name="documento"
+                    aria-label="Número de documento"
+                    aria-invalid={!!errores.documento}
+                    aria-describedby={
+                      errores.documento ? "documento-error" : undefined
+                    }
+                    inputMode={tipoDoc === "PA" ? "text" : "numeric"}
+                    autoComplete="off"
+                  />
+                </div>
+                {errores.documento && (
+                  <p id="documento-error" role="alert" className="text-destructive">
+                    {errores.documento}
+                  </p>
+                )}
+              </Field>
+            </>
           )
         )}
         <Campo
@@ -259,15 +352,15 @@ export function AccessForm({
         />
         {modo === "registro" && (
           <Campo
-            id={empresa ? "telefono" : "celular"}
-            label={empresa ? "Teléfono de contacto" : "Celular"}
+            id="celular"
+            label={empresa ? "Celular de contacto" : "Celular"}
             ayuda={
               empresa
                 ? "Para avisar de visitas y ofertas."
                 : "Para avisarte de visitas y ofertas."
             }
             type="tel"
-            error={empresa ? errores.telefono : errores.celular}
+            error={errores.celular}
             autoComplete="tel-national"
           />
         )}
@@ -331,6 +424,23 @@ export function AccessForm({
                 {errores.terminos}
               </p>
             )}
+            <label className="mt-2 flex cursor-pointer items-start gap-3">
+              <input
+                type="checkbox"
+                name="biometricos"
+                aria-invalid={!!errores.biometricos}
+                className="mt-0.5 size-5 flex-none cursor-pointer accent-primary"
+              />
+              <span>
+                Autorizo el uso de mis datos biométricos (foto y rostro) para
+                validar mi identidad.
+              </span>
+            </label>
+            {errores.biometricos && (
+              <p role="alert" className="text-destructive">
+                {errores.biometricos}
+              </p>
+            )}
           </div>
         ) : (
           <div className="flex flex-wrap items-center justify-between gap-3">
@@ -362,8 +472,8 @@ export function AccessForm({
           {modo === "login"
             ? "¿Aún no tienes cuenta?"
             : empresa
-              ? "Después te pediremos la Cámara de Comercio y el RUT para verificar tu empresa o inmobiliaria."
-              : "Después elegirás qué quieres hacer: comprar, vender o ambas."}{" "}
+              ? "Después verificaremos al representante legal y el certificado de Cámara de Comercio."
+              : "Después verificaremos tu correo, tu celular y tu identidad."}{" "}
           {modo === "login" && (
             <button
               type="button"

@@ -3,6 +3,7 @@
 import { useState } from "react"
 
 import { Banner, DocRow } from "@/components/platform/parts"
+import { conIdentidad } from "@/components/site/access-modal"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { Checkbox } from "@/components/ui/checkbox"
@@ -52,7 +53,7 @@ export function FirmaVendedor({ ofertaId }: { ofertaId: string }) {
         <span>Revisé el documento y estoy de acuerdo.</span>
       </label>
       <div className="flex justify-end border-t border-border pt-5 max-sm:flex-col">
-        <Button disabled={!revisado} onClick={() => guardarMarca(marca)}>
+        <Button disabled={!revisado} onClick={() => conIdentidad(() => guardarMarca(marca))}>
           {t.boton}
         </Button>
       </div>

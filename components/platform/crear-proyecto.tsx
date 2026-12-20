@@ -31,6 +31,7 @@ import {
   Opcional,
   PageHead,
 } from "@/components/platform/parts"
+import { conIdentidad } from "@/components/site/access-modal"
 import { Badge } from "@/components/ui/badge"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
@@ -543,7 +544,7 @@ export function CrearProyecto({
     const e = validar()
     setError(e)
     if (e) return
-    if (paso === pasos.length - 1) setEnviado(true)
+    if (paso === pasos.length - 1) conIdentidad(() => setEnviado(true))
     else setPaso(paso + 1)
   }
   function ir(p: number) {

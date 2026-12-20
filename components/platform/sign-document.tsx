@@ -1,4 +1,4 @@
-import Link from "@/components/site/link"
+import { BotonFirma } from "@/components/platform/boton-firma"
 import { ContactAdvisorButton } from "@/components/platform/contact-advisor-button"
 import { ShieldCheck } from "lucide-react"
 
@@ -13,7 +13,6 @@ import {
   PageHead,
   Timeline,
 } from "@/components/platform/parts"
-import { buttonVariants } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import type { Cierre } from "@/lib/cierre"
 import { formatCOP } from "@/lib/format"
@@ -95,9 +94,9 @@ export function SignDocument({ c }: { c: Cierre }) {
 
           <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-5">
             <ContactAdvisorButton />
-            <Link href={`${base}/pago`} className={buttonVariants()}>
+            <BotonFirma href={`${base}/pago`}>
               Firmar y continuar al pago
-            </Link>
+            </BotonFirma>
           </div>
         </Card>
 
