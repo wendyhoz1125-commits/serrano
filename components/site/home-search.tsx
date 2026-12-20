@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils"
 
 const destinos = [
   ["proyectos", "Proyectos"],
-  ["ventas", "Ventas"],
+  ["ventas", "Usados"],
 ] as const
 
 type Destino = (typeof destinos)[number][0]

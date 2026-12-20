@@ -273,7 +273,7 @@ export function Listing({
         <Link href="/" className="underline-offset-4 hover:underline">
           Inicio
         </Link>{" "}
-        › <span aria-current="page">Ventas</span>
+        › <span aria-current="page">Usados</span>
       </nav>
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
         <div className="flex flex-wrap items-baseline gap-x-3">

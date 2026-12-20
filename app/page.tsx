@@ -49,8 +49,8 @@ const faq: [string, string][] = [
     "Sí. Desde tu cuenta cargas los datos y las fotos y lo publicas. La misma cuenta sirve para comprar y para vender.",
   ],
   [
-    "¿Qué diferencia hay entre Ventas y Proyectos?",
-    "En Ventas encuentras inmuebles disponibles para comprar. En Proyectos ves obras de constructoras, con sus planos, precios y fechas de entrega.",
+    "¿Qué diferencia hay entre Usados y Proyectos?",
+    "En Usados encuentras inmuebles disponibles para comprar. En Proyectos ves obras de constructoras, con sus planos, precios y fechas de entrega.",
   ],
   [
     "¿Cómo contrato un seguro para mi inmueble?",
@@ -293,7 +293,7 @@ export default function Home() {
         </div>
       </Container>
 
-      {/* Ventas */}
+      {/* Usados */}
       <Container className="mt-20">
         <SectionHead
           eyebrow="Inmuebles disponibles"

@@ -16,9 +16,9 @@ const temas = [
     "Mi cuenta",
     "Crea tu cuenta, inicia sesión y elige si quieres comprar, vender o ambas.",
   ],
-  ["Ventas", "Comprar un inmueble", "Busca, agenda visitas y haz tu oferta."],
+  ["Usados", "Comprar un inmueble", "Busca, agenda visitas y haz tu oferta."],
   [
-    "Ventas",
+    "Usados",
     "Vender mi inmueble",
     "Registra tus datos, sube las fotos.",
   ],

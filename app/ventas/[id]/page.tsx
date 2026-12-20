@@ -56,7 +56,7 @@ export default async function PropertyPage({
       <BackBar
         href="/ventas"
         label="Volver a los resultados"
-        crumbs={`Ventas › ${p.city.split(",")[0]} › ${p.name}`}
+        crumbs={`Usados › ${p.city.split(",")[0]} › ${p.name}`}
       />
       <Gallery tone={p.tone} name={p.name} />
 
