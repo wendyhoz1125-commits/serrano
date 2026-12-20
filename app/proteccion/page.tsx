@@ -5,7 +5,7 @@ import {
   Container,
   SectionHead,
 } from "@/components/site/blocks"
-import { CotizadorSeguro } from "@/components/site/cotizadores"
+import { CotizadorSeguro } from "@/components/site/cotizador-seguro"
 import Link from "@/components/site/link"
 import { ServicePage } from "@/components/site/service-page"
 import { buttonVariants } from "@/components/ui/button"
