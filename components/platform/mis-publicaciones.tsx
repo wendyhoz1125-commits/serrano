@@ -16,6 +16,18 @@ import {
 } from "lucide-react"
 import { useMemo, useState } from "react"
 
+import { ConfirmDialog } from "@/components/platform/confirm-dialog"
+import { conIdentidad } from "@/components/site/access-modal"
+import {
+  AVISO_DIAS,
+  fechaCambio,
+  mostrarPub,
+  ocultarPub,
+  renovarPub,
+  retirarPub,
+  usePubCambios,
+} from "@/lib/publicaciones"
+
 import { Photo } from "@/components/photo"
 import { ComoFunciona, Reporte } from "@/components/platform/parts"
 import { AutoCloseMenus } from "@/components/site/auto-close-menus"
@@ -49,6 +61,8 @@ const estados: Estado[] = [
   "Cambios solicitados",
   "Publicado",
   "Oculta",
+  "Vencida",
+  "Retirada",
   "Rechazado",
 ]
 
@@ -65,6 +79,8 @@ const etapaPublicacion: Record<Estado, string> = {
   "Firma de contrato": firma,
   Publicado: firma,
   Oculta: firma,
+  Vencida: "Contrato terminado.",
+  Retirada: "Contrato terminado.",
 }
 
 type Accion = {
@@ -82,14 +98,47 @@ type Accion = {
 const ic = "size-[18px]"
 
 type Cambios = {
-  alternar: (id: string) => void
+  ocultar: (id: string) => void
+  mostrar: (id: string) => void
   pedirEliminar: (p: Publicacion) => void
+  pedirRetirar: (p: Publicacion) => void
+  pedirRenovar: (p: Publicacion) => void
+  verHistorial: (p: Publicacion) => void
 }
+
+/** Con una oferta aceptada no se puede editar, ocultar ni retirar: hay que desistir. */
+const conOfertaAceptada = (p: Publicacion) =>
+  p.ofertas.some((o) => o.estado === "aceptada")
 
 function acciones(
   p: Publicacion,
-  { alternar, pedirEliminar }: Cambios
+  {
+    ocultar,
+    mostrar,
+    pedirEliminar,
+    pedirRetirar,
+    pedirRenovar,
+    verHistorial,
+  }: Cambios
 ): Accion[] {
+  const historial: Accion = {
+    label: "Ver historial",
+    onClick: () => verHistorial(p),
+    icon: <Eye aria-hidden className={ic} />,
+  }
+  const renovar: Accion = {
+    label: "Renovar contrato",
+    onClick: () => pedirRenovar(p),
+    icon: <Pencil aria-hidden className={ic} />,
+  }
+  const retirar: Accion = {
+    label: "Retirar publicación",
+    onClick: () => pedirRetirar(p),
+    icon: <TriangleAlert aria-hidden className={ic} />,
+    peligro: true,
+  }
+  const bloqueada = conOfertaAceptada(p)
+  const porVencer = p.contratoDias !== undefined && p.contratoDias <= AVISO_DIAS
   const ofertas = `/plataforma/vender/ofertas/${p.id}`
   const asesor: Accion = {
     label: "Contactar con un asesor",
@@ -171,14 +220,33 @@ function acciones(
         },
         asesor,
       ]
-    case "Oculta":
+    case "Vencida":
+      return [{ ...renovar, principal: true }, historial]
+    case "Retirada":
       return [
         {
-          label: "Mostrar publicación",
-          onClick: () => alternar(p.id),
-          icon: <Eye aria-hidden className={ic} />,
+          label: "Publicar de nuevo",
+          href:
+            p.tipo === "proyecto"
+              ? "/plataforma/publicar/proyecto"
+              : "/plataforma/publicar",
+          icon: <Pencil aria-hidden className={ic} />,
           principal: true,
         },
+        historial,
+      ]
+    case "Oculta":
+      return [
+        ...(bloqueada
+          ? []
+          : [
+              {
+                label: "Mostrar publicación",
+                onClick: () => mostrar(p.id),
+                icon: <Eye aria-hidden className={ic} />,
+                principal: true,
+              },
+            ]),
         ...(p.ofertas.length > 0
           ? [
               {
@@ -188,11 +256,17 @@ function acciones(
               },
             ]
           : []),
-        {
-          label: "Editar",
-          href: `/plataforma/publicar/editar-${p.tipo === "proyecto" ? "proyecto" : "inmueble"}`,
-          icon: <Pencil aria-hidden className={ic} />,
-        },
+        ...(bloqueada
+          ? []
+          : [
+              {
+                label: "Editar",
+                href: `/plataforma/publicar/editar-${p.tipo === "proyecto" ? "proyecto" : "inmueble"}`,
+                icon: <Pencil aria-hidden className={ic} />,
+              },
+              retirar,
+            ]),
+        historial,
       ]
     default:
       return [
@@ -211,16 +285,23 @@ function acciones(
               },
             ]
           : []),
-        {
-          label: "Editar",
-          href: `/plataforma/publicar/editar-${p.tipo === "proyecto" ? "proyecto" : "inmueble"}`,
-          icon: <Pencil aria-hidden className={ic} />,
-        },
-        {
-          label: "Ocultar publicación",
-          onClick: () => alternar(p.id),
-          icon: <EyeOff aria-hidden className={ic} />,
-        },
+        ...(porVencer ? [renovar] : []),
+        ...(bloqueada
+          ? []
+          : [
+              {
+                label: "Editar",
+                href: `/plataforma/publicar/editar-${p.tipo === "proyecto" ? "proyecto" : "inmueble"}`,
+                icon: <Pencil aria-hidden className={ic} />,
+              },
+              {
+                label: "Ocultar publicación",
+                onClick: () => ocultar(p.id),
+                icon: <EyeOff aria-hidden className={ic} />,
+              },
+              retirar,
+            ]),
+        historial,
       ]
   }
 }
@@ -297,6 +378,10 @@ function resumen(p: Publicacion) {
   const nuevas = p.ofertas.filter((o) => o.estado === "nueva").length
   if (p.estado === "Oculta")
     return "No aparece en la web. Puedes mostrarla cuando quieras."
+  if (p.estado === "Vencida")
+    return "El contrato venció y la publicación se ocultó. Renueva el contrato para publicarla de nuevo."
+  if (p.estado === "Retirada")
+    return "Retiraste la publicación y el contrato terminó, sin costo."
   if (p.estado !== "Publicado") return p.texto
   const partes = [p.texto.replace(/\.$/, "")]
   if (p.vistas) partes.push(`${p.vistas.toLocaleString("es-CO")} vistas`)
@@ -323,7 +408,9 @@ function Tarjeta({ p, cambios }: { p: Publicacion; cambios: Cambios }) {
               href={
                 p.estado === "Rechazado"
                   ? `/plataforma/vender/no-aprobada/${p.id}`
-                  : `/plataforma/${p.tipo === "proyecto" ? "proyectos" : "ventas"}/${p.id}`
+                  : p.estado === "Vencida" || p.estado === "Retirada"
+                    ? `/plataforma/vender/estado/${p.id}`
+                    : `/plataforma/${p.tipo === "proyecto" ? "proyectos" : "ventas"}/${p.id}`
               }
               className="after:absolute after:inset-0 after:rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
             >
@@ -341,6 +428,28 @@ function Tarjeta({ p, cambios }: { p: Publicacion; cambios: Cambios }) {
           {formatCOP(p.precio)}
         </span>
         <span>{detalle(p)}</span>
+        {conOfertaAceptada(p) &&
+          (p.estado === "Publicado" || p.estado === "Oculta") && (
+            <span className="text-[14px] text-muted-foreground">
+              Tiene una oferta aceptada: no puedes editar, ocultar ni retirar.
+              Para salir del negocio debes desistir.
+              {p.contratoDias !== undefined &&
+                p.contratoDias <= AVISO_DIAS &&
+                " El contrato se mantiene hasta que termine."}
+            </span>
+          )}
+        {(p.estado === "Publicado" || p.estado === "Oculta") &&
+          p.contratoDias !== undefined && (
+            <span className="relative z-10 flex flex-wrap items-center gap-2 text-[14px] text-muted-foreground">
+              {p.contratoDias <= AVISO_DIAS && (
+                <Badge variant="info">
+                  Contrato vence en {p.contratoDias} días
+                </Badge>
+              )}
+              {p.contratoDias > AVISO_DIAS &&
+                `Contrato vigente · vence en ${p.contratoDias} días`}
+            </span>
+          )}
         {prog && (
           <div
             role="progressbar"
@@ -394,18 +503,39 @@ export function MisPublicaciones() {
   const [estado, setEstado] = useState<"" | Estado>("")
   const [q, setQ] = useState("")
   const [pagina, setPagina] = useState(1)
-  const [ocultas, setOcultas] = useState<string[]>([])
   const [eliminadas, setEliminadas] = useState<string[]>([])
   const [aEliminar, setAEliminar] = useState<Publicacion | null>(null)
-  const alternar = (id: string) =>
-    setOcultas((l) => (l.includes(id) ? l.filter((x) => x !== id) : [...l, id]))
+  const [aRetirar, setARetirar] = useState<Publicacion | null>(null)
+  const [aRenovar, setARenovar] = useState<Publicacion | null>(null)
+  const [conHistorial, setConHistorial] = useState<Publicacion | null>(null)
+  const datos = usePubCambios()
   const lista = useMemo<Publicacion[]>(
     () =>
       publicaciones
         .filter((p) => !eliminadas.includes(p.id))
-        .map((p) => (ocultas.includes(p.id) ? { ...p, estado: "Oculta" } : p)),
-    [ocultas, eliminadas]
+        .map((p) => ({
+          ...p,
+          estado: datos.estados[p.id] ?? p.estado,
+          texto:
+            p.estado === "Vencida" &&
+            (datos.estados[p.id] ?? p.estado) !== "Vencida"
+              ? "Contrato renovado: vuelve a estar en línea."
+              : p.texto,
+          contratoDias: datos.dias[p.id] ?? p.contratoDias,
+        })),
+    [datos, eliminadas]
   )
+  const abiertas = (p: Publicacion) =>
+    p.ofertas.filter((o) => o.estado === "nueva" || o.estado === "contraoferta")
+      .length + (p.visitas ?? 0)
+  const cambios: Cambios = {
+    ocultar: ocultarPub,
+    mostrar: mostrarPub,
+    pedirEliminar: setAEliminar,
+    pedirRetirar: setARetirar,
+    pedirRenovar: setARenovar,
+    verHistorial: setConHistorial,
+  }
 
   const publicadas = lista.filter((p) => p.estado === "Publicado")
   const numeros: [string, number][] = [
@@ -469,10 +599,88 @@ export function MisPublicaciones() {
         </DialogContent>
       </Dialog>
 
+      <ConfirmDialog
+        open={aRetirar !== null}
+        onOpenChange={(v) => !v && setARetirar(null)}
+        titulo={`¿Retirar «${aRetirar?.nombre ?? ""}»?`}
+        texto="La publicación sale de la web y el contrato de corretaje termina. Es gratis mientras no haya una oferta aceptada."
+        filas={[
+          ["Contrato", "Termina hoy, sin costo"],
+          [
+            "Visitas y ofertas abiertas",
+            aRetirar && abiertas(aRetirar)
+              ? `${abiertas(aRetirar)} se cierran y avisamos a cada persona`
+              : "No hay ninguna",
+          ],
+        ]}
+        cancelar="Mejor no"
+        confirmar="Sí, retirar"
+        destructiva
+        onConfirm={() =>
+          aRetirar && retirarPub(aRetirar.id, abiertas(aRetirar))
+        }
+      />
+
+      <ConfirmDialog
+        open={aRenovar !== null}
+        onOpenChange={(v) => !v && setARenovar(null)}
+        titulo={`Renovar el contrato de «${aRenovar?.nombre ?? ""}»`}
+        texto="Firmas de nuevo con firma digital. La comisión y las demás condiciones no cambian."
+        filas={[
+          ["Nuevo plazo", "6 meses desde hoy"],
+          ["Quién firma", "Todos los propietarios"],
+        ]}
+        cancelar="Ahora no"
+        confirmar="Firmar y renovar"
+        onConfirm={() =>
+          aRenovar &&
+          conIdentidad(() =>
+            renovarPub(aRenovar.id, aRenovar.estado === "Vencida")
+          )
+        }
+      />
+
+      <Dialog
+        open={conHistorial !== null}
+        onOpenChange={(v) => !v && setConHistorial(null)}
+      >
+        <DialogContent
+          title="Historial"
+          description={`Qué cambió en «${conHistorial?.nombre ?? ""}», quién y cuándo.`}
+        >
+          <ul className="flex max-h-72 flex-col overflow-y-auto">
+            {(conHistorial ? (datos.historial[conHistorial.id] ?? []) : []).map(
+              (c, k) => (
+                <li
+                  key={k}
+                  className="flex flex-col gap-0.5 border-t border-border py-3 first:border-t-0"
+                >
+                  <b>{c.que}</b>
+                  <span className="text-[14px] text-muted-foreground">
+                    {c.quien} · {fechaCambio(c.cuando)}
+                  </span>
+                </li>
+              )
+            )}
+            {conHistorial &&
+              !(datos.historial[conHistorial.id] ?? []).length && (
+                <li className="py-3 text-muted-foreground">
+                  Todavía no hay cambios.
+                </li>
+              )}
+          </ul>
+          <DialogFooter>
+            <DialogClose render={<Button variant="outline" />}>
+              Cerrar
+            </DialogClose>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
       <ComoFunciona
         pasos={[
           "Creas tu inmueble",
-          "Serrano lo revisa en 1 a 2 días hábiles",
+          "Validamos tus documentos al instante",
           "Firmas el contrato y lo publicamos",
         ]}
       />
@@ -530,11 +738,7 @@ export function MisPublicaciones() {
       ) : (
         <section className="flex flex-col gap-4">
           {visibles.map((p) => (
-            <Tarjeta
-              key={p.id}
-              p={p}
-              cambios={{ alternar, pedirEliminar: setAEliminar }}
-            />
+            <Tarjeta key={p.id} p={p} cambios={cambios} />
           ))}
         </section>
       )}

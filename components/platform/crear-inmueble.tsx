@@ -278,7 +278,7 @@ export function CrearInmueble({
   const [error, setError] = useState("")
 
   // 1 · Información del inmueble
-  const [matricula, setMatricula] = useState("")
+  const [matricula, setMatricula] = useState(editar ? "300-999999" : "")
   const [tipo, setTipo] = useState("Apartamento")
   const [estado, setEstado] = useState<"Usado" | "Nuevo">("Usado")
   const [ciudad, setCiudad] = useState("Bucaramanga, Santander")
@@ -332,6 +332,9 @@ export function CrearInmueble({
   const [telP, setTelP] = useState("")
   const [correoP, setCorreoP] = useState("")
   const [observ, setObserv] = useState("")
+  const [refirmado, setRefirmado] = useState(false)
+  /* Lo que había al abrir: al editar se compara para saber qué cambió. */
+  const [inicial] = useState({ matricula, ciudad, barrio, direccion, venta })
   const [masDuenos, setMasDuenos] = useState<"Sí" | "No">("No")
   const [otros, setOtros] = useState([{ nombre: "", doc: "" }])
 
@@ -389,7 +392,8 @@ export function CrearInmueble({
     Object.entries(subidos).map(([k, v]) => [k, validarDocumento(v)])
   )
   const todosLosDocs = [...docsInmueble, ...(!aPropio ? [PODER] : [])]
-  const nombresOtros = masDuenos === "Sí" ? otros.map((o) => o.nombre.trim()).filter(Boolean) : []
+  const nombresOtros =
+    masDuenos === "Sí" ? otros.map((o) => o.nombre.trim()).filter(Boolean) : []
 
   function validar(): string {
     if (paso === 0) {
@@ -437,7 +441,8 @@ export function CrearInmueble({
       if (
         masDuenos === "Sí" &&
         otros.some(
-          (o) => o.nombre.trim().length < 2 || o.doc.replace(/\D/g, "").length < 5
+          (o) =>
+            o.nombre.trim().length < 2 || o.doc.replace(/\D/g, "").length < 5
         )
       )
         return "Escribe el nombre y el documento de cada propietario."
@@ -498,6 +503,34 @@ export function CrearInmueble({
           <span className="rounded-full border border-border bg-accent px-4 py-1.5 font-semibold">
             {nombre} · {ciudadCorta}
           </span>
+          {venta !== inicial.venta && (
+            <p className="max-w-[560px] text-[14px] text-muted-foreground">
+              Cambiaste el precio: no hace falta firmar otra vez, porque la
+              comisión es un porcentaje. Quienes ya ofertaron conservan sus
+              condiciones y les avisamos.
+            </p>
+          )}
+          {(matricula !== inicial.matricula ||
+            ciudad !== inicial.ciudad ||
+            barrio !== inicial.barrio ||
+            direccion !== inicial.direccion) &&
+            (refirmado ? (
+              <p role="status" className="font-semibold text-success">
+                Firmaste el contrato de nuevo con la comisión recalculada.
+              </p>
+            ) : (
+              <div className="flex max-w-[560px] flex-col items-center gap-3">
+                <p role="status">
+                  <b>Cambiaste la ubicación o la matrícula.</b> Recalculamos la
+                  comisión ({pct(porcentaje)} % + IVA) y hay que firmar el
+                  contrato de nuevo. Mientras tanto sigue en línea la versión
+                  anterior.
+                </p>
+                <Button onClick={() => conIdentidad(() => setRefirmado(true))}>
+                  Firmar el contrato de nuevo
+                </Button>
+              </div>
+            ))}
         </Card>
         <div className={g2}>
           <Card>
@@ -725,8 +758,8 @@ export function CrearInmueble({
         {duplicada ? (
           <>
             <p role="alert" className="text-destructive">
-              Este inmueble ya tiene un anuncio activo. Si el otro anuncio no
-              es tuyo, un asesor lo revisa.
+              Este inmueble ya tiene un anuncio activo. Si el otro anuncio no es
+              tuyo, un asesor lo revisa.
             </p>
             <ContactAdvisorButton
               className="w-fit"
@@ -1122,6 +1155,14 @@ export function CrearInmueble({
         </div>
       </div>
 
+      {editar && (
+        <Note title="Cambiar el precio no exige firmar otra vez">
+          La comisión es un porcentaje. Quienes ya ofertaron conservan sus
+          condiciones y les avisamos del cambio. Si cambias la ubicación o la
+          matrícula, sí hay que firmar el contrato de nuevo.
+        </Note>
+      )}
+
       <div className="flex flex-col gap-4">
         <b className="text-lg">Comisión de Serrano</b>
         <div className={g2}>
@@ -1136,7 +1177,8 @@ export function CrearInmueble({
               {formatCOP(Math.round(venta * minima))}
             </output>
             <Ayuda>
-              Por ser {tipoCuenta === "inmobiliaria" ? "inmobiliaria" : "propietario"}.
+              Por ser{" "}
+              {tipoCuenta === "inmobiliaria" ? "inmobiliaria" : "propietario"}.
               Se cobra al firmar la escritura de venta.
             </Ayuda>
           </Field>
@@ -1389,13 +1431,17 @@ export function CrearInmueble({
             {otros.map((o, k) => (
               <div key={k} className={g2}>
                 <Field>
-                  <Label htmlFor={`ci-on${k}`}>Nombre del propietario {k + 2}</Label>
+                  <Label htmlFor={`ci-on${k}`}>
+                    Nombre del propietario {k + 2}
+                  </Label>
                   <Input
                     id={`ci-on${k}`}
                     value={o.nombre}
                     onChange={(e) =>
                       setOtros((l) =>
-                        l.map((x, j) => (j === k ? { ...x, nombre: e.target.value } : x))
+                        l.map((x, j) =>
+                          j === k ? { ...x, nombre: e.target.value } : x
+                        )
                       )
                     }
                   />
@@ -1409,7 +1455,9 @@ export function CrearInmueble({
                     onChange={(e) =>
                       setOtros((l) =>
                         l.map((x, j) =>
-                          j === k ? { ...x, doc: e.target.value.replace(/\D/g, "") } : x
+                          j === k
+                            ? { ...x, doc: e.target.value.replace(/\D/g, "") }
+                            : x
                         )
                       )
                     }
@@ -1566,8 +1614,8 @@ export function CrearInmueble({
       <div className="flex flex-col gap-1">
         <h2 className="text-[26px] leading-tight">Revisa y envía a Serrano</h2>
         <p className="text-muted-foreground">
-          Mira que todo esté bien. Al enviar, lo validamos de forma automática; con
-          tu firma del contrato queda publicado.
+          Mira que todo esté bien. Al enviar, lo validamos de forma automática;
+          con tu firma del contrato queda publicado.
         </p>
       </div>
       <Resumen titulo="Inmueble" paso={0} ir={ir}>

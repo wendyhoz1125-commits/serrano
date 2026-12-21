@@ -99,10 +99,14 @@ export type Publicacion = {
     | "Cambios solicitados"
     | "Borrador"
     | "Rechazado"
+    | "Retirada"
+    | "Vencida"
   texto: string
   /** Ajustes que pidió Serrano (solo en «Cambios solicitados»): paso del asistente (0-4, igual en inmuebles y proyectos) y qué corregir. */
   observaciones?: { paso: number; texto: string }[]
   revisadoPor?: string
+  /** Días que le quedan al contrato de corretaje (6 meses desde la firma). */
+  contratoDias?: number
   vistas?: number
   visitas?: number
   ofertas: Oferta[]
@@ -120,6 +124,8 @@ export const estadoPublicacion: Record<
   Publicado: { texto: "Publicado", variante: "success" },
   Oculta: { texto: "Oculta", variante: "secondary" },
   Rechazado: { texto: "Rechazado", variante: "secondary" },
+  Retirada: { texto: "Retirada", variante: "secondary" },
+  Vencida: { texto: "Vencida", variante: "secondary" },
 }
 
 export const publicaciones: Publicacion[] = [
@@ -155,8 +161,7 @@ export const publicaciones: Publicacion[] = [
     tone: 4,
     tipo: "inmueble",
     estado: "En revisión",
-    texto:
-      "Enviado el 8 de nov. Serrano lo revisa y te avisa en 1 a 2 días hábiles.",
+    texto: "Enviado el 8 de nov. Estamos validando los documentos.",
     ofertas: [],
   },
   {
@@ -180,6 +185,7 @@ export const publicaciones: Publicacion[] = [
     tipo: "inmueble",
     estado: "Publicado",
     texto: "En línea desde el 2 de nov.",
+    contratoDias: 12,
     vistas: 1240,
     visitas: 4,
     ofertas: [
@@ -352,8 +358,7 @@ export const publicaciones: Publicacion[] = [
     tone: 2,
     tipo: "proyecto",
     estado: "En revisión",
-    texto:
-      "Enviado el 12 de nov. Serrano lo revisa y te avisa en 1 a 2 días hábiles.",
+    texto: "Enviado el 12 de nov. Estamos validando los documentos.",
     ofertas: [],
   },
   {
@@ -378,6 +383,29 @@ export const publicaciones: Publicacion[] = [
     estado: "Rechazado",
     texto:
       "No se publicó: documentos no válidos. Puedes enviar una publicación nueva.",
+    ofertas: [],
+  },
+  {
+    id: "apartamento-mirador-del-rio",
+    nombre: "Apartamento Mirador del Río",
+    ciudad: "Bucaramanga, Santander",
+    precio: 365_000_000,
+    tone: 5,
+    tipo: "inmueble",
+    estado: "Vencida",
+    texto: "El contrato venció el 3 de dic.",
+    contratoDias: 0,
+    ofertas: [],
+  },
+  {
+    id: "casa-los-pinos",
+    nombre: "Casa Los Pinos",
+    ciudad: "Floridablanca, Santander",
+    precio: 520_000_000,
+    tone: 1,
+    tipo: "inmueble",
+    estado: "Retirada",
+    texto: "La retiraste el 28 de nov.",
     ofertas: [],
   },
 ]
