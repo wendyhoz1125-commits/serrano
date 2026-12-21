@@ -27,7 +27,7 @@ import {
   type EstadoMiOferta,
   type MiOferta,
 } from "@/lib/ofertas"
-import { useOfertaConAvance } from "@/lib/avance"
+import { guardarMarca, useMarcas, useOfertaConAvance } from "@/lib/avance"
 import { NOTARIA } from "@/lib/cierre"
 import { etapaComprador } from "@/lib/etapas"
 import { cn } from "@/lib/utils"
@@ -83,9 +83,85 @@ function Comparar({ o }: { o: MiOferta }) {
   )
 }
 
+/** Plazo vigente y, en la demostración, enlaces para simular lo que pasa si algo falla. */
+function Plazo({
+  titulo,
+  texto,
+  demos,
+}: {
+  titulo: string
+  texto: string
+  demos: { texto: string; onClick: () => void }[]
+}) {
+  return (
+    <div
+      role="note"
+      className="flex flex-col gap-1.5 rounded-lg border border-border bg-muted px-4 py-3.5"
+    >
+      <b>{titulo}</b>
+      <span className="text-[14px]">{texto}</span>
+      {demos.map((d) => (
+        <button
+          key={d.texto}
+          type="button"
+          onClick={d.onClick}
+          className="cursor-pointer self-start text-left text-[14px] text-muted-foreground underline"
+        >
+          Demostración: {d.texto}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+/** La compra se detuvo: cayó el plazo, apareció un embargo o el banco negó el crédito. */
+function CompraDetenida({
+  o,
+  titulo,
+  tono,
+  texto,
+  filas,
+}: {
+  o: MiOferta
+  titulo: string
+  tono: "info" | "warn"
+  texto: string
+  filas: [string, string][]
+}) {
+  const item = getOfertable(o.ofertableId)!
+  return (
+    <>
+      <PageHead
+        title={titulo}
+        subtitle={`${item.name} · ${item.city}`}
+        actions={
+          <BackLink href="/plataforma/mis-ofertas">Mis ofertas</BackLink>
+        }
+      />
+      <Banner tone={tono} title={titulo}>
+        {texto}
+      </Banner>
+      <Card>
+        <Rows items={filas} />
+      </Card>
+      <div className="flex flex-wrap gap-3 max-sm:w-full max-sm:flex-col">
+        <Link
+          href={`/plataforma/oferta/${item.id}`}
+          className={buttonVariants()}
+        >
+          Hacer otra oferta
+        </Link>
+        <ContactAdvisorButton />
+      </div>
+    </>
+  )
+}
+
 /** Estado de una oferta del comprador: enviada, contraoferta o aceptada. */
 export function BuyerOffer({ o: base }: { o: MiOferta }) {
   const o = useOfertaConAvance(base)
+  const marcas = useMarcas()
+  const marca = (m: string) => `${base.id}:${m}`
   const item = getOfertable(o.ofertableId)!
   const [cambio, setEstado] = useState<EstadoMiOferta | "retirada" | null>(null)
   const estado = cambio ?? o.estado
@@ -138,6 +214,68 @@ export function BuyerOffer({ o: base }: { o: MiOferta }) {
         </div>
       </>
     )
+  }
+
+  if (estado === "aceptada" && !o.escriturado) {
+    if (marcas.includes(marca("caida")))
+      return (
+        <CompraDetenida
+          o={o}
+          titulo="La aceptación cayó"
+          tono="warn"
+          texto={
+            o.apartadoPagado
+              ? "No firmaste la promesa ni pagaste el 10 % en 5 días hábiles. Cuenta como desistimiento de quien no cumplió."
+              : "No pagaste el 1 % en 3 días hábiles. El inmueble vuelve a estar disponible y se reactivan las ofertas que estaban en espera. No se te cobró nada."
+          }
+          filas={[
+            [
+              "Motivo",
+              o.apartadoPagado
+                ? "Plazo de la promesa vencido"
+                : "Plazo del apartado vencido",
+            ],
+            [
+              "Tu dinero",
+              o.apartadoPagado
+                ? "Se aplica la regla de desistimiento"
+                : "No se hizo ningún cobro",
+            ],
+          ]}
+        />
+      )
+    if (marcas.includes(marca("embargo")))
+      return (
+        <CompraDetenida
+          o={o}
+          titulo="Detuvimos la compra"
+          tono="warn"
+          texto="El certificado de tradición nuevo muestra un embargo sobre el inmueble. Para protegerte, la compra se detiene y te devolvemos el 1 % completo."
+          filas={[
+            ["Motivo", "Embargo en el certificado de tradición"],
+            [
+              "Devolución",
+              `${formatCOP(Math.round(monto * 0.01))} (el 1 % completo)`,
+            ],
+          ]}
+        />
+      )
+    if (marcas.includes(marca("credito-negado")))
+      return (
+        <CompraDetenida
+          o={o}
+          titulo="Se deshizo la compra"
+          tono="info"
+          texto="El banco negó tu crédito, así que la promesa condicionada a su aprobación queda sin efecto. Es una causa ajena: te devolvemos todo lo que pagaste."
+          filas={[
+            ["Motivo", "Crédito negado"],
+            [
+              "Devolución",
+              `${formatCOP(Math.round(monto * 0.11))} (el 1 % y el 10 %)`,
+            ],
+          ]}
+        />
+      )
   }
 
   if (estado === "aceptada" && o.escriturado) {
@@ -238,6 +376,30 @@ export function BuyerOffer({ o: base }: { o: MiOferta }) {
             </>
           )}
         </ResultCard>
+        {!pagado && o.pago !== "contado" && (
+          <Plazo
+            titulo="Tu crédito debe estar aprobado 15 días antes de las escrituras"
+            texto={
+              marcas.includes(marca("ampliado"))
+                ? "Las partes ya ampliaron el plazo una vez: no se puede ampliar otra vez."
+                : "Si el banco demora, las partes pueden ampliar el plazo una sola vez."
+            }
+            demos={[
+              {
+                texto: "simular que el banco negó el crédito",
+                onClick: () => guardarMarca(marca("credito-negado")),
+              },
+              ...(marcas.includes(marca("ampliado"))
+                ? []
+                : [
+                    {
+                      texto: "simular que el banco demora y ampliar el plazo",
+                      onClick: () => guardarMarca(marca("ampliado")),
+                    },
+                  ]),
+            ]}
+          />
+        )}
         <div className="grid gap-5 md:grid-cols-2">
           <Card>
             <h3 className="text-2xl">Lo que sigue</h3>
@@ -316,6 +478,33 @@ export function BuyerOffer({ o: base }: { o: MiOferta }) {
             </>
           )}
         </ResultCard>
+        {o.apartadoPagado ? (
+          <Plazo
+            titulo="Tienes 5 días hábiles para la promesa"
+            texto="Firmas de forma digital con todos los dueños y pagas el 10 % (hasta el 17 de noviembre). Antes de generarla pedimos un certificado de tradición nuevo. Si pagas con crédito, la promesa queda condicionada a su aprobación."
+            demos={[
+              {
+                texto: "simular un embargo en el certificado nuevo",
+                onClick: () => guardarMarca(marca("embargo")),
+              },
+              {
+                texto: "simular que venció el plazo",
+                onClick: () => guardarMarca(marca("caida")),
+              },
+            ]}
+          />
+        ) : (
+          <Plazo
+            titulo="Tienes 3 días hábiles para apartar"
+            texto="Paga el 1 % hasta el 12 de noviembre; el dinero lo guarda la fiduciaria. Mientras tu pago está en proceso, el plazo se detiene. Si no pagas a tiempo, la aceptación cae y se reactivan las otras ofertas."
+            demos={[
+              {
+                texto: "simular que venció el plazo",
+                onClick: () => guardarMarca(marca("caida")),
+              },
+            ]}
+          />
+        )}
         <div className="grid gap-5 md:grid-cols-2">
           <Card>
             <h3 className="text-2xl">Lo que sigue</h3>
@@ -380,7 +569,9 @@ export function BuyerOffer({ o: base }: { o: MiOferta }) {
                 >
                   Hacer otra oferta
                 </Link>
-                <Button onClick={() => conIdentidad(() => setEstado("aceptada"))}>
+                <Button
+                  onClick={() => conIdentidad(() => setEstado("aceptada"))}
+                >
                   Aceptar contraoferta
                 </Button>
               </div>

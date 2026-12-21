@@ -368,7 +368,8 @@ export function PaymentFlow({
           <p className="max-w-[640px] text-lg">
             Vas a pagar <b>{formatCOP(monto)}</b> en un sitio seguro.{" "}
             <b>No cierres esta ventana:</b> al terminar vuelves a Serrano y ves
-            el resultado.
+            el resultado. Mientras el pago está en proceso, tu plazo se detiene
+            y solo cuenta el pago confirmado.
           </p>
           <span className="rounded-full border border-border bg-accent px-4 py-1.5 font-semibold">
             {referencia}
@@ -461,7 +462,9 @@ export function PaymentFlow({
       {etapa === "fallido" && (
         <Banner tone="warn" title="No pudimos completar tu pago">
           La pasarela no recibió la aprobación de tu banco. No se hizo ningún
-          cobro. Puedes intentarlo otra vez o usar otra forma de pago.
+          cobro. Puedes intentarlo otra vez o usar otra forma de pago; tu plazo
+          sigue corriendo. Si por error pagas dos veces, te devolvemos lo
+          repetido.
         </Banner>
       )}
 
