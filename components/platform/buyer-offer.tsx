@@ -162,6 +162,9 @@ export function BuyerOffer({ o: base }: { o: MiOferta }) {
   const o = useOfertaConAvance(base)
   const marcas = useMarcas()
   const marca = (m: string) => `${base.id}:${m}`
+  const liqLista = ["validada", "comprador", "vendedor"].every((k) =>
+    marcas.includes(marca(`liq-${k}`))
+  )
   const item = getOfertable(o.ofertableId)!
   const [cambio, setEstado] = useState<EstadoMiOferta | "retirada" | null>(null)
   const estado = cambio ?? o.estado
@@ -350,12 +353,21 @@ export function BuyerOffer({ o: base }: { o: MiOferta }) {
                 <Link href="/financiacion" className={buttonVariants()}>
                   Continuar con mi crédito
                 </Link>
-                <Link
-                  href={`${base}/saldo`}
-                  className={buttonVariants({ variant: "outline" })}
-                >
-                  Pagar el saldo
-                </Link>
+                {liqLista ? (
+                  <Link
+                    href={`${base}/saldo`}
+                    className={buttonVariants({ variant: "outline" })}
+                  >
+                    Pagar el saldo
+                  </Link>
+                ) : (
+                  <Link
+                    href={`${base}/liquidacion`}
+                    className={buttonVariants({ variant: "outline" })}
+                  >
+                    Ver la liquidación de costos
+                  </Link>
+                )}
               </>
             )
           }

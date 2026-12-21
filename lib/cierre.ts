@@ -57,3 +57,62 @@ export function getCierre(ofertaId: string): Cierre | undefined {
 
 /** Ofertas que ya llegaron a un acuerdo (o a una contraoferta que se puede aceptar). */
 export const idsConCierre = ["of-002", "of-003", "of-004", "of-005"]
+
+/* ---- Liquidación de costos (flujo 7) ---- */
+
+const COMISION_URBANO = 0.05
+const IVA_COMISION = 0.19
+
+export type FilaLiquidacion = {
+  concepto: string
+  quien: string
+  valor: number | null
+  nota?: string
+}
+
+/** Lo que paga cada parte al cierre. Valores de ejemplo hasta que los entregue el servidor. */
+export function liquidacion(c: Cierre): FilaLiquidacion[] {
+  const comision = Math.round(c.acordado * COMISION_URBANO)
+  return [
+    { concepto: "Saldo del precio (89 %)", quien: "Comprador", valor: c.saldo },
+    {
+      concepto: "Comisión de Serrano (5 %)",
+      quien: "Vendedor",
+      valor: comision,
+    },
+    {
+      concepto: "IVA de la comisión (19 %)",
+      quien: "Vendedor",
+      valor: Math.round(comision * IVA_COMISION),
+      nota: "En línea aparte",
+    },
+    {
+      concepto: "Gastos de notaría (0,27 %)",
+      quien: "Por mitades",
+      valor: Math.round(c.acordado * 0.0027),
+    },
+    {
+      concepto: "Impuesto de beneficencia y registro",
+      quien: "Comprador",
+      valor: Math.round(c.acordado * 0.01),
+      nota: "Aproximado",
+    },
+    {
+      concepto: "Retención en la fuente (1 %)",
+      quien: "Vendedor",
+      valor: Math.round(c.acordado * 0.01),
+    },
+    {
+      concepto: "Pago de la hipoteca",
+      quien: "Vendedor",
+      valor: null,
+      nota: "No aplica",
+    },
+  ]
+}
+
+/** Lo que se gira al vendedor: el precio menos comisión, IVA y retención. */
+export function giroAlVendedor(c: Cierre) {
+  const f = liquidacion(c)
+  return c.acordado - (f[1].valor ?? 0) - (f[2].valor ?? 0) - (f[5].valor ?? 0)
+}

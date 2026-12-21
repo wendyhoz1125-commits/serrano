@@ -1,7 +1,6 @@
 "use client"
 
 import { FileText } from "lucide-react"
-import { useState } from "react"
 
 import { ContactAdvisorButton } from "@/components/platform/contact-advisor-button"
 import {
@@ -26,7 +25,7 @@ import {
   useMarcas,
   useOfertaConAvance,
 } from "@/lib/avance"
-import { NOTARIA, type Cierre } from "@/lib/cierre"
+import { NOTARIA, giroAlVendedor, liquidacion, type Cierre } from "@/lib/cierre"
 import { formatCOP } from "@/lib/format"
 import { marcaFirmaVendedor } from "@/components/platform/firma-vendedor"
 
@@ -35,13 +34,18 @@ const demo =
 
 /** Respuesta a la cita: confirmar que se asiste o pedir otra fecha. */
 function useCita(marca: string) {
-  const confirmada = useMarcas().includes(marca)
-  const [otraFecha, setOtraFecha] = useState(false)
+  const marcas = useMarcas()
+  const confirmada = marcas.includes(marca)
+  const reprogramada = marcas.includes(`${marca}:r1`)
+  const desiste = marcas.includes(`${marca}:r2`)
   return {
     confirmada,
-    otraFecha: otraFecha && !confirmada,
+    reprogramada: reprogramada && !confirmada && !desiste,
+    desiste: desiste && !confirmada,
     confirmar: () => guardarMarca(marca),
-    pedirOtraFecha: () => setOtraFecha(true),
+    /** Se reprograma una sola vez; a la segunda es desistimiento. */
+    pedirOtraFecha: () =>
+      guardarMarca(reprogramada ? `${marca}:r2` : `${marca}:r1`),
   }
 }
 
@@ -54,24 +58,28 @@ function AvisoCita({ cita }: { cita: CitaEstado }) {
         Tu asesor te acompaña en la notaría.
       </Banner>
     )
-  if (cita.otraFecha)
+  if (cita.desiste)
     return (
-      <Banner tone="info" title="Pediste otra fecha">
-        Tu asesor la coordina con la notaría y te avisa.
+      <Banner tone="warn" title="Es la segunda reprogramación">
+        La cita solo se reprograma una vez. A la segunda se toma como
+        desistimiento de quien no asiste, y tu asesor te explica cómo sigue.
+      </Banner>
+    )
+  if (cita.reprogramada)
+    return (
+      <Banner tone="info" title="Reprogramaste la cita">
+        Tu asesor la coordina con la notaría y te avisa. Solo se reprograma una
+        vez: si pides otra fecha, cuenta como desistimiento.
       </Banner>
     )
   return null
 }
 
 function BotonesCita({ cita }: { cita: CitaEstado }) {
-  if (cita.confirmada) return null
+  if (cita.confirmada || cita.desiste) return null
   return (
     <div className="flex flex-wrap justify-end gap-3 max-sm:flex-col-reverse">
-      <Button
-        variant="outline"
-        disabled={cita.otraFecha}
-        onClick={cita.pedirOtraFecha}
-      >
+      <Button variant="outline" onClick={cita.pedirOtraFecha}>
         Pedir otra fecha
       </Button>
       <Button onClick={cita.confirmar}>Confirmar que asisto</Button>
@@ -282,7 +290,101 @@ export function EscriturasFirmadas({ c }: { c: Cierre }) {
           </div>
         </Card>
       </div>
+      <CierreFinal c={c} />
     </>
+  )
+}
+
+/** Después de firmar: registro, desembolso del crédito (si hay) y giro al vendedor con la entrega. */
+function CierreFinal({ c }: { c: Cierre }) {
+  const marcas = useMarcas()
+  const id = c.oferta.id
+  const devuelto = marcas.includes(`${id}:registro-devuelto`)
+  const registrada = marcas.includes(`${id}:registrada`)
+  const credito = c.oferta.pago !== "contado"
+  const desembolsado = marcas.includes(`${id}:desembolsado`)
+  const entregado = marcas.includes(`${id}:entregado`)
+  const f = liquidacion(c)
+  const fila = (k: number) => formatCOP(f[k].valor ?? 0)
+
+  if (entregado)
+    return (
+      <>
+        <Banner tone="ok" title="Vendido: entregaron el inmueble">
+          La fiduciaria descontó la comisión y el IVA, y giró el resto al
+          vendedor. La entrega quedó con acta firmada. Avisamos a ambos.
+        </Banner>
+        <Card>
+          <h3 className="text-2xl">Cómo se giró el dinero</h3>
+          <Rows
+            items={[
+              ["Precio", formatCOP(c.acordado)],
+              ["Comisión de Serrano (5 %)", `− ${fila(1)}`],
+              ["IVA de la comisión", `− ${fila(2)}`],
+              ["Retención en la fuente", `− ${fila(5)}`],
+              ["Girado al vendedor", formatCOP(giroAlVendedor(c))],
+            ]}
+          />
+        </Card>
+      </>
+    )
+
+  const paso = !registrada
+    ? devuelto
+      ? "El registro devolvió el trámite"
+      : "En registro"
+    : credito && !desembolsado
+      ? "Esperando el desembolso del crédito"
+      : "Giro y entrega"
+  const texto = !registrada
+    ? devuelto
+      ? "La oficina de registro lo devolvió. El asesor corrige y lo presenta otra vez."
+      : "Se pide un certificado nuevo con el comprador como dueño."
+    : credito && !desembolsado
+      ? "El banco gira el crédito directo al vendedor tras el registro. El asesor lo confirma con soporte; si no llega, avisamos al banco y al comprador y no se entrega."
+      : "La fiduciaria descuenta la comisión y el IVA, gira el resto al vendedor y se entrega con acta firmada."
+
+  return (
+    <Card>
+      <h3 className="text-2xl">{paso}</h3>
+      <p>{texto}</p>
+      {!registrada && !devuelto && (
+        <button
+          type="button"
+          className={demo}
+          onClick={() => guardarMarca(`${id}:registro-devuelto`)}
+        >
+          Demostración: simular que el registro devuelve el trámite
+        </button>
+      )}
+      {!registrada && (
+        <button
+          type="button"
+          className={demo}
+          onClick={() => guardarMarca(`${id}:registrada`)}
+        >
+          Demostración: simular que quedó registrada
+        </button>
+      )}
+      {registrada && credito && !desembolsado && (
+        <button
+          type="button"
+          className={demo}
+          onClick={() => guardarMarca(`${id}:desembolsado`)}
+        >
+          Demostración: simular que el banco desembolsó el crédito
+        </button>
+      )}
+      {registrada && (!credito || desembolsado) && (
+        <button
+          type="button"
+          className={demo}
+          onClick={() => guardarMarca(`${id}:entregado`)}
+        >
+          Demostración: simular el giro y la entrega con acta
+        </button>
+      )}
+    </Card>
   )
 }
 
