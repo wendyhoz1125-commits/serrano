@@ -24,7 +24,13 @@ import {
   Segmentado,
   textarea,
 } from "@/components/platform/crear-inmueble"
-import { NOTARIALES, RETENCION } from "@/components/platform/calcular-recibes"
+import {
+  COMISIONES,
+  NOTARIALES,
+  RETENCION,
+} from "@/components/platform/calcular-recibes"
+import { PublicarFinal } from "@/components/platform/publicar-final"
+import { useTipoCliente } from "@/lib/session"
 import {
   BackLink,
   MoneyInput,
@@ -266,6 +272,7 @@ export function CrearProyecto({
 }) {
   const [paso, setPaso] = useState(0)
   const [enviado, setEnviado] = useState(false)
+  const tipoCuenta = useTipoCliente()
   const [error, setError] = useState("")
 
   // 1 · Proyecto
@@ -537,7 +544,7 @@ export function CrearProyecto({
     if (paso === 3 && !aPropio && !subidos[PODER])
       return "Sube el poder firmado por el representante legal."
     if (paso === 4 && !declaro)
-      return "Marca la declaración para enviar a revisión."
+      return "Marca la declaración para enviar."
     return ""
   }
   function continuar() {
@@ -553,6 +560,18 @@ export function CrearProyecto({
   }
 
   /* ---------- Pantalla de éxito ---------- */
+  if (enviado && !editar)
+    return (
+      <PublicarFinal
+        proyecto
+        nombre={nombre}
+        ciudad={`${ciudadCorta} · ${total} inmuebles`}
+        precio={precioDesde}
+        porcentaje={COMISIONES[tipoCuenta].urbano}
+        otrosDuenos={[]}
+        conAsesor
+      />
+    )
   if (enviado) {
     return (
       <>
@@ -564,13 +583,9 @@ export function CrearProyecto({
             {editar ? "Actualizaste tu proyecto" : "Creaste tu proyecto"}
           </h1>
           <p className="max-w-[560px]">
-            {editar
-              ? "Enviamos los cambios a revisión."
-              : "Lo enviamos a revisión."}{" "}
-            <b>{editar ? "Se publican" : "Todavía no está publicado:"}</b>{" "}
-            {editar
-              ? "cuando Serrano los apruebe."
-              : "se publica cuando Serrano lo apruebe."}
+            Validamos los cambios al instante. <b>Si pasan</b>, se aplican de
+            una vez; si no, sigue en línea la versión anterior y te explicamos
+            el motivo.
           </p>
           <span className="rounded-full border border-border bg-accent px-4 py-1.5 font-semibold">
             {nombre} · {ciudadCorta} · {total} inmuebles
@@ -1700,7 +1715,7 @@ export function CrearProyecto({
     <div key="4" className="flex flex-col gap-[22px]">
       {titulo(
         "Revisa y envía a Serrano",
-        "Mira que todo esté bien. Después de enviar, Serrano lo revisa antes de publicarlo."
+        "Mira que todo esté bien. Al enviar, lo validamos de forma automática; con tu firma del contrato queda publicado."
       )}
       <Resumen titulo="Proyecto" paso={0} ir={ir}>
         <Datos
@@ -1980,7 +1995,7 @@ export function CrearProyecto({
                 Guardar borrador
               </Link>
               <Button onClick={continuar} className="max-sm:w-full">
-                {paso === pasos.length - 1 ? "Enviar a revisión" : "Continuar"}
+                {paso === pasos.length - 1 ? "Enviar" : "Continuar"}
               </Button>
             </div>
           </div>
@@ -1999,24 +2014,24 @@ export function CrearProyecto({
               <span>
                 {editar ? (
                   <>
-                    Tus cambios <b>no se publican</b> todavía. Serrano los
-                    revisa en 1 a 2 días hábiles y te avisa si los aprueba o si
-                    necesita ajustes.
+                    Validamos tus cambios <b>al instante</b>. Si pasan, se
+                    aplican de una vez; si no, sigue en línea la versión
+                    anterior y te explicamos el motivo.
                   </>
                 ) : (
                   <>
-                    Tu proyecto queda creado pero <b>no se publica</b>. Serrano
-                    lo revisa en 1 a 2 días hábiles y te avisa si lo aprueba o
-                    si necesita ajustes.
+                    Validamos tu proyecto <b>al instante</b>, firmas el
+                    contrato de corretaje y queda publicado. No hay que esperar
+                    una revisión.
                   </>
                 )}
               </span>
             </div>
           ) : (
-            <Note title="Serrano revisa antes de publicar">
+            <Note title="Todo es automático">
               {editar
-                ? "Actualizas tu publicación y envías los cambios. Se publican cuando Serrano los aprueba."
-                : "Creas tu proyecto y lo envías. Se publica solo cuando Serrano lo aprueba."}
+                ? "Actualizas tu publicación y envías los cambios. Se validan al instante."
+                : "Creas tu proyecto, lo envías y firmas el contrato. Se publica sin esperar una revisión."}
             </Note>
           )}
 

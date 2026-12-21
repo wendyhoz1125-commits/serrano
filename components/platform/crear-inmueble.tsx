@@ -32,8 +32,21 @@ import { Button, buttonVariants } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Field, Input, Label, Select } from "@/components/ui/input"
-import { NOTARIALES, RETENCION } from "@/components/platform/calcular-recibes"
+import {
+  COMISIONES,
+  NOTARIALES,
+  RETENCION,
+} from "@/components/platform/calcular-recibes"
+import { ContactAdvisorButton } from "@/components/platform/contact-advisor-button"
+import { PublicarFinal } from "@/components/platform/publicar-final"
 import { formatCOP } from "@/lib/format"
+import {
+  comision,
+  IVA,
+  matriculaPublicada,
+  validarDocumento,
+} from "@/lib/publicar"
+import { useTipoCliente } from "@/lib/session"
 import { cn } from "@/lib/utils"
 
 const pasos = [
@@ -265,6 +278,7 @@ export function CrearInmueble({
   const [error, setError] = useState("")
 
   // 1 · Información del inmueble
+  const [matricula, setMatricula] = useState("")
   const [tipo, setTipo] = useState("Apartamento")
   const [estado, setEstado] = useState<"Usado" | "Nuevo">("Usado")
   const [ciudad, setCiudad] = useState("Bucaramanga, Santander")
@@ -298,6 +312,12 @@ export function CrearInmueble({
   )
   const [canon, setCanon] = useState(0)
   const [entrega, setEntrega] = useState("")
+  const tipoCuenta = useTipoCliente()
+  /* La zona la define el servidor por geolocalización; en la demostración siempre es urbana. */
+  const minima = COMISIONES[tipoCuenta].urbano
+  const [mayor, setMayor] = useState("")
+  const [atiendeVisitas, setAtiendeVisitas] = useState<"Sí" | "No">("Sí")
+  const [quiereAsesor, setQuiereAsesor] = useState<"Sí" | "No">("No")
 
   // 3 · Contacto y propietario
   const [nombreC, setNombreC] = useState("")
@@ -312,6 +332,8 @@ export function CrearInmueble({
   const [telP, setTelP] = useState("")
   const [correoP, setCorreoP] = useState("")
   const [observ, setObserv] = useState("")
+  const [masDuenos, setMasDuenos] = useState<"Sí" | "No">("No")
+  const [otros, setOtros] = useState([{ nombre: "", doc: "" }])
 
   // 4 · Documentos y fotografías
   const [fotos, setFotos] = useState<string[]>([])
@@ -319,8 +341,11 @@ export function CrearInmueble({
     "Certificado de tradición y libertad": "certificado.pdf",
   })
   const [archivos, setArchivos] = useState<Record<string, File>>({})
+  const [rechazos, setRechazos] = useState<Record<string, number>>({})
   function elegirArchivo(titulo: string, f?: File) {
     if (!f) return
+    if (validarDocumento(f.name).estado === "rechazado")
+      setRechazos((r) => ({ ...r, [titulo]: (r[titulo] ?? 0) + 1 }))
     setSubidos((s) => ({ ...s, [titulo]: f.name }))
     setArchivos((a) => ({ ...a, [titulo]: f }))
     setError("")
@@ -356,9 +381,22 @@ export function CrearInmueble({
   const libre = gravamen === "Libre de deuda"
   const arrendado = disponibilidad === "Arrendado"
   const docsInmueble = documentos.map(([t]) => t)
+  const duplicada = matriculaPublicada(matricula)
+  const pedida = Number(mayor.replace(",", ".")) / 100
+  const porcentaje = mayor === "" || pedida < minima ? minima : pedida
+  const com = comision(venta, porcentaje)
+  const resultados = Object.fromEntries(
+    Object.entries(subidos).map(([k, v]) => [k, validarDocumento(v)])
+  )
+  const todosLosDocs = [...docsInmueble, ...(!aPropio ? [PODER] : [])]
+  const nombresOtros = masDuenos === "Sí" ? otros.map((o) => o.nombre.trim()).filter(Boolean) : []
 
   function validar(): string {
     if (paso === 0) {
+      if (matricula.trim().length < 5)
+        return "Escribe la matrícula inmobiliaria."
+      if (duplicada)
+        return "Este inmueble ya tiene un anuncio activo. Si el otro anuncio no es tuyo, pide que un asesor lo revise."
       if (barrio.trim().length < 2) return "Escribe el barrio."
       if (esApto && conjunto.trim().length < 2)
         return "Escribe el nombre del conjunto o edificio."
@@ -375,7 +413,13 @@ export function CrearInmueble({
         if (banos < 1) return "Indica cuántos baños tiene."
       }
     }
-    if (paso === 1 && !(venta > 0)) return "Escribe el precio de venta."
+    if (paso === 1) {
+      if (!(venta > 0)) return "Escribe el precio de venta."
+      if (mayor !== "" && pedida < minima)
+        return `La comisión no puede ser menor a ${pct(minima)} %.`
+      if (mayor !== "" && pedida > 0.2)
+        return "La comisión no puede ser mayor a 20 %."
+    }
     if (paso === 2) {
       if (nombreC.trim().length < 2) return "Escribe tu nombre."
       if (apellidoC.trim().length < 2) return "Escribe tu apellido."
@@ -390,11 +434,24 @@ export function CrearInmueble({
         if (telP.replace(/\D/g, "").length < 7)
           return "Escribe el teléfono del propietario."
       }
+      if (
+        masDuenos === "Sí" &&
+        otros.some(
+          (o) => o.nombre.trim().length < 2 || o.doc.replace(/\D/g, "").length < 5
+        )
+      )
+        return "Escribe el nombre y el documento de cada propietario."
     }
-    if (paso === 3 && !aPropio && !subidos[PODER])
-      return "Sube el poder firmado por el propietario."
-    if (paso === 4 && !declaro)
-      return "Marca la declaración para enviar a revisión."
+    if (paso === 3) {
+      const falta = todosLosDocs.filter((t) => !subidos[t])
+      if (falta.length)
+        return `Para enviar, sube todos los documentos. Faltan ${falta.length}.`
+      if (todosLosDocs.some((t) => resultados[t]?.estado === "bloqueado"))
+        return "Con embargo, demanda o extinción de dominio no se puede publicar."
+      if (todosLosDocs.some((t) => resultados[t]?.estado === "rechazado"))
+        return "Cambia los documentos marcados: no pasaron la revisión."
+    }
+    if (paso === 4 && !declaro) return "Marca la declaración para enviar."
     return ""
   }
 
@@ -412,6 +469,17 @@ export function CrearInmueble({
   }
 
   /* ---------- Pantalla de éxito ---------- */
+  if (enviado && !editar)
+    return (
+      <PublicarFinal
+        nombre={nombre}
+        ciudad={ciudadCorta}
+        precio={venta}
+        porcentaje={porcentaje}
+        otrosDuenos={nombresOtros}
+        conAsesor={quiereAsesor === "Sí" || atiendeVisitas === "No"}
+      />
+    )
   if (enviado) {
     return (
       <>
@@ -423,13 +491,9 @@ export function CrearInmueble({
             {editar ? `Actualizaste tu ${editar}` : "Creaste tu inmueble"}
           </h1>
           <p className="max-w-[560px]">
-            {editar
-              ? "Enviamos los cambios a revisión."
-              : "Lo enviamos a revisión."}{" "}
-            <b>{editar ? "Se publican" : "Todavía no está publicado:"}</b>{" "}
-            {editar
-              ? "cuando Serrano los apruebe."
-              : "se publica cuando Serrano lo apruebe."}
+            Validamos los cambios al instante. <b>Si pasan</b>, se aplican de
+            una vez; si no, sigue en línea la versión anterior y te explicamos
+            el motivo.
           </p>
           <span className="rounded-full border border-border bg-accent px-4 py-1.5 font-semibold">
             {nombre} · {ciudadCorta}
@@ -441,9 +505,8 @@ export function CrearInmueble({
             <ol aria-label="Estado del inmueble" className="flex flex-col">
               {[
                 ["done", "Enviado", "Hoy"],
-                ["now", "Revisión", "Tarda de 1 a 2 días hábiles"],
-                ["todo", "Firma de contrato", "Firmas el contrato con Serrano"],
-                ["todo", "Publicado", "Tu inmueble aparece en la web"],
+                ["now", "Validación", "Automática, en segundos"],
+                ["todo", "Cambios aplicados", "Se actualiza la publicación"],
               ].map(([s, t, d], k, a) => (
                 <li
                   key={t}
@@ -549,6 +612,30 @@ export function CrearInmueble({
         <div className="flex min-w-0 flex-1 basis-56 flex-col gap-0.5">
           <b>{t}</b>
           <span className="text-muted-foreground">{archivo ?? d}</span>
+          {archivo && resultados[id]?.estado === "ok" && (
+            <span className="text-[14px] font-semibold text-success">
+              Revisado: cumple
+            </span>
+          )}
+          {archivo && resultados[id] && resultados[id].estado !== "ok" && (
+            <span
+              role={resultados[id].estado === "nota" ? "status" : "alert"}
+              className={cn(
+                "text-[14px]",
+                resultados[id].estado === "nota"
+                  ? "text-muted-foreground"
+                  : "font-semibold text-destructive"
+              )}
+            >
+              {"mensaje" in resultados[id] ? resultados[id].mensaje : ""}
+            </span>
+          )}
+          {(rechazos[id] ?? 0) >= 2 && (
+            <ContactAdvisorButton
+              className="mt-1 w-fit"
+              detalle={`Ayuda con el documento: ${t}`}
+            />
+          )}
         </div>
         {archivo && (
           <details data-autoclose className="relative @min-[560px]:hidden">
@@ -625,6 +712,31 @@ export function CrearInmueble({
           Con estos datos las personas encuentran tu inmueble.
         </p>
       </div>
+
+      <Field>
+        <Label htmlFor="ci-matricula">Matrícula inmobiliaria</Label>
+        <Input
+          id="ci-matricula"
+          value={matricula}
+          onChange={(e) => setMatricula(e.target.value)}
+          placeholder="Ej. 300-123456"
+          aria-invalid={duplicada}
+        />
+        {duplicada ? (
+          <>
+            <p role="alert" className="text-destructive">
+              Este inmueble ya tiene un anuncio activo. Si el otro anuncio no
+              es tuyo, un asesor lo revisa.
+            </p>
+            <ContactAdvisorButton
+              className="w-fit"
+              detalle={`Anuncio repetido, matrícula ${matricula}`}
+            />
+          </>
+        ) : (
+          <Ayuda>Aparece en el certificado de tradición y libertad.</Ayuda>
+        )}
+      </Field>
 
       <div className="flex flex-col gap-2.5">
         <b>Tipo de inmueble</b>
@@ -1011,6 +1123,77 @@ export function CrearInmueble({
       </div>
 
       <div className="flex flex-col gap-4">
+        <b className="text-lg">Comisión de Serrano</b>
+        <div className={g2}>
+          <Field>
+            <Label htmlFor="ci-comision">
+              Comisión mínima, {pct(minima)} %
+            </Label>
+            <output
+              id="ci-comision"
+              className="flex min-h-10 w-full items-center rounded-lg bg-muted px-3 text-base font-medium"
+            >
+              {formatCOP(Math.round(venta * minima))}
+            </output>
+            <Ayuda>
+              Por ser {tipoCuenta === "inmobiliaria" ? "inmobiliaria" : "propietario"}.
+              Se cobra al firmar la escritura de venta.
+            </Ayuda>
+          </Field>
+          <Field>
+            <Label htmlFor="ci-mayor">
+              Ofrecer una comisión mayor, en %
+              <Opcional />
+            </Label>
+            <Input
+              id="ci-mayor"
+              inputMode="decimal"
+              value={mayor}
+              onChange={(e) => setMayor(e.target.value.replace(/[^\d.,]/g, ""))}
+              aria-invalid={mayor !== "" && (pedida < minima || pedida > 0.2)}
+            />
+            <Ayuda>Una comisión mayor ayuda a que lo ofrezcan más.</Ayuda>
+          </Field>
+          <Field>
+            <Label htmlFor="ci-iva">IVA, {pct(IVA)} % de la comisión</Label>
+            <output
+              id="ci-iva"
+              className="flex min-h-10 w-full items-center rounded-lg bg-muted px-3 text-base font-medium"
+            >
+              {formatCOP(com.iva)}
+            </output>
+            <Ayuda>Se suma aparte de la comisión.</Ayuda>
+          </Field>
+        </div>
+      </div>
+
+      <div className="flex flex-col gap-4">
+        <b className="text-lg">Visitas y asesor</b>
+        <b>¿Atenderás tú las visitas?</b>
+        <Segmentado
+          label="¿Atenderás tú las visitas?"
+          value={atiendeVisitas}
+          onChange={setAtiendeVisitas}
+          options={["Sí", "No"] as const}
+        />
+        {atiendeVisitas === "No" ? (
+          <Note title="Un asesor atenderá las visitas">
+            Lo asignamos solo, por zona, al publicar.
+          </Note>
+        ) : (
+          <>
+            <b>¿Quieres un asesor desde ya?</b>
+            <Segmentado
+              label="¿Quieres un asesor desde ya?"
+              value={quiereAsesor}
+              onChange={setQuiereAsesor}
+              options={["Sí", "No"] as const}
+            />
+          </>
+        )}
+      </div>
+
+      <div className="flex flex-col gap-4">
         <b className="text-lg">Disponibilidad</b>
         <div className={g2}>
           <Field>
@@ -1192,6 +1375,71 @@ export function CrearInmueble({
         )}
       </div>
 
+      <div className="flex flex-col gap-3">
+        <b>¿Hay más propietarios?</b>
+        <Segmentado
+          label="¿Hay más propietarios?"
+          value={masDuenos}
+          onChange={setMasDuenos}
+          options={["No", "Sí"] as const}
+        />
+        {masDuenos === "Sí" && (
+          <>
+            <Ayuda>Todos firman el contrato de corretaje.</Ayuda>
+            {otros.map((o, k) => (
+              <div key={k} className={g2}>
+                <Field>
+                  <Label htmlFor={`ci-on${k}`}>Nombre del propietario {k + 2}</Label>
+                  <Input
+                    id={`ci-on${k}`}
+                    value={o.nombre}
+                    onChange={(e) =>
+                      setOtros((l) =>
+                        l.map((x, j) => (j === k ? { ...x, nombre: e.target.value } : x))
+                      )
+                    }
+                  />
+                </Field>
+                <Field>
+                  <Label htmlFor={`ci-od${k}`}>Documento</Label>
+                  <Input
+                    id={`ci-od${k}`}
+                    inputMode="numeric"
+                    value={o.doc}
+                    onChange={(e) =>
+                      setOtros((l) =>
+                        l.map((x, j) =>
+                          j === k ? { ...x, doc: e.target.value.replace(/\D/g, "") } : x
+                        )
+                      )
+                    }
+                  />
+                </Field>
+                {otros.length > 1 && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    className="w-fit"
+                    onClick={() => setOtros((l) => l.filter((_, j) => j !== k))}
+                  >
+                    Quitar propietario {k + 2}
+                  </Button>
+                )}
+              </div>
+            ))}
+            <Button
+              type="button"
+              variant="outline"
+              className="w-fit"
+              onClick={() => setOtros((l) => [...l, { nombre: "", doc: "" }])}
+            >
+              <Plus aria-hidden />
+              Agregar otro propietario
+            </Button>
+          </>
+        )}
+      </div>
+
       <div className="flex flex-col gap-2.5">
         <Label htmlFor="ci-obs2">
           Observaciones
@@ -1232,10 +1480,10 @@ export function CrearInmueble({
             )}
         </div>
       </div>
-      <Note title="¿No tienes algún documento?">
-        Puedes enviar el inmueble igual: tu asesor te ayudará a conseguirlo
-        durante la revisión.
-        {!aPropio && " El poder sí es necesario para enviarlo."}
+      <Note title="Los revisamos al instante">
+        Necesitas todos los documentos para enviar. Si alguno no sirve, te
+        decimos por qué y subes otro. Tras 2 rechazos puedes pedir ayuda a un
+        asesor.
       </Note>
 
       <div className="flex flex-col gap-4">
@@ -1318,8 +1566,8 @@ export function CrearInmueble({
       <div className="flex flex-col gap-1">
         <h2 className="text-[26px] leading-tight">Revisa y envía a Serrano</h2>
         <p className="text-muted-foreground">
-          Mira que todo esté bien. Después de enviar, Serrano lo revisa antes de
-          publicarlo.
+          Mira que todo esté bien. Al enviar, lo validamos de forma automática; con
+          tu firma del contrato queda publicado.
         </p>
       </div>
       <Resumen titulo="Inmueble" paso={0} ir={ir}>
@@ -1587,7 +1835,7 @@ export function CrearInmueble({
                 Guardar borrador
               </Link>
               <Button onClick={continuar} className="max-sm:w-full">
-                {paso === pasos.length - 1 ? "Enviar a revisión" : "Continuar"}
+                {paso === pasos.length - 1 ? "Enviar" : "Continuar"}
               </Button>
             </div>
           </div>
@@ -1606,24 +1854,24 @@ export function CrearInmueble({
               <span>
                 {editar ? (
                   <>
-                    Tus cambios <b>no se publican</b> todavía. Serrano los
-                    revisa en 1 a 2 días hábiles y te avisa si los aprueba o si
-                    necesita ajustes.
+                    Validamos tus cambios <b>al instante</b>. Si pasan, se
+                    aplican de una vez; si no, sigue en línea la versión
+                    anterior y te explicamos el motivo.
                   </>
                 ) : (
                   <>
-                    Tu inmueble queda creado pero <b>no se publica</b>. Serrano
-                    lo revisa en 1 a 2 días hábiles y te avisa si lo aprueba o
-                    si necesita ajustes.
+                    Validamos tu inmueble <b>al instante</b>, firmas el contrato
+                    de corretaje y queda publicado. No hay que esperar una
+                    revisión.
                   </>
                 )}
               </span>
             </div>
           ) : (
-            <Note title="Serrano revisa antes de publicar">
+            <Note title="Todo es automático">
               {editar
-                ? "Actualizas tu publicación y envías los cambios. Se publican cuando Serrano los aprueba."
-                : "Creas tu inmueble y lo envías. Se publica solo cuando Serrano lo aprueba."}
+                ? "Actualizas tu publicación y envías los cambios. Se validan al instante."
+                : "Creas tu inmueble, lo envías y firmas el contrato. Se publica sin esperar una revisión."}
             </Note>
           )}
 
