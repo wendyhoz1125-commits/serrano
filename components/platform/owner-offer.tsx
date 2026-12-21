@@ -25,6 +25,7 @@ import {
 import { RadioTiles } from "@/components/platform/parts"
 import { Photo } from "@/components/photo"
 import { conIdentidad } from "@/components/site/access-modal"
+import { MAX_CONTRAOFERTAS } from "@/lib/negociacion"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { Select } from "@/components/ui/input"
@@ -43,7 +44,11 @@ type Hecho = null | "aceptada" | "contraoferta" | "rechazada"
 
 /** Oferta recibida (lado del vendedor): aceptar, contraofertar o rechazar. */
 export function OwnerOffer({ p, o }: { p: Publicacion; o: Oferta }) {
-  const [resp, setResp] = useState<Respuesta>("contraofertar")
+  const gastadas = o.contras?.vendedor ?? 0
+  const sinContras = gastadas >= MAX_CONTRAOFERTAS
+  const [resp, setResp] = useState<Respuesta>(
+    sinContras ? "aceptar" : "contraofertar"
+  )
   const [contra, setContra] = useState(
     Math.round((o.monto + o.precioRef) / 2 / 5_000_000) * 5_000_000
   )
@@ -201,12 +206,16 @@ export function OwnerOffer({ p, o }: { p: Publicacion; o: Oferta }) {
                     text: "Cierras el trato.",
                     icon: <Check aria-hidden />,
                   },
-                  {
-                    value: "contraofertar",
-                    title: "Contraofertar",
-                    text: "Propones otro precio.",
-                    icon: <Tag aria-hidden />,
-                  },
+                  ...(sinContras
+                    ? []
+                    : [
+                        {
+                          value: "contraofertar" as const,
+                          title: "Contraofertar",
+                          text: `Contraoferta ${gastadas + 1} de ${MAX_CONTRAOFERTAS}.`,
+                          icon: <Tag aria-hidden />,
+                        },
+                      ]),
                   {
                     value: "rechazar",
                     title: "Rechazar",
@@ -215,6 +224,12 @@ export function OwnerOffer({ p, o }: { p: Publicacion; o: Oferta }) {
                   },
                 ]}
               />
+              {sinContras && (
+                <p role="note" className="text-[14px] text-muted-foreground">
+                  Ya enviaste las {MAX_CONTRAOFERTAS} contraofertas: ahora solo
+                  puedes aceptar o rechazar. Si no respondes, la oferta vence.
+                </p>
+              )}
               {resp === "contraofertar" && (
                 <div className="grid gap-5 md:grid-cols-2">
                   <Field label="Tu contraoferta">
@@ -318,8 +333,8 @@ export function OwnerOffer({ p, o }: { p: Publicacion; o: Oferta }) {
                 seCierran.length === 0
                   ? ""
                   : seCierran.length === 1
-                    ? `La otra oferta activa, de ${seCierran[0].comprador}, se cierra. `
-                    : `Las otras ${seCierran.length} ofertas activas se cierran. `
+                    ? `La otra oferta activa, de ${seCierran[0].comprador}, queda en espera: si ${nombre} paga el apartado se rechaza sola. `
+                    : `Las otras ${seCierran.length} ofertas activas quedan en espera: si ${nombre} paga el apartado se rechazan solas. `
               }${nombre} debe pagar el apartado (1 %) para reservar ${bien}.`
         }
         filas={[

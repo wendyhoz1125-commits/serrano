@@ -81,6 +81,8 @@ export type Oferta = {
   mensaje?: string
   /** Solo aceptadas: etapa en la que va (2 apartar, 3 promesa, 4 escrituras). */
   etapa?: number
+  /** Contraofertas ya enviadas por cada parte (máximo 3 cada una). */
+  contras?: { vendedor: number; comprador: number }
 }
 
 export type Publicacion = {
@@ -213,6 +215,7 @@ export const publicaciones: Publicacion[] = [
         escrituras: "En 30 días",
         estado: "contraoferta",
         plazo: "Vence en 2 días",
+        contras: { vendedor: 3, comprador: 2 },
       },
       {
         id: "t3",

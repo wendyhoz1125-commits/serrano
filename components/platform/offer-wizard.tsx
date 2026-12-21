@@ -3,7 +3,7 @@
 import Link from "@/components/site/link"
 import { FlujoOferta } from "@/components/platform/flujo-oferta"
 import { Banknote, Landmark, Layers } from "lucide-react"
-import { useState } from "react"
+import { useEffect, useState } from "react"
 
 import {
   BackLink,
@@ -24,6 +24,13 @@ import { Checkbox } from "@/components/ui/checkbox"
 import { Select } from "@/components/ui/input"
 import { formatCOP } from "@/lib/format"
 import {
+  avisarSiSeLibera,
+  bloqueoOferta,
+  guardarOfertaMia,
+  quiereAvisoLibera,
+  type Bloqueo,
+} from "@/lib/negociacion"
+import {
   diferenciaPct,
   formaPagoLabel,
   type FormaPago,
@@ -43,6 +50,14 @@ const plazosEscrituras = [
 /** Hacer una oferta: tu oferta → confirmar → oferta enviada. */
 export function OfferWizard({ o }: { o: Ofertable }) {
   const [paso, setPaso] = useState(0)
+  const [bloqueo, setBloqueo] = useState<Bloqueo>(null)
+  const [avisado, setAvisado] = useState(false)
+  /* eslint-disable react-hooks/set-state-in-effect -- lectura única de localStorage al montar */
+  useEffect(() => {
+    setBloqueo(bloqueoOferta(o.id))
+    setAvisado(quiereAvisoLibera(o.id))
+  }, [o.id])
+  /* eslint-enable react-hooks/set-state-in-effect */
   const proyecto = o.kind === "proyecto"
   const tipologias = o.tipologias ?? []
   const [tipoIdx, setTipoIdx] = useState(0)
@@ -172,6 +187,53 @@ export function OfferWizard({ o }: { o: Ofertable }) {
                 Cuéntale al vendedor tu oferta y cómo piensas pagarla.
               </p>
             </div>
+            {bloqueo && (
+              <div
+                role="alert"
+                className="flex flex-col gap-2 rounded-lg border border-destructive px-4 py-3.5"
+              >
+                <b className="text-destructive">
+                  {bloqueo === "propio"
+                    ? "No puedes ofertar por tu propio inmueble"
+                    : bloqueo === "apartado"
+                      ? "Este inmueble ya tiene el apartado pagado"
+                      : "Ya tienes una oferta abierta por este inmueble"}
+                </b>
+                <span className="text-[14px]">
+                  {bloqueo === "propio"
+                    ? "Puedes ver las ofertas que recibiste en Mis inmuebles y proyectos."
+                    : bloqueo === "apartado"
+                      ? "No recibe ofertas mientras tanto. Si se libera, te avisamos."
+                      : "Solo puede haber una oferta abierta por persona. Retírala o espera la respuesta para hacer otra."}
+                </span>
+                {bloqueo === "apartado" &&
+                  (avisado ? (
+                    <b role="status" className="text-success">
+                      Listo: te avisamos si se libera.
+                    </b>
+                  ) : (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="self-start"
+                      onClick={() => {
+                        avisarSiSeLibera(o.id)
+                        setAvisado(true)
+                      }}
+                    >
+                      Avisarme si se libera
+                    </Button>
+                  ))}
+                {bloqueo === "abierta" && (
+                  <Link
+                    href="/plataforma/mis-ofertas"
+                    className="font-semibold underline"
+                  >
+                    Ver mis ofertas
+                  </Link>
+                )}
+              </div>
+            )}
 
             {proyecto && (
               <div className="flex flex-col gap-5">
@@ -397,6 +459,7 @@ export function OfferWizard({ o }: { o: Ofertable }) {
                 Cancelar
               </Link>
               <Button
+                disabled={!!bloqueo}
                 onClick={() => {
                   setIntento(true)
                   if (puedeContinuar) setPaso(1)
@@ -501,7 +564,12 @@ export function OfferWizard({ o }: { o: Ofertable }) {
               </Button>
               <Button
                 disabled={!acepta}
-                onClick={() => conIdentidad(() => setPaso(2))}
+                onClick={() =>
+                  conIdentidad(() => {
+                    guardarOfertaMia(o.id)
+                    setPaso(2)
+                  })
+                }
               >
                 Enviar oferta
               </Button>

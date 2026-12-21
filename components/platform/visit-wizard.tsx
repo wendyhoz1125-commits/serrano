@@ -22,14 +22,56 @@ import { Checkbox } from "@/components/ui/checkbox"
 import { PhoneInput } from "@/components/ui/input"
 import {
   CLAVE_AGENDA_PENDIENTE,
+  CODIGO_VISITA,
+  atiendeDueno,
+  avisarHorarios,
+  exigeCodigo,
   guardarVisita,
+  horasCercanas,
   horasLibres,
   hora12,
   nombreDia,
+  quitarVisita,
+  quiereAviso,
+  resultadoVisita,
+  visitaAbierta,
   type AgendaPendiente,
+  type Opcion,
+  type ResultadoVisita,
   asistentes,
 } from "@/lib/agenda"
 import type { Ofertable } from "@/lib/ofertas"
+
+/** Guarda la visita según quién atiende y devuelve cómo quedó. */
+function registrar(
+  o: Ofertable,
+  dia: number,
+  hora: string,
+  personas: number
+): ResultadoVisita {
+  const r = resultadoVisita(o.id, dia, hora)
+  const nombre = localStorage.getItem("serrano:nombre") || "Camila Rodríguez"
+  guardarVisita({
+    id: `mia-${o.id}`,
+    dia,
+    hora,
+    tipo: "voy",
+    estado: r === "confirmada" ? "confirmada" : "pendiente",
+    quien: o.name,
+    iniciales: o.name
+      .split(" ")
+      .slice(-2)
+      .map((x) => x[0])
+      .join("")
+      .toUpperCase(),
+    inmueble: o.name,
+    inmuebleId: o.id,
+    personas,
+    asistentes: asistentes(nombre, personas),
+    corto: o.name.split(" ").at(-1) ?? o.name,
+  })
+  return r
+}
 
 const pasos = ["Día y hora", "Confirmar", "Listo"]
 
@@ -44,6 +86,13 @@ export function VisitWizard({ o }: { o: Ofertable }) {
     "Voy con mi pareja. Nos interesa ver el jardín interior y la zona de garaje."
   )
   const [acepta, setAcepta] = useState(false)
+  const [resultado, setResultado] = useState<ResultadoVisita>("solicitada")
+  const [opciones, setOpciones] = useState<Opcion[]>([])
+  const [abierta, setAbierta] = useState(false)
+  const [necesitaCodigo, setNecesitaCodigo] = useState(false)
+  const [codigo, setCodigo] = useState("")
+  const [errorCodigo, setErrorCodigo] = useState("")
+  const [avisado, setAvisado] = useState(false)
 
   /* Visita pedida desde el sitio antes de iniciar sesión: al volver con la cuenta, queda agendada. */
   /* eslint-disable react-hooks/set-state-in-effect -- lectura única de localStorage al montar */
@@ -54,34 +103,50 @@ export function VisitWizard({ o }: { o: Ofertable }) {
       const p = JSON.parse(raw) as AgendaPendiente
       if (p.id !== o.id) return
       localStorage.removeItem(CLAVE_AGENDA_PENDIENTE)
-      guardarVisita({
-        id: `mia-${o.id}-${p.dia}-${p.hora}`,
-        dia: p.dia,
-        hora: p.hora,
-        tipo: "voy",
-        estado: "pendiente",
-        quien: o.name,
-        iniciales: o.name
-          .split(" ")
-          .slice(-2)
-          .map((x) => x[0])
-          .join("")
-          .toUpperCase(),
-        inmueble: o.name,
-        inmuebleId: o.id,
-        personas: 1,
-        asistentes: asistentes(
-          localStorage.getItem("serrano:nombre") || "Camila Rodríguez",
-          1
-        ),
-        corto: o.name.split(" ").at(-1) ?? o.name,
-      })
-      setDia(p.dia)
-      setHora(p.hora)
+      if (visitaAbierta(o.id) || exigeCodigo()) return
+      terminar(p.dia, p.hora, 1)
       setPersonas(1)
-      setPaso(2)
     } catch {}
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [o.id, o.name])
+
+  useEffect(() => {
+    setAbierta(!!visitaAbierta(o.id))
+    setNecesitaCodigo(exigeCodigo())
+    setAvisado(quiereAviso(o.id))
+  }, [o.id])
+
+  function terminar(d: number, h: string, n: number) {
+    const r = registrar(o, d, h, n)
+    setDia(d)
+    setHora(h)
+    setResultado(r)
+    setOpciones(r === "propuesta" ? horasCercanas(d, h) : [])
+    setPaso(2)
+  }
+
+  function elegirOpcion(op: Opcion) {
+    quitarVisita(`mia-${o.id}`)
+    setDia(op.dia)
+    setHora(op.hora)
+    setResultado(
+      registrar(o, op.dia, op.hora, personas) === "confirmada"
+        ? "confirmada"
+        : "solicitada"
+    )
+    setOpciones([])
+  }
+
+  function solicitar() {
+    if (!dia || !hora) return
+    if (necesitaCodigo && codigo.trim() !== CODIGO_VISITA) {
+      setErrorCodigo(
+        "El código no es correcto. Revisa el mensaje que te enviamos."
+      )
+      return
+    }
+    terminar(dia, hora, personas)
+  }
   /* eslint-enable react-hooks/set-state-in-effect */
   const ficha = o.kind === "proyecto" ? `/proyectos/${o.id}` : `/ventas/${o.id}`
   const sala = o.kind === "proyecto" ? "la sala de ventas" : "el inmueble"
@@ -90,33 +155,78 @@ export function VisitWizard({ o }: { o: Ofertable }) {
   const cuando = dia && hora ? `${nombreDia(dia)}, ${hora12(hora)}` : ""
 
   if (paso === 2) {
+    const propuesta = resultado === "propuesta" && opciones.length > 0
+    const confirmada = resultado === "confirmada"
     return (
       <>
         <PageHead
-          title="Visita solicitada"
-          subtitle="Ya le avisamos a quien atiende."
+          title={
+            propuesta
+              ? "Elige otra hora"
+              : confirmada
+                ? "Visita confirmada"
+                : "Visita solicitada"
+          }
+          subtitle={
+            propuesta
+              ? "El asesor no está libre a la hora que pediste."
+              : confirmada
+                ? "El asesor ya la confirmó."
+                : "Ya le avisamos a quien atiende."
+          }
         />
         <Stepper steps={pasos} now={2} />
-        <ResultCard
-          title="Solicitaste tu visita"
-          chip={`${o.name} · ${o.city}`}
-          actions={
-            <>
-              <Link href="/plataforma/agenda" className={buttonVariants()}>
-                Ver mi agenda
-              </Link>
-              <Link
-                href={ficha}
-                className={buttonVariants({ variant: "outline" })}
-              >
-                Seguir viendo
-              </Link>
-            </>
-          }
-        >
-          {cuando}. <b>Todavía no está confirmada:</b> quien atiende debe
-          aceptarla.
-        </ResultCard>
+        {propuesta && (
+          <Card className="gap-4">
+            <h3 className="text-2xl">Las 3 horas libres más cercanas</h3>
+            <div className="flex flex-wrap gap-3 max-sm:flex-col">
+              {opciones.map((op) => (
+                <Button
+                  key={`${op.dia}-${op.hora}`}
+                  variant="outline"
+                  onClick={() => elegirOpcion(op)}
+                >
+                  {nombreDia(op.dia).replace(/^./, (c) => c.toUpperCase())},{" "}
+                  {hora12(op.hora)}
+                </Button>
+              ))}
+            </div>
+          </Card>
+        )}
+        {!propuesta && (
+          <ResultCard
+            title={
+              confirmada ? "Tu visita está confirmada" : "Solicitaste tu visita"
+            }
+            chip={`${o.name} · ${o.city}`}
+            actions={
+              <>
+                <Link href="/plataforma/agenda" className={buttonVariants()}>
+                  Ver mi agenda
+                </Link>
+                <Link
+                  href={ficha}
+                  className={buttonVariants({ variant: "outline" })}
+                >
+                  Seguir viendo
+                </Link>
+              </>
+            }
+          >
+            {cuando}.{" "}
+            {confirmada ? (
+              <>
+                <b>Confirmada por el asesor.</b> Te recordamos un día y dos
+                horas antes, con la dirección exacta.
+              </>
+            ) : (
+              <>
+                <b>Todavía no está confirmada:</b> el dueño responde en 1 día
+                hábil; si no responde, la atiende el asesor.
+              </>
+            )}
+          </ResultCard>
+        )}
         <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,max(320px,calc(50%_-_10px))),1fr))] gap-5">
           <Card>
             <h3 className="text-2xl">Qué sigue</h3>
@@ -127,16 +237,26 @@ export function VisitWizard({ o }: { o: Ofertable }) {
                   title: "Solicitud enviada",
                   text: "Hoy, 8 de noviembre",
                 },
-                {
-                  state: "now",
-                  title: "Quien atiende la confirma",
-                  text: "Suele responder en menos de 24 horas",
-                },
-                {
-                  state: "todo",
-                  title: "Visita confirmada",
-                  text: "Te avisamos y recibes la dirección exacta",
-                },
+                confirmada
+                  ? {
+                      state: "done" as const,
+                      title: "Visita confirmada",
+                      text: "El asesor tenía la hora libre",
+                    }
+                  : {
+                      state: "now" as const,
+                      title: "Quien atiende la confirma",
+                      text: "El dueño responde en 1 día hábil; si no, el asesor",
+                    },
+                ...(confirmada
+                  ? []
+                  : [
+                      {
+                        state: "todo" as const,
+                        title: "Visita confirmada",
+                        text: "Te avisamos y recibes la dirección exacta",
+                      },
+                    ]),
                 { state: "todo", title: "La visita", text: cuando },
               ]}
             />
@@ -146,7 +266,7 @@ export function VisitWizard({ o }: { o: Ofertable }) {
             <ul className="flex flex-col gap-2.5">
               {[
                 "Te avisamos por correo y WhatsApp",
-                "Puedes cambiar o cancelar la solicitud",
+                "Puedes cambiar o cancelar hasta 2 horas antes, sin costo",
                 "Si no pueden ese día, te proponen otro",
               ].map((t) => (
                 <li
@@ -185,6 +305,15 @@ export function VisitWizard({ o }: { o: Ofertable }) {
                 . Cada visita dura 45 minutos.
               </p>
             </div>
+            {abierta && (
+              <p role="alert" className="font-semibold text-destructive">
+                Ya tienes una visita abierta a este inmueble. Cancélala o espera
+                a que se haga para pedir otra.{" "}
+                <Link href="/plataforma/agenda" className="underline">
+                  Ver mi agenda
+                </Link>
+              </p>
+            )}
             <div className="grid gap-8 md:grid-cols-[minmax(0,360px)_minmax(0,1fr)]">
               <DayPicker
                 value={dia}
@@ -214,6 +343,28 @@ export function VisitWizard({ o }: { o: Ofertable }) {
                     </span>
                   </>
                 )}
+                <div className="mt-2 flex flex-col gap-2 border-t border-border pt-3">
+                  <span className="text-sm text-muted-foreground">
+                    ¿No ves un día que te sirva?
+                  </span>
+                  {avisado ? (
+                    <b role="status" className="text-success">
+                      Listo: te avisamos cuando se abran más horarios.
+                    </b>
+                  ) : (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="self-start"
+                      onClick={() => {
+                        avisarHorarios(o.id)
+                        setAvisado(true)
+                      }}
+                    >
+                      Avisarme cuando se abran
+                    </Button>
+                  )}
+                </div>
               </div>
             </div>
             <div className="flex items-center justify-between gap-3 border-t border-border pt-5 max-sm:flex-col-reverse max-sm:items-stretch">
@@ -223,7 +374,10 @@ export function VisitWizard({ o }: { o: Ofertable }) {
               >
                 Cancelar
               </Link>
-              <Button disabled={!dia || !hora} onClick={() => setPaso(1)}>
+              <Button
+                disabled={!dia || !hora || abierta}
+                onClick={() => setPaso(1)}
+              >
                 Continuar
               </Button>
             </div>
@@ -308,6 +462,27 @@ export function VisitWizard({ o }: { o: Ofertable }) {
                 />
               )}
             </Field>
+            {necesitaCodigo && (
+              <Field
+                label="Código de confirmación"
+                hint="Tuviste 2 inasistencias: confirma cada cita nueva con el código que enviamos a tu celular (de prueba: 482913)."
+                error={errorCodigo}
+              >
+                {(id) => (
+                  <input
+                    id={id}
+                    inputMode="numeric"
+                    value={codigo}
+                    aria-invalid={!!errorCodigo}
+                    onChange={(e) => {
+                      setCodigo(e.target.value)
+                      setErrorCodigo("")
+                    }}
+                    className="h-8 w-40 rounded-lg border border-input bg-background px-3 text-sm outline-none hover:border-primary focus:border-primary focus:ring-[3px] focus:ring-ring/40 aria-invalid:border-destructive"
+                  />
+                )}
+              </Field>
+            )}
             <label className="flex items-start gap-3">
               <Checkbox
                 checked={acepta}
@@ -325,7 +500,7 @@ export function VisitWizard({ o }: { o: Ofertable }) {
               </Button>
               <Button
                 disabled={!acepta || !telefono.trim()}
-                onClick={() => setPaso(2)}
+                onClick={solicitar}
               >
                 Solicitar visita
               </Button>
@@ -335,9 +510,16 @@ export function VisitWizard({ o }: { o: Ofertable }) {
 
         <aside className="flex flex-col gap-5 lg:sticky lg:top-6">
           <OfertableCard o={o} />
-          <Note title="No queda confirmada todavía">
-            Quien atiende debe aceptar tu solicitud. Te avisamos por correo y
-            WhatsApp.
+          <Note
+            title={
+              atiendeDueno(o.id)
+                ? "No queda confirmada todavía"
+                : "La confirma el asesor"
+            }
+          >
+            {atiendeDueno(o.id)
+              ? "El dueño la acepta, propone otra hora o la rechaza en 1 día hábil; si no responde, pasa al asesor. Te avisamos por correo y WhatsApp."
+              : "Si el asesor tiene la hora libre, se confirma sola; si no, te proponemos las 3 horas libres más cercanas."}
           </Note>
           {paso === 1 && cuando && (
             <Card className="gap-2 p-5">

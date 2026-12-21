@@ -420,3 +420,102 @@ export function asistentes(quien: string, n: number): DatosPersona[] {
   }
   return [primera, ...ACOMPANANTES.slice(0, Math.max(0, n - 1))]
 }
+
+/* ---- Reglas de las visitas (flujo 4) ---- */
+
+/** Inmuebles cuyo dueño muestra la visita; en el resto (y en proyectos) atiende el asesor. */
+const DUENO_ATIENDE = ["casa-los-cambulos", "apartamento-cabecera"]
+export const atiendeDueno = (inmuebleId: string) =>
+  DUENO_ATIENDE.includes(inmuebleId)
+
+/** Demostración: el asesor tiene la agenda llena desde las 2:00 p. m. */
+export const asesorLibre = (_dia: number, hora: string) =>
+  minutos(hora) < 14 * 60
+
+export type ResultadoVisita = "solicitada" | "confirmada" | "propuesta"
+
+/** Dueño que atiende: queda solicitada. Si no, el asesor confirma sola o propone las 3 horas libres más cercanas. */
+export function resultadoVisita(
+  inmuebleId: string,
+  dia: number,
+  hora: string
+): ResultadoVisita {
+  if (atiendeDueno(inmuebleId)) return "solicitada"
+  return asesorLibre(dia, hora) ? "confirmada" : "propuesta"
+}
+
+export type Opcion = { dia: number; hora: string }
+
+export function horasCercanas(dia: number, hora: string, n = 3): Opcion[] {
+  const base = dia * 1440 + minutos(hora)
+  const todas: Opcion[] = []
+  for (let d = dia; d <= 30; d++)
+    for (const h of horasLibres(d))
+      if (asesorLibre(d, h)) todas.push({ dia: d, hora: h })
+  return todas
+    .sort(
+      (a, b) =>
+        Math.abs(a.dia * 1440 + minutos(a.hora) - base) -
+        Math.abs(b.dia * 1440 + minutos(b.hora) - base)
+    )
+    .slice(0, n)
+    .sort(
+      (a, b) =>
+        a.dia * 1440 + minutos(a.hora) - (b.dia * 1440 + minutos(b.hora))
+    )
+}
+
+/** Solo una visita abierta por inmueble. */
+export const visitaAbierta = (inmuebleId: string) =>
+  leerVisitas().find((v) => v.inmuebleId === inmuebleId)
+
+export function quitarVisita(id: string) {
+  try {
+    localStorage.setItem(
+      CLAVE_VISITAS,
+      JSON.stringify(leerVisitas().filter((x) => x.id !== id))
+    )
+  } catch {}
+}
+
+/** Cancelar o cambiar la hora es gratis hasta 2 horas antes. */
+export const MINUTOS_AVISO = 120
+/** En la demostración "ahora" es hoy a las 10:00 a. m. */
+const AHORA = HOY * 1440 + 10 * 60
+export const minutosHasta = (dia: number, hora: string) =>
+  dia * 1440 + minutos(hora) - AHORA
+
+const CLAVE_FALTAS = "serrano:inasistencias"
+export const leerInasistencias = () => {
+  try {
+    return Number(localStorage.getItem(CLAVE_FALTAS) ?? 0)
+  } catch {
+    return 0
+  }
+}
+export function registrarInasistencia() {
+  try {
+    localStorage.setItem(CLAVE_FALTAS, String(leerInasistencias() + 1))
+  } catch {}
+}
+/** Con 2 inasistencias, cada cita nueva se confirma con un código. */
+export const exigeCodigo = () => leerInasistencias() >= 2
+export const CODIGO_VISITA = "482913"
+
+const CLAVE_AVISAR = "serrano:avisar-horarios"
+export function avisarHorarios(inmuebleId: string) {
+  try {
+    const l = JSON.parse(localStorage.getItem(CLAVE_AVISAR) ?? "[]") as string[]
+    if (!l.includes(inmuebleId))
+      localStorage.setItem(CLAVE_AVISAR, JSON.stringify([...l, inmuebleId]))
+  } catch {}
+}
+export const quiereAviso = (inmuebleId: string) => {
+  try {
+    return (
+      JSON.parse(localStorage.getItem(CLAVE_AVISAR) ?? "[]") as string[]
+    ).includes(inmuebleId)
+  } catch {
+    return false
+  }
+}

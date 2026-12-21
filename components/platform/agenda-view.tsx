@@ -11,6 +11,7 @@ import {
   PageHead,
   Rows,
 } from "@/components/platform/parts"
+import { ConfirmDialog } from "@/components/platform/confirm-dialog"
 import { Sheet, SheetBody, SheetContent } from "@/components/ui/sheet"
 import { Badge } from "@/components/ui/badge"
 import { Button, buttonVariants } from "@/components/ui/button"
@@ -29,6 +30,10 @@ import {
   visitasIniciales,
   type Visita,
   asistentes,
+  MINUTOS_AVISO,
+  minutosHasta,
+  quitarVisita,
+  registrarInasistencia,
 } from "@/lib/agenda"
 import { getOfertable } from "@/lib/ofertas"
 import { cn } from "@/lib/utils"
@@ -424,6 +429,10 @@ export function AgendaView() {
   const [tab, setTab] = useState<"pendientes" | "proximas">("pendientes")
   const [pickId, setPickId] = useState<string | null>("r1")
   const [detalle, setDetalle] = useState<string | null>(null)
+  const [aCancelar, setACancelar] = useState<Visita | null>(null)
+  const [simularTarde, setSimularTarde] = useState(false)
+  const esTarde = (v: Visita) =>
+    simularTarde || minutosHasta(v.dia, v.hora) < MINUTOS_AVISO
   const [aviso, setAviso] = useState<{
     tono: "ok" | "info"
     titulo: string
@@ -477,6 +486,21 @@ export function AgendaView() {
       texto: `${v.quien} ya recibió la confirmación con la dirección exacta. Le recordamos un día antes y una hora antes.`,
     })
   }
+  function cancelarMia(v: Visita) {
+    const tarde = esTarde(v)
+    quitarVisita(v.id)
+    if (tarde) registrarInasistencia()
+    setVisitas((l) => l.filter((x) => x.id !== v.id))
+    setDetalle(null)
+    setSimularTarde(false)
+    setAviso({
+      tono: "info",
+      titulo: "Cancelaste la visita",
+      texto: tarde
+        ? "Faltaban menos de 2 horas, así que cuenta como inasistencia. Con 2 inasistencias, cada cita nueva se confirma con un código."
+        : "Quien atiende ya fue avisado. Cancelar con tiempo no tiene ninguna consecuencia.",
+    })
+  }
   function rechazar(v: Visita) {
     setVisitas((l) => l.filter((x) => x.id !== v.id))
     setDetalle(null)
@@ -512,7 +536,11 @@ export function AgendaView() {
         </div>
       </div>
       <div>
-        <Badge>Por confirmar</Badge>
+        {sel.estado === "confirmada" ? (
+          <Badge variant="success">Confirmada</Badge>
+        ) : (
+          <Badge>Por confirmar</Badge>
+        )}
       </div>
       <Rows
         items={[
@@ -533,7 +561,9 @@ export function AgendaView() {
       {sel.asistentes ? (
         <>
           <p className="text-[14px] text-muted-foreground">
-            Todavía no está confirmada: quien atiende debe aceptarla.
+            {sel.estado === "confirmada"
+              ? "Confirmada. Te recordamos un día y dos horas antes, con la dirección exacta."
+              : "Todavía no está confirmada: el dueño responde en 1 día hábil; si no, la atiende el asesor."}
           </p>
           <Link
             href={`/plataforma/${getOfertable(sel.inmuebleId ?? "")?.kind === "proyecto" ? "proyectos" : "ventas"}/${sel.inmuebleId}`}
@@ -541,6 +571,17 @@ export function AgendaView() {
           >
             Ver la ficha
           </Link>
+          <Button variant="ghost" onClick={() => setACancelar(sel)}>
+            Cancelar visita
+          </Button>
+          <button
+            type="button"
+            aria-pressed={simularTarde}
+            onClick={() => setSimularTarde((s) => !s)}
+            className="cursor-pointer text-left text-[14px] text-muted-foreground underline"
+          >
+            Demostración: simular que faltan menos de 2 horas
+          </button>
         </>
       ) : (
         <>
@@ -578,6 +619,30 @@ export function AgendaView() {
       <PageHead
         title="Agenda"
         subtitle="Tus visitas y las solicitudes por confirmar, en un solo lugar."
+      />
+
+      <ConfirmDialog
+        open={aCancelar !== null}
+        onOpenChange={(v) => !v && setACancelar(null)}
+        titulo="¿Cancelar la visita?"
+        texto={
+          aCancelar && esTarde(aCancelar)
+            ? "Faltan menos de 2 horas: cancelar ahora cuenta como inasistencia."
+            : "Faltan más de 2 horas: cancelar no tiene ninguna consecuencia."
+        }
+        filas={[
+          ["Inmueble", aCancelar?.inmueble ?? ""],
+          [
+            "Cuándo",
+            aCancelar
+              ? `${nombreCorto(aCancelar.dia)}, ${hora12(aCancelar.hora)}`
+              : "",
+          ],
+        ]}
+        cancelar="Mantener visita"
+        confirmar="Sí, cancelar"
+        destructiva
+        onConfirm={() => aCancelar && cancelarMia(aCancelar)}
       />
 
       {aviso && (
