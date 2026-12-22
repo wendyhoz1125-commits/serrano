@@ -2,6 +2,8 @@
 
 Fecha: 21 de diciembre de 2026. Versión revisada: `f32fa61`. No se cambió código ni diseño.
 
+> **Documento histórico.** Lo que dice del administrador («solo en diseño», «sin código») era cierto ese día. Hoy el administrador está programado en [`serrano-admin`](https://github.com/wendyhoz1125-commits/serrano-admin). Las reglas vigentes están en el [README](../README.md#reglas-de-negocio) y en [Flujos de la plataforma](flujos-plataforma.md).
+
 ## Cómo se revisó
 
 | Parte | Cómo | Alcance |

@@ -47,4 +47,4 @@ Todas empiezan por `serrano:` (`nombre` es la sesión; además `favoritos`, `vis
 
 - El asesor asignado al inmueble atiende el chat y responde en máximo 2 días hábiles.
 - La recuperación de contraseña se incluye.
-- La vista de administrador está diseñada, pero no programada.
+- La vista de administrador está programada como demostración, en el proyecto aparte [`serrano-admin`](https://github.com/wendyhoz1125-commits/serrano-admin). Todavía no comparte datos con este sitio.
