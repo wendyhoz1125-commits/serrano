@@ -228,7 +228,12 @@ export const guion: Record<string, Nodo> = {
 
 export const NO_ENTIENDO =
   "No te entendí bien. ¿Me lo dices de otra forma o eliges una opción?"
-export const PASO_A_ASESOR = "Mejor te comunico con un asesor."
+export const PASO_A_ASESOR =
+  "Mejor te comunico con un asesor y le paso el resumen de lo que hablamos."
+
+/** Temas que la IA no resuelve: pagos, contratos, precios y asesoría legal pasan directo a una persona. */
+export const TEMAS_DE_PERSONA =
+  /pago|contrato|escritura|legal|abogad|precio|negoci|reembolso|devoluci/i
 export const DATOS_SENSIBLES =
   "Por tu seguridad, no escribas claves ni datos bancarios en este chat."
 export const SIGUES = "¿Sigues ahí? Puedo ayudarte con algo más."

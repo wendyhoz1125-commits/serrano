@@ -28,6 +28,7 @@ import {
   guion,
   NO_ENTIENDO,
   PASO_A_ASESOR,
+  TEMAS_DE_PERSONA,
   SIGUES,
   type Opcion,
 } from "@/lib/chat-guion"
@@ -208,6 +209,12 @@ export function ChatWidget() {
     const o = buscarOpcion(t, nodo.opciones ?? [])
     if (o && !o.href) irA(t, o.va!)
     else if (/asesor|persona|humano/i.test(t)) irA(t, "asesor")
+    else if (TEMAS_DE_PERSONA.test(t))
+      turno(
+        t,
+        `Eso lo ve una persona, no yo. ${PASO_A_ASESOR} ${guion.asesor.texto}`,
+        { paso: "asesor" }
+      )
     else if (/men[uú]/i.test(t)) irA(t, "menu")
     else if (paso === "recibido") turno(t, "Anotado. Lo verá tu asesor.")
     else if (actual.current.fallos === 0) turno(t, NO_ENTIENDO, { fallos: 1 })
