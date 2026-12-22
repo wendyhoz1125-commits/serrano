@@ -7,7 +7,14 @@ import { Suspense, useState } from "react"
 
 import { ContactAdvisorButton } from "@/components/platform/contact-advisor-button"
 import { DesistirDialog } from "@/components/platform/desistir-dialog"
-import { BackLink, Note, PageHead, Rows, Timeline } from "@/components/platform/parts"
+import {
+  BackLink,
+  Banner,
+  Note,
+  PageHead,
+  Rows,
+  Timeline,
+} from "@/components/platform/parts"
 import { Badge } from "@/components/ui/badge"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
@@ -20,12 +27,17 @@ import {
   useSolicitudes,
   type SolicitudCredito,
 } from "@/lib/creditos"
+import { guardarMarca, useMarcas } from "@/lib/avance"
 import { formatCOP } from "@/lib/format"
 import { cn } from "@/lib/utils"
 
-const terminada = (s: SolicitudCredito) => s.estado === "cerrada" || s.estado === "no_aprobada"
+const terminada = (s: SolicitudCredito) =>
+  s.estado === "cerrada" || s.estado === "no_aprobada"
 
-function linea(s: SolicitudCredito, k: number): "done" | "now" | "alert" | "todo" {
+function linea(
+  s: SolicitudCredito,
+  k: number
+): "done" | "now" | "alert" | "todo" {
   if (k + 1 < s.etapa) return "done"
   if (k + 1 === s.etapa) return terminada(s) ? "alert" : "now"
   return "todo"
@@ -44,7 +56,7 @@ function textoEtapa(s: SolicitudCredito, k: number, reenviada: boolean) {
       ? "Un asesor revisó tu solicitud."
       : s.estado === "cambios" && !reenviada
         ? "En pausa: faltan los cambios que te pedimos."
-        : "Un asesor y la entidad financiera estudian tu solicitud. Suele tardar 2 días hábiles."
+        : "Tu asesor gestiona la solicitud con la entidad y te contacta en 2 días hábiles. Si no responde, la reasignamos y avisamos al administrador."
   if (k === 2)
     return e === "todo"
       ? "Te avisamos por aquí y por correo."
@@ -60,8 +72,21 @@ function Detalle({ s }: { s: SolicitudCredito }) {
   const [listos, setListos] = useState<string[]>([])
   const [reenviada, setReenviada] = useState(false)
   const [desistir, setDesistir] = useState(false)
+  const [noAcepto, setNoAcepto] = useState(false)
+  const marcas = useMarcas()
+  const m = (k: string) => `cr:${s.id}:${k}`
+  const acepta = marcas.includes(m("acepta"))
+  const vencida = marcas.includes(m("vence"))
+  const otra = marcas.includes(m("otra"))
+  const rechazos = marcas.includes(m("rech2"))
+    ? 2
+    : marcas.includes(m("rech1"))
+      ? 1
+      : 0
+  const desembolsada = s.estado === "desembolsada"
   const cambios = s.estado === "cambios" && !reenviada ? (s.cambios ?? []) : []
-  const todosListos = cambios.length > 0 && cambios.every((c) => listos.includes(c.id))
+  const todosListos =
+    cambios.length > 0 && cambios.every((c) => listos.includes(c.id))
   const badge = reenviada ? estadoCredito.estudio : estadoCredito[s.estado]
 
   return (
@@ -69,7 +94,9 @@ function Detalle({ s }: { s: SolicitudCredito }) {
       <PageHead
         title={s.titulo}
         subtitle={`${s.id} · ${s.detalle.split(" · ")[0]}`}
-        actions={<BackLink href="/plataforma/creditos">Mis solicitudes</BackLink>}
+        actions={
+          <BackLink href="/plataforma/creditos">Mis solicitudes</BackLink>
+        }
       />
       <div className="grid items-start gap-7 lg:grid-cols-[minmax(0,1fr)_340px]">
         <div className="flex flex-col gap-5">
@@ -78,13 +105,108 @@ function Detalle({ s }: { s: SolicitudCredito }) {
               Te avisamos por aquí y por correo cuando haya una respuesta.
             </Note>
           )}
-          {cambios.length > 0 && (
-            <Card role="alert" className="gap-4 border-l-4 border-l-destructive p-5">
+          {desembolsada && (
+            <Banner tone="ok" title="El banco desembolsó tu crédito">
+              Lo giró directo al vendedor después del registro de la escritura.
+              Tu asesor lo confirmó con soporte.
+            </Banner>
+          )}
+          {otra && s.estado === "no_aprobada" && (
+            <Note title="Pedimos el crédito a otra entidad">
+              Tu asesor la gestiona y registra la respuesta. Te avisamos por
+              aquí y por correo.
+            </Note>
+          )}
+          {s.estado === "aprobada" && s.condiciones && (
+            <Card className="gap-4 border-l-4 border-l-primary p-5">
               <div className="flex items-start gap-3">
-                <TriangleAlert aria-hidden className="mt-1 size-5 shrink-0 text-destructive" />
+                <Check aria-hidden className="mt-1 size-5 shrink-0" />
                 <div>
                   <h2 className="text-xl">
-                    Necesitamos {cambios.length === 1 ? "un cambio" : `${cambios.length} cambios`}
+                    {acepta
+                      ? "Aceptaste las condiciones"
+                      : "Tu crédito fue aprobado"}
+                  </h2>
+                  <p className="text-muted-foreground">
+                    {acepta
+                      ? "Quedó unido a tu compra, si tienes una."
+                      : "Revisa las condiciones de la entidad y decide si las aceptas."}
+                  </p>
+                </div>
+              </div>
+              <Rows
+                items={[
+                  ["Monto aprobado", formatCOP(s.condiciones.monto)],
+                  ["Tasa", s.condiciones.tasa],
+                  ["Plazo", `${s.condiciones.plazo} años`],
+                  ["La aprobación vale hasta", s.condiciones.vigencia],
+                ]}
+              />
+              {vencida && !acepta && (
+                <p role="alert" className="text-[14px] text-destructive">
+                  La aprobación venció. Pídele a tu asesor que la renueve con la
+                  entidad.
+                </p>
+              )}
+              {!acepta && (
+                <div className="flex flex-col gap-3 sm:flex-row sm:justify-end">
+                  <Button
+                    variant="outline"
+                    disabled={vencida}
+                    onClick={() => setNoAcepto(true)}
+                  >
+                    No las acepto
+                  </Button>
+                  <Button
+                    disabled={vencida}
+                    onClick={() => guardarMarca(m("acepta"))}
+                  >
+                    Aceptar las condiciones
+                  </Button>
+                </div>
+              )}
+              {!vencida && !acepta && (
+                <button
+                  type="button"
+                  className="w-fit cursor-pointer text-left text-sm text-muted-foreground underline"
+                  onClick={() => guardarMarca(m("vence"))}
+                >
+                  Demostración: simular que la aprobación venció
+                </button>
+              )}
+              {acepta && (
+                <button
+                  type="button"
+                  className="w-fit cursor-pointer text-left text-sm text-muted-foreground underline"
+                  onClick={() => guardarMarca(m("desembolsado"))}
+                >
+                  Demostración: simular el desembolso del banco
+                </button>
+              )}
+            </Card>
+          )}
+          {cambios.length > 0 && rechazos >= 2 && (
+            <Banner tone="warn" title="Ya van 2 rechazos de documentos">
+              Un asesor te ayuda con los documentos: escríbele y lo resuelven
+              juntos.
+            </Banner>
+          )}
+          {cambios.length > 0 && (
+            <Card
+              role="alert"
+              className="gap-4 border-l-4 border-l-destructive p-5"
+            >
+              <div className="flex items-start gap-3">
+                <TriangleAlert
+                  aria-hidden
+                  className="mt-1 size-5 shrink-0 text-destructive"
+                />
+                <div>
+                  <h2 className="text-xl">
+                    Necesitamos{" "}
+                    {cambios.length === 1
+                      ? "un cambio"
+                      : `${cambios.length} cambios`}
                   </h2>
                   <p className="text-muted-foreground">
                     Tu solicitud sigue en pausa hasta que los hagas.
@@ -101,12 +223,16 @@ function Detalle({ s }: { s: SolicitudCredito }) {
                     >
                       <div className="flex min-w-0 flex-col">
                         <b>{c.titulo}</b>
-                        <span className="text-[14px] text-muted-foreground">{c.nota}</span>
+                        <span className="text-[14px] text-muted-foreground">
+                          {c.nota}
+                        </span>
                       </div>
                       <Button
                         variant={hecho ? "secondary" : "outline"}
                         onClick={() =>
-                          setListos((l) => (hecho ? l.filter((x) => x !== c.id) : [...l, c.id]))
+                          setListos((l) =>
+                            hecho ? l.filter((x) => x !== c.id) : [...l, c.id]
+                          )
                         }
                       >
                         {hecho ? (
@@ -124,10 +250,24 @@ function Detalle({ s }: { s: SolicitudCredito }) {
                 })}
               </ul>
               <div className="flex flex-col gap-3 border-t border-border pt-4 sm:flex-row sm:justify-end">
-                <Button disabled={!todosListos} onClick={() => setReenviada(true)}>
+                <Button
+                  disabled={!todosListos}
+                  onClick={() => setReenviada(true)}
+                >
                   Reenviar al estudio
                 </Button>
               </div>
+              {rechazos < 2 && (
+                <button
+                  type="button"
+                  className="w-fit cursor-pointer text-left text-sm text-muted-foreground underline"
+                  onClick={() =>
+                    guardarMarca(m(rechazos === 0 ? "rech1" : "rech2"))
+                  }
+                >
+                  Demostración: simular que la revisión rechaza otro documento
+                </button>
+              )}
             </Card>
           )}
           {s.estado === "no_aprobada" && s.respuesta && (
@@ -145,21 +285,38 @@ function Detalle({ s }: { s: SolicitudCredito }) {
                 <b>Motivo</b>
                 <Rows
                   items={[
-                    ["Lo que pediste", `${formatCOP(s.monto)} a ${s.plazo} años`],
-                    ["Cuota estimada", `${formatCOP(s.respuesta.cuota)} al mes`],
-                    ["Lo que puedes pagar con tus ingresos", `Hasta ${formatCOP(s.respuesta.capacidad)} al mes`],
+                    [
+                      "Lo que pediste",
+                      `${formatCOP(s.monto)} a ${s.plazo} años`,
+                    ],
+                    [
+                      "Cuota estimada",
+                      `${formatCOP(s.respuesta.cuota)} al mes`,
+                    ],
+                    [
+                      "Lo que puedes pagar con tus ingresos",
+                      `Hasta ${formatCOP(s.respuesta.capacidad)} al mes`,
+                    ],
                   ]}
                 />
               </section>
               <p>
-                {s.respuesta.motivo}. Con tus ingresos actuales puedes pedir hasta{" "}
-                <b>{formatCOP(s.respuesta.puedes)}</b>.
+                {s.respuesta.motivo}. Con tus ingresos actuales puedes pedir
+                hasta <b>{formatCOP(s.respuesta.puedes)}</b>.
               </p>
               <h3 className="text-lg">Qué puedes hacer</h3>
               <ul className="flex flex-col">
                 {[
-                  ["Pedir un monto menor", `Hasta ${formatCOP(s.respuesta.puedes)}, con los mismos datos.`, "Pedir de nuevo"],
-                  ["Sumar los ingresos de otra persona", "Agrega un segundo solicitante en una solicitud nueva.", "Empezar"],
+                  [
+                    "Pedir un monto menor",
+                    `Hasta ${formatCOP(s.respuesta.puedes)}, con los mismos datos.`,
+                    "Pedir de nuevo",
+                  ],
+                  [
+                    "Sumar los ingresos de otra persona",
+                    "Agrega un segundo solicitante en una solicitud nueva.",
+                    "Empezar",
+                  ],
                 ].map(([t, d, b]) => (
                   <li
                     key={t}
@@ -167,13 +324,33 @@ function Detalle({ s }: { s: SolicitudCredito }) {
                   >
                     <div className="flex min-w-0 flex-col">
                       <b>{t}</b>
-                      <span className="text-[14px] text-muted-foreground">{d}</span>
+                      <span className="text-[14px] text-muted-foreground">
+                        {d}
+                      </span>
                     </div>
-                    <Link href="/plataforma/creditos/nueva" className={buttonVariants({ variant: "outline" })}>
+                    <Link
+                      href="/plataforma/creditos/nueva"
+                      className={buttonVariants({ variant: "outline" })}
+                    >
                       {b}
                     </Link>
                   </li>
                 ))}
+                <li className="flex flex-wrap items-center justify-between gap-3 border-t border-border py-3">
+                  <div className="flex min-w-0 flex-col">
+                    <b>Intentar con otra entidad</b>
+                    <span className="text-[14px] text-muted-foreground">
+                      Tu asesor pide el mismo crédito a otro banco.
+                    </span>
+                  </div>
+                  <Button
+                    variant="outline"
+                    disabled={otra}
+                    onClick={() => guardarMarca(m("otra"))}
+                  >
+                    {otra ? "Pedido ✓" : "Intentar"}
+                  </Button>
+                </li>
                 <li className="flex flex-wrap items-center justify-between gap-3 border-t border-border py-3">
                   <div className="flex min-w-0 flex-col">
                     <b>Hablar con un asesor</b>
@@ -181,7 +358,9 @@ function Detalle({ s }: { s: SolicitudCredito }) {
                       Te ayuda a ver qué otra opción te sirve.
                     </span>
                   </div>
-                  <ContactAdvisorButton detalle={`Solicitud de crédito ${s.id} no aprobada`} />
+                  <ContactAdvisorButton
+                    detalle={`Solicitud de crédito ${s.id} no aprobada`}
+                  />
                 </li>
               </ul>
             </Card>
@@ -192,7 +371,9 @@ function Detalle({ s }: { s: SolicitudCredito }) {
                 <Info aria-hidden className="mt-1 size-5 shrink-0" />
                 <div>
                   <h2 className="text-xl">Cerraste esta solicitud</h2>
-                  <p className="text-muted-foreground">Ya no está en estudio y no se puede reabrir.</p>
+                  <p className="text-muted-foreground">
+                    Ya no está en estudio y no se puede reabrir.
+                  </p>
                 </div>
               </div>
               {s.cierre && (
@@ -201,14 +382,23 @@ function Detalle({ s }: { s: SolicitudCredito }) {
                   <Rows
                     items={[
                       ["Quién la cerró", "Tú (desististe)"],
-                      ["Fecha", s.cierre.fecha === "hoy" ? "Hoy" : s.cierre.fecha],
+                      [
+                        "Fecha",
+                        s.cierre.fecha === "hoy" ? "Hoy" : s.cierre.fecha,
+                      ],
                       ["Motivo que diste", s.cierre.motivo],
                     ]}
                   />
                 </section>
               )}
-              <p>Si cambias de opinión, puedes hacer una solicitud nueva cuando quieras.</p>
-              <Link href="/plataforma/creditos/nueva" className={cn(buttonVariants(), "w-fit max-sm:w-full")}>
+              <p>
+                Si cambias de opinión, puedes hacer una solicitud nueva cuando
+                quieras.
+              </p>
+              <Link
+                href="/plataforma/creditos/nueva"
+                className={cn(buttonVariants(), "w-fit max-sm:w-full")}
+              >
                 Pedir otra vez
               </Link>
             </Card>
@@ -252,34 +442,54 @@ function Detalle({ s }: { s: SolicitudCredito }) {
               ))}
             </dl>
           </Card>
-          {s.estado === "aprobada" && (
+          {s.estado === "aprobada" && acepta && (
             <Card className="gap-3 p-5">
               <h3 className="text-lg">Sube tus documentos</h3>
               <p className="text-muted-foreground">
-                Tu viabilidad está aprobada. Falta subir los documentos para el desembolso.
+                Tu viabilidad está aprobada. Falta subir los documentos para el
+                desembolso.
               </p>
-              <Link href="/plataforma/creditos" className={cn(buttonVariants(), "w-full")}>
+              <Link
+                href="/plataforma/creditos"
+                className={cn(buttonVariants(), "w-full")}
+              >
                 Subir documentos
               </Link>
             </Card>
           )}
           <Card className="gap-3 p-5">
             <h3 className="text-lg">¿Dudas con tu solicitud?</h3>
-            <ContactAdvisorButton detalle={`Solicitud de crédito ${s.id}`} className="w-full" />
+            <ContactAdvisorButton
+              detalle={`Solicitud de crédito ${s.id}`}
+              className="w-full"
+            />
           </Card>
           {esActivaCredito(s.estado) && !reenviada && (
             <Card className="gap-3 p-5">
               <h3 className="text-lg">¿Ya no necesitas este crédito?</h3>
               <p className="text-[14px] text-muted-foreground">
-                Puedes desistir de la solicitud. Queda cerrada y no se puede reabrir.
+                Puedes desistir de la solicitud. Queda cerrada y no se puede
+                reabrir.
               </p>
-              <Button variant="outline" className="w-full" onClick={() => setDesistir(true)}>
+              <Button
+                variant="outline"
+                className="w-full"
+                onClick={() => setDesistir(true)}
+              >
                 Desistir de la solicitud
               </Button>
             </Card>
           )}
         </aside>
       </div>
+      <DesistirDialog
+        open={noAcepto}
+        onOpenChange={setNoAcepto}
+        detalle={`${s.titulo} · ${s.id}`}
+        texto="Si no aceptas las condiciones, la solicitud se cierra con tu motivo. Puedes pedir otro crédito cuando quieras."
+        motivos={motivosDesistirCredito}
+        onConfirm={(mo) => desistirCredito(s.id, mo)}
+      />
       <DesistirDialog
         open={desistir}
         onOpenChange={setDesistir}
@@ -300,10 +510,15 @@ function Buscar() {
       <>
         <PageHead
           title="No encontramos esta solicitud"
-          actions={<BackLink href="/plataforma/creditos">Mis solicitudes</BackLink>}
+          actions={
+            <BackLink href="/plataforma/creditos">Mis solicitudes</BackLink>
+          }
         />
         <Card className="p-6">
-          <p>Revisa el enlace o vuelve a tus solicitudes para abrirla desde la lista.</p>
+          <p>
+            Revisa el enlace o vuelve a tus solicitudes para abrirla desde la
+            lista.
+          </p>
         </Card>
       </>
     )

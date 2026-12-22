@@ -2,10 +2,19 @@
 
 import { useSyncExternalStore } from "react"
 
+import { useMarcas } from "@/lib/avance"
+
 /* Solicitudes de crédito de demostración (las mismas de las láminas de Claude Design).
    Las nuevas se guardan solo en este navegador; se reemplazan por la API real cuando exista el servidor. */
 
-export type EstadoCredito = "estudio" | "cambios" | "aprobada" | "no_aprobada" | "cerrada"
+export type EstadoCredito =
+  | "borrador"
+  | "estudio"
+  | "cambios"
+  | "aprobada"
+  | "desembolsada"
+  | "no_aprobada"
+  | "cerrada"
 
 /** Algo que la entidad o el asesor pide corregir antes de seguir con el estudio. */
 export type CambioPedido = { id: string; titulo: string; nota: string }
@@ -21,11 +30,19 @@ export type SolicitudCredito = {
   etapa: 1 | 2 | 3 | 4
   enviada: string
   /** Solo cuando el estado es "no_aprobada": la respuesta de la entidad. */
-  respuesta?: { fecha: string; motivo: string; cuota: number; capacidad: number; puedes: number }
+  respuesta?: {
+    fecha: string
+    motivo: string
+    cuota: number
+    capacidad: number
+    puedes: number
+  }
   /** Solo cuando el estado es "cerrada": por qué se cerró (la persona desistió). */
   cierre?: { fecha: string; motivo: string }
   /** Solo cuando el estado es "cambios": lo que hay que corregir. */
   cambios?: CambioPedido[]
+  /** Solo cuando está aprobada: lo que ofrece la entidad y hasta cuándo vale. */
+  condiciones?: { monto: number; tasa: string; plazo: number; vigencia: string }
   /** Solo las que se hacen en esta sesión. */
   nueva?: boolean
 }
@@ -72,6 +89,12 @@ export const solicitudesBase: SolicitudCredito[] = [
     estado: "aprobada",
     etapa: 4,
     enviada: "21 de octubre",
+    condiciones: {
+      monto: 210_000_000,
+      tasa: "11,2 % E.A.",
+      plazo: 20,
+      vigencia: "15 de enero de 2027",
+    },
   },
   {
     id: "CR-20260815-0009",
@@ -99,7 +122,10 @@ export const solicitudesBase: SolicitudCredito[] = [
     estado: "cerrada",
     etapa: 2,
     enviada: "14 de septiembre",
-    cierre: { fecha: "20 de septiembre", motivo: "Ya conseguí el crédito con otra entidad" },
+    cierre: {
+      fecha: "20 de septiembre",
+      motivo: "Ya conseguí el crédito con otra entidad",
+    },
   },
 ]
 
@@ -107,9 +133,11 @@ export const estadoCredito: Record<
   EstadoCredito,
   { texto: string; variante: "info" | "success" | "secondary" | "destructive" }
 > = {
+  borrador: { texto: "Borrador", variante: "secondary" },
   estudio: { texto: "Revisión", variante: "info" },
   cambios: { texto: "Correcciones", variante: "destructive" },
   aprobada: { texto: "Aprobada", variante: "success" },
+  desembolsada: { texto: "Desembolsado", variante: "success" },
   no_aprobada: { texto: "Rechazada", variante: "secondary" },
   cerrada: { texto: "Cerrada", variante: "secondary" },
 }
@@ -148,9 +176,73 @@ function subscribe(cb: () => void) {
 export function useSolicitudes() {
   const nuevas = useSyncExternalStore(subscribe, leer, () => vacia)
   const cierres = useSyncExternalStore(subscribe, leerCierres, () => sinCierres)
-  return [...nuevas, ...solicitudesBase].map((s) =>
-    cierres[s.id] ? { ...s, estado: "cerrada" as const, cierre: cierres[s.id] } : s
-  )
+  const borrador = useBorrador()
+  const marcas = useMarcas()
+  const base: SolicitudCredito[] = borrador
+    ? [
+        {
+          id: "BORRADOR",
+          titulo: "Crédito de vivienda · borrador",
+          detalle: `Guardada en el paso ${borrador.paso + 1} de 5`,
+          monto: borrador.d.monto,
+          plazo: Number(borrador.d.plazo) || 20,
+          estado: "borrador",
+          etapa: 1,
+          enviada: "hoy",
+        },
+        ...nuevas,
+        ...solicitudesBase,
+      ]
+    : [...nuevas, ...solicitudesBase]
+  return base.map((s) => {
+    if (cierres[s.id])
+      return { ...s, estado: "cerrada" as const, cierre: cierres[s.id] }
+    if (s.estado === "aprobada" && marcas.includes(`cr:${s.id}:desembolsado`))
+      return { ...s, estado: "desembolsada" as const }
+    return s
+  })
+}
+
+/* Borrador (flujo 10): la solicitud incompleta queda guardada y se le recuerda a la persona. */
+export type BorradorCredito = { d: DatosCredito; paso: number }
+const KEY_BORRADOR = "serrano:credito-borrador"
+const sinBorrador = null as BorradorCredito | null
+let cacheBorrador: { raw: string; b: BorradorCredito | null } = {
+  raw: "",
+  b: null,
+}
+
+function leerBorrador(): BorradorCredito | null {
+  try {
+    const raw = localStorage.getItem(KEY_BORRADOR) ?? ""
+    if (raw !== cacheBorrador.raw) {
+      cacheBorrador = {
+        raw,
+        b: raw ? (JSON.parse(raw) as BorradorCredito) : null,
+      }
+    }
+    return cacheBorrador.b
+  } catch {
+    return sinBorrador
+  }
+}
+
+export function useBorrador() {
+  return useSyncExternalStore(subscribe, leerBorrador, () => sinBorrador)
+}
+
+export function guardarBorrador(b: BorradorCredito) {
+  try {
+    localStorage.setItem(KEY_BORRADOR, JSON.stringify(b))
+  } catch {}
+  window.dispatchEvent(new Event("serrano:creditos"))
+}
+
+export function borrarBorrador() {
+  try {
+    localStorage.removeItem(KEY_BORRADOR)
+  } catch {}
+  window.dispatchEvent(new Event("serrano:creditos"))
 }
 
 export function numeroSolicitud() {
@@ -173,14 +265,20 @@ export function guardarSolicitud(s: SolicitudCredito) {
 /* Desistir (demostración): el cierre se guarda solo en este navegador. */
 type Cierre = NonNullable<SolicitudCredito["cierre"]>
 const KEY_CIERRES = "serrano:creditos-cierres"
-let cacheCierres: { raw: string; mapa: Record<string, Cierre> } = { raw: "", mapa: {} }
+let cacheCierres: { raw: string; mapa: Record<string, Cierre> } = {
+  raw: "",
+  mapa: {},
+}
 const sinCierres: Record<string, Cierre> = {}
 
 function leerCierres(): Record<string, Cierre> {
   try {
     const raw = localStorage.getItem(KEY_CIERRES) ?? ""
     if (raw !== cacheCierres.raw) {
-      cacheCierres = { raw, mapa: raw ? (JSON.parse(raw) as Record<string, Cierre>) : {} }
+      cacheCierres = {
+        raw,
+        mapa: raw ? (JSON.parse(raw) as Record<string, Cierre>) : {},
+      }
     }
     return cacheCierres.mapa
   } catch {
@@ -209,3 +307,10 @@ export const motivosDesistirCredito = [
 /** Solicitudes que todavía se pueden desistir. */
 export const esActivaCredito = (e: EstadoCredito) =>
   e === "estudio" || e === "cambios" || e === "aprobada"
+
+/** Datos que pide el asistente (tipo laxo para no depender del componente). */
+export type DatosCredito = {
+  monto: number
+  plazo: string
+  [k: string]: unknown
+}

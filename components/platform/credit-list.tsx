@@ -34,25 +34,39 @@ const filtros: [Filtro, string][] = [
 
 function coincide(s: SolicitudCredito, f: Filtro) {
   if (f === "todas") return true
-  if (f === "curso") return s.estado === "estudio"
+  if (f === "curso") return s.estado === "estudio" || s.estado === "borrador"
   if (f === "cambios") return s.estado === "cambios"
-  if (f === "aprobadas") return s.estado === "aprobada"
+  if (f === "aprobadas")
+    return s.estado === "aprobada" || s.estado === "desembolsada"
   return s.estado === "cerrada" || s.estado === "no_aprobada"
 }
 
-function Tarjeta({ s, onDesistir }: { s: SolicitudCredito; onDesistir: () => void }) {
+function Tarjeta({
+  s,
+  onDesistir,
+}: {
+  s: SolicitudCredito
+  onDesistir: () => void
+}) {
   const e = estadoCredito[s.estado]
-  const ver = `/plataforma/creditos/solicitud?id=${encodeURIComponent(s.id)}`
+  const ver =
+    s.estado === "borrador"
+      ? "/plataforma/creditos/nueva"
+      : `/plataforma/creditos/solicitud?id=${encodeURIComponent(s.id)}`
   const accion =
-    s.estado === "estudio"
-      ? "Ver estado"
-      : s.estado === "cambios"
-        ? "Hacer los cambios"
-        : s.estado === "aprobada"
-          ? "Subir documentos"
-          : s.estado === "no_aprobada"
-            ? "Pedir un monto menor"
-            : "Pedir otra vez"
+    s.estado === "borrador"
+      ? "Continuar mi solicitud"
+      : s.estado === "desembolsada"
+        ? "Ver detalle"
+        : s.estado === "estudio"
+          ? "Ver estado"
+          : s.estado === "cambios"
+            ? "Hacer los cambios"
+            : s.estado === "aprobada"
+              ? "Subir documentos"
+              : s.estado === "no_aprobada"
+                ? "Pedir un monto menor"
+                : "Pedir otra vez"
   const terminada = s.estado === "cerrada" || s.estado === "no_aprobada"
   return (
     <Card className="lift gap-4 p-5">
@@ -70,26 +84,39 @@ function Tarjeta({ s, onDesistir }: { s: SolicitudCredito; onDesistir: () => voi
           {formatCOP(s.monto)} a {s.plazo} años
         </b>
       </div>
+      {s.estado === "borrador" && (
+        <Motivo titulo="Te falta terminarla">
+          Quedó guardada. Si no la terminas, te recordamos por correo.
+        </Motivo>
+      )}
       {s.estado === "cambios" && s.cambios && (
         <div
           role="alert"
           className="flex gap-3 rounded-lg border-l-4 border-destructive bg-accent px-4 py-3"
         >
-          <TriangleAlert aria-hidden className="mt-0.5 size-5 shrink-0 text-destructive" />
+          <TriangleAlert
+            aria-hidden
+            className="mt-0.5 size-5 shrink-0 text-destructive"
+          />
           <div className="flex flex-col gap-0.5 text-[14px]">
-            <b>Te pedimos {s.cambios.length} {s.cambios.length === 1 ? "cambio" : "cambios"} para continuar</b>
+            <b>
+              Te pedimos {s.cambios.length}{" "}
+              {s.cambios.length === 1 ? "cambio" : "cambios"} para continuar
+            </b>
             <span>{s.cambios.map((c) => c.titulo).join(" · ")}</span>
           </div>
         </div>
       )}
       {s.estado === "no_aprobada" && s.respuesta && (
         <Motivo titulo={`Motivo: ${s.respuesta.motivo.toLowerCase()}`}>
-          La entidad respondió el {s.respuesta.fecha}. Con tus ingresos puedes pedir hasta{" "}
-          {formatCOP(s.respuesta.puedes)}.
+          La entidad respondió el {s.respuesta.fecha}. Con tus ingresos puedes
+          pedir hasta {formatCOP(s.respuesta.puedes)}.
         </Motivo>
       )}
       {s.estado === "cerrada" && s.cierre && (
-        <Motivo titulo={`Motivo: desististe ${s.cierre.fecha === "hoy" ? "hoy" : `el ${s.cierre.fecha}`}`}>
+        <Motivo
+          titulo={`Motivo: desististe ${s.cierre.fecha === "hoy" ? "hoy" : `el ${s.cierre.fecha}`}`}
+        >
           «{s.cierre.motivo}».
         </Motivo>
       )}
@@ -170,8 +197,8 @@ function Vacia() {
               <h2 className="text-2xl">Aún no tienes solicitudes de crédito</h2>
               <p>
                 Pide tu crédito de vivienda desde tu cuenta, en 5 pasos y sin
-                costo. Un asesor de Serrano revisa tu solicitud y te responde
-                en máximo 2 días hábiles.
+                costo. Un asesor de Serrano revisa tu solicitud y te responde en
+                máximo 2 días hábiles.
               </p>
             </div>
             <div className="flex flex-wrap justify-center gap-3">
@@ -193,9 +220,18 @@ function Vacia() {
             <h3 className="text-xl">Cómo funciona</h3>
             <ol className="grid gap-5 sm:grid-cols-3">
               {[
-                ["Cuéntanos de ti", "Tus datos, tus ingresos y el crédito que necesitas."],
-                ["Un asesor la revisa", "Estudia tu solicitud y te responde por aquí y por correo."],
-                ["Sube tus documentos", "Cuando tu viabilidad esté aprobada, los subes desde tu cuenta."],
+                [
+                  "Cuéntanos de ti",
+                  "Tus datos, tus ingresos y el crédito que necesitas.",
+                ],
+                [
+                  "Un asesor la revisa",
+                  "Estudia tu solicitud y te responde por aquí y por correo.",
+                ],
+                [
+                  "Sube tus documentos",
+                  "Cuando tu viabilidad esté aprobada, los subes desde tu cuenta.",
+                ],
               ].map(([t, d], k) => (
                 <li key={t} className="flex items-start gap-3">
                   <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary text-sm font-bold text-primary-foreground">
@@ -219,7 +255,10 @@ function Vacia() {
             <h3 className="text-lg">Ten a la mano</h3>
             <ul className="flex flex-col">
               {documentos.map((t) => (
-                <li key={t} className="border-t border-border py-2 first:border-t-0">
+                <li
+                  key={t}
+                  className="border-t border-border py-2 first:border-t-0"
+                >
                   {t}
                 </li>
               ))}
@@ -294,7 +333,9 @@ function Contenido() {
             ))}
           </div>
           {lista.length ? (
-            lista.map((s) => <Tarjeta key={s.id} s={s} onDesistir={() => setDesistir(s)} />)
+            lista.map((s) => (
+              <Tarjeta key={s.id} s={s} onDesistir={() => setDesistir(s)} />
+            ))
           ) : (
             <Card className="items-center gap-2 p-8 text-center">
               <h2 className="text-xl">No hay solicitudes aquí</h2>

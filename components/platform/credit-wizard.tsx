@@ -9,6 +9,7 @@ import {
   ShieldCheck,
   Store,
 } from "lucide-react"
+import { useRouter } from "next/navigation"
 import { useState } from "react"
 
 import {
@@ -28,7 +29,10 @@ import { Card } from "@/components/ui/card"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Input, PhoneInput, Select } from "@/components/ui/input"
 import {
+  borrarBorrador,
+  guardarBorrador,
   guardarSolicitud,
+  useBorrador,
   numeroSolicitud,
   type SolicitudCredito,
 } from "@/lib/creditos"
@@ -131,10 +135,12 @@ function errores(d: Datos, paso: number): Record<string, string> {
     if (!d.dia || !d.mes || !d.anio) e.nacimiento = "Elige día, mes y año."
     else {
       const edad = anioActual - Number(d.anio)
-      if (edad >= 75) e.nacimiento = "Para este crédito debes tener menos de 75 años."
+      if (edad >= 75)
+        e.nacimiento = "Para este crédito debes tener menos de 75 años."
     }
     const n = soloDigitos(d.doc)
-    if (n.length < 5 || n.length > 12) e.doc = "Escribe un número de 5 a 12 dígitos."
+    if (n.length < 5 || n.length > 12)
+      e.doc = "Escribe un número de 5 a 12 dígitos."
     if (d.doc2 !== d.doc || !d.doc2) e.doc2 = "Los números no coinciden."
   }
   if (paso === 1) {
@@ -144,7 +150,10 @@ function errores(d: Datos, paso: number): Record<string, string> {
       e.celular2 = "Los números no coinciden."
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d.correo))
       e.correo = "Escribe un correo válido."
-    if (d.correo2.trim().toLowerCase() !== d.correo.trim().toLowerCase() || !d.correo2)
+    if (
+      d.correo2.trim().toLowerCase() !== d.correo.trim().toLowerCase() ||
+      !d.correo2
+    )
       e.correo2 = "Los correos no coinciden."
   }
   if (paso === 2) {
@@ -154,7 +163,8 @@ function errores(d: Datos, paso: number): Record<string, string> {
     if (d.monto <= 0) e.monto = "Escribe cuánto necesitas."
     if (d.conInmueble === "si") {
       if (d.valor <= 0) e.valor = "Escribe el valor del inmueble."
-      else if (d.monto > d.valor) e.monto = "No puede ser más que el valor del inmueble."
+      else if (d.monto > d.valor)
+        e.monto = "No puede ser más que el valor del inmueble."
     }
   }
   return e
@@ -163,11 +173,24 @@ function errores(d: Datos, paso: number): Record<string, string> {
 const dosCols =
   "grid gap-5 grid-cols-[repeat(auto-fit,minmax(min(100%,max(260px,calc(50%_-_10px))),1fr))]"
 
-/** Solicitud de crédito: tus datos → contacto → ingresos → tu crédito → revisión → enviada. */
+/** Solicitud de crédito: si había un borrador guardado, continúa donde quedó. */
 export function CreditWizard() {
+  const borrador = useBorrador()
+  return (
+    <Asistente
+      key={borrador ? "borrador" : "nueva"}
+      comienzo={
+        borrador ? { d: borrador.d as Datos, paso: borrador.paso } : undefined
+      }
+    />
+  )
+}
+
+function Asistente({ comienzo }: { comienzo?: { d: Datos; paso: number } }) {
   const nombre = useNombre()
-  const [paso, setPaso] = useState(0)
-  const [d, setD] = useState<Datos>(inicial)
+  const router = useRouter()
+  const [paso, setPaso] = useState(comienzo?.paso ?? 0)
+  const [d, setD] = useState<Datos>(comienzo?.d ?? inicial)
   const [intento, setIntento] = useState(false)
   const [acepta, setAcepta] = useState(false)
   const [enviada, setEnviada] = useState<string | null>(null)
@@ -208,13 +231,17 @@ export function CreditWizard() {
       nueva: true,
     }
     guardarSolicitud(s)
+    borrarBorrador()
     setEnviada(id)
   }
 
   if (enviada) {
     return (
       <>
-        <PageHead title="Solicitud enviada" subtitle="Ya la estamos revisando." />
+        <PageHead
+          title="Solicitud enviada"
+          subtitle="Ya la estamos revisando."
+        />
         <Stepper steps={pasos} now={pasos.length} />
         <ResultCard
           title="Recibimos tu solicitud"
@@ -224,7 +251,10 @@ export function CreditWizard() {
               <Link href="/plataforma/creditos" className={buttonVariants()}>
                 Ver mis solicitudes
               </Link>
-              <Link href="/plataforma" className={buttonVariants({ variant: "outline" })}>
+              <Link
+                href="/plataforma"
+                className={buttonVariants({ variant: "outline" })}
+              >
                 Volver al inicio
               </Link>
             </>
@@ -266,23 +296,31 @@ export function CreditWizard() {
       {paso === 0 ? (
         <Link
           href="/plataforma/creditos"
-          className={buttonVariants({ variant: paso < 4 ? "ghost" : "outline" })}
+          className={buttonVariants({
+            variant: paso < 4 ? "ghost" : "outline",
+          })}
         >
           Cancelar
         </Link>
       ) : (
-        <Button variant={paso < 4 ? "ghost" : "outline"} onClick={() => ir(paso - 1)}>
+        <Button
+          variant={paso < 4 ? "ghost" : "outline"}
+          onClick={() => ir(paso - 1)}
+        >
           ← Atrás
         </Button>
       )}
       {paso < 4 ? (
         <div className="flex gap-3 max-sm:flex-col-reverse">
-          <Link
-            href="/plataforma/creditos"
-            className={buttonVariants({ variant: "outline" })}
+          <Button
+            variant="outline"
+            onClick={() => {
+              guardarBorrador({ d, paso })
+              router.push("/plataforma/creditos")
+            }}
           >
             Guardar y seguir después
-          </Link>
+          </Button>
           <Button onClick={siguiente}>Continuar</Button>
         </div>
       ) : (
@@ -341,7 +379,9 @@ export function CreditWizard() {
       <PageHead
         title="Solicitud de crédito"
         subtitle={`Paso ${paso + 1} de 5 · se guarda automáticamente`}
-        actions={<BackLink href="/plataforma/creditos">Mis solicitudes</BackLink>}
+        actions={
+          <BackLink href="/plataforma/creditos">Mis solicitudes</BackLink>
+        }
       />
       <Stepper steps={pasos} now={paso} />
 
@@ -411,9 +451,14 @@ export function CreditWizard() {
                     ))}
                   </Select>
                 </div>
-                {(ver("nacimiento") || (d.anio && anioActual - Number(d.anio) >= 75)) && (
-                  <span role="alert" className="text-[14px] font-semibold text-destructive">
-                    {ver("nacimiento") || "Para solicitar un crédito de vivienda debes tener menos de 75 años."}
+                {(ver("nacimiento") ||
+                  (d.anio && anioActual - Number(d.anio) >= 75)) && (
+                  <span
+                    role="alert"
+                    className="text-[14px] font-semibold text-destructive"
+                  >
+                    {ver("nacimiento") ||
+                      "Para solicitar un crédito de vivienda debes tener menos de 75 años."}
                   </span>
                 )}
               </div>
@@ -454,7 +499,9 @@ export function CreditWizard() {
                         inputMode="numeric"
                         value={d.doc}
                         aria-invalid={bad("doc")}
-                        onChange={(e) => set("doc", soloDigitos(e.target.value))}
+                        onChange={(e) =>
+                          set("doc", soloDigitos(e.target.value))
+                        }
                       />
                     )}
                   </Field>
@@ -465,7 +512,9 @@ export function CreditWizard() {
                         inputMode="numeric"
                         value={d.doc2}
                         aria-invalid={bad("doc2")}
-                        onChange={(e) => set("doc2", soloDigitos(e.target.value))}
+                        onChange={(e) =>
+                          set("doc2", soloDigitos(e.target.value))
+                        }
                       />
                     )}
                   </Field>
@@ -768,12 +817,31 @@ export function CreditWizard() {
                 <span>
                   Autorizo a Serrano y a las entidades financieras a consultar
                   mi información para estudiar el crédito, y acepto los{" "}
-                  <a href="/terminos-de-uso/" target="_blank" rel="noopener noreferrer" className="font-semibold underline">términos de uso</a> y la <a href="/politica-de-datos/" target="_blank" rel="noopener noreferrer" className="font-semibold underline">política de tratamiento de datos</a>
+                  <a
+                    href="/terminos-de-uso/"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="font-semibold underline"
+                  >
+                    términos de uso
+                  </a>{" "}
+                  y la{" "}
+                  <a
+                    href="/politica-de-datos/"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="font-semibold underline"
+                  >
+                    política de tratamiento de datos
+                  </a>
                   .
                 </span>
               </label>
               {intento && !acepta && (
-                <span role="alert" className="text-[14px] font-semibold text-destructive">
+                <span
+                  role="alert"
+                  className="text-[14px] font-semibold text-destructive"
+                >
                   Debes aceptar para enviar la solicitud.
                 </span>
               )}
@@ -801,7 +869,11 @@ export function CreditWizard() {
                 >
                   {t}
                   <span className="text-muted-foreground">
-                    {k < paso ? "✓ Listo" : k === paso ? "En curso" : "Pendiente"}
+                    {k < paso
+                      ? "✓ Listo"
+                      : k === paso
+                        ? "En curso"
+                        : "Pendiente"}
                   </span>
                 </li>
               ))}
