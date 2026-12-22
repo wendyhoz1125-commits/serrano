@@ -23,6 +23,7 @@ import { Card } from "@/components/ui/card"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Select } from "@/components/ui/input"
 import { formatCOP } from "@/lib/format"
+import { guardarUnidad } from "@/lib/proyecto-compra"
 import {
   avisarSiSeLibera,
   bloqueoOferta,
@@ -112,9 +113,25 @@ export function OfferWizard({ o }: { o: Ofertable }) {
           chip={`Vale hasta el ${vigencia === "3 días" ? "12" : vigencia === "5 días" ? "13" : vigencia === "7 días" ? "15" : "18"} de noviembre`}
           actions={
             <>
+              {proyecto && (
+                <Link
+                  href={`/plataforma/compra-proyecto/${o.id}`}
+                  onClick={() =>
+                    guardarUnidad(o.id, {
+                      nombre: unidad ?? o.name,
+                      precio: monto,
+                    })
+                  }
+                  className={buttonVariants()}
+                >
+                  Separar esta unidad
+                </Link>
+              )}
               <Link
                 href="/plataforma/mis-ofertas/of-001"
-                className={buttonVariants()}
+                className={buttonVariants({
+                  variant: proyecto ? "outline" : "default",
+                })}
               >
                 Ver mis ofertas
               </Link>
