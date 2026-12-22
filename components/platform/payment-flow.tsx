@@ -484,7 +484,7 @@ export function PaymentFlow({
                 </h2>
                 <p className="mt-1 text-[14px]">
                   {etapa === "fallido"
-                    ? "Tu proceso sigue abierto mientras el pago esté pendiente: tienes 48 horas."
+                    ? `Tu proceso sigue abierto mientras el pago esté pendiente: te quedan 2 días hábiles del plazo de ${apartado ? "3" : "5"}. Puedes usar otro medio de pago.`
                     : saldo
                       ? "Paga antes de la cita en la notaría: con este pago completas el valor del inmueble. Puedes pagar con PSE o con tarjeta."
                       : apartado

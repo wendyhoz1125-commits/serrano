@@ -4,6 +4,7 @@ import { Check, LoaderCircle } from "lucide-react"
 import Link from "next/link"
 import { useEffect, useState } from "react"
 
+import { ContactAdvisorButton } from "@/components/platform/contact-advisor-button"
 import { RadioTiles } from "@/components/platform/parts"
 import { conIdentidad } from "@/components/site/access-modal"
 import { Button, buttonVariants } from "@/components/ui/button"
@@ -12,7 +13,7 @@ import { formatCOP } from "@/lib/format"
 import { comision, IVA, MESES_CONTRATO } from "@/lib/publicar"
 import { cn } from "@/lib/utils"
 
-type Etapa = "validando" | "contrato" | "firmas" | "publicado"
+type Etapa = "validando" | "contrato" | "firmas" | "vencido" | "publicado"
 
 const revisiones = [
   "Matrícula sin otro anuncio",
@@ -76,7 +77,13 @@ export function PublicarFinal({
     ["Firma del contrato", `Contrato de corretaje por ${MESES_CONTRATO} meses`],
     ["Publicado", `Tu ${que} aparece en la web`],
   ]
-  const actual = { validando: 1, contrato: 2, firmas: 2, publicado: 4 }[etapa]
+  const actual = {
+    validando: 1,
+    contrato: 2,
+    firmas: 2,
+    vencido: 2,
+    publicado: 4,
+  }[etapa]
 
   return (
     <div className="flex flex-col gap-6">
@@ -98,6 +105,7 @@ export function PublicarFinal({
           {etapa === "validando" && `Validando tu ${que}`}
           {etapa === "contrato" && "Todo está en orden. Falta el contrato"}
           {etapa === "firmas" && "Falta que firmen los demás dueños"}
+          {etapa === "vencido" && "No firmaron el contrato a tiempo"}
           {etapa === "publicado" && `Tu ${que} ya está publicado`}
         </h1>
         <p className="max-w-[560px]">
@@ -107,6 +115,8 @@ export function PublicarFinal({
             `Firma el contrato de corretaje y lo publicamos de inmediato.`}
           {etapa === "firmas" &&
             "Les enviamos el contrato. Tienen 5 días hábiles; si no firman a tiempo, vuelve a borrador."}
+          {etapa === "vencido" &&
+            "Pasaron 5 días hábiles sin la firma de todos los dueños: tu publicación volvió a Borrador. Tus datos y documentos siguen guardados."}
           {etapa === "publicado" &&
             (conAsesor
               ? "Ya está en la web. Te asignamos un asesor por zona para acompañarte."
@@ -283,8 +293,31 @@ export function PublicarFinal({
                   >
                     Demostración: simular que firmaron
                   </Button>
+                  <button
+                    type="button"
+                    onClick={() => setEtapa("vencido")}
+                    className="w-fit cursor-pointer text-left text-sm text-muted-foreground underline"
+                  >
+                    Demostración: simular que pasaron 5 días hábiles sin firma
+                  </button>
                 </>
               )}
+            </>
+          )}
+
+          {etapa === "vencido" && (
+            <>
+              <h2 className="text-xl">Qué puedes hacer</h2>
+              <p>
+                Generamos el contrato de nuevo con la misma comisión y las
+                mismas condiciones, y se lo enviamos otra vez a los dueños.
+              </p>
+              <div className="flex flex-wrap gap-3 max-sm:flex-col">
+                <Button onClick={() => setEtapa("contrato")}>
+                  Generar el contrato de nuevo
+                </Button>
+                <ContactAdvisorButton />
+              </div>
             </>
           )}
 
