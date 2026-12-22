@@ -465,12 +465,38 @@ export function horasCercanas(dia: number, hora: string, n = 3): Opcion[] {
     )
 }
 
-/** Solo una visita abierta por inmueble. */
+/* Las visitas de ejemplo que la persona canceló en este navegador. */
+const CLAVE_CANCELADAS = "serrano:visitas-canceladas"
+const leerCanceladas = (): string[] => {
+  try {
+    return JSON.parse(localStorage.getItem(CLAVE_CANCELADAS) ?? "[]")
+  } catch {
+    return []
+  }
+}
+
+/** Toda la agenda: las de ejemplo que siguen en pie y las pedidas en este navegador. */
+export function leerAgenda(): Visita[] {
+  const canceladas = leerCanceladas()
+  return [
+    ...visitasIniciales.filter((v) => !canceladas.includes(v.id)),
+    ...leerVisitas(),
+  ]
+}
+
+/** Solo una visita abierta por inmueble: se busca en toda la agenda. */
 export const visitaAbierta = (inmuebleId: string) =>
-  leerVisitas().find((v) => v.inmuebleId === inmuebleId)
+  leerAgenda().find(
+    (v) => v.tipo === "voy" && v.inmuebleId === inmuebleId && v.dia >= HOY
+  )
 
 export function quitarVisita(id: string) {
   try {
+    if (getVisita(id))
+      localStorage.setItem(
+        CLAVE_CANCELADAS,
+        JSON.stringify([...leerCanceladas(), id])
+      )
     localStorage.setItem(
       CLAVE_VISITAS,
       JSON.stringify(leerVisitas().filter((x) => x.id !== id))

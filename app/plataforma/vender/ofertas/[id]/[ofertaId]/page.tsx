@@ -21,5 +21,5 @@ export default async function Page({
   const p = getPublicacion(id)
   const o = p?.ofertas.find((x) => x.id === ofertaId)
   if (!p || !o) notFound()
-  return <OwnerOffer p={p} o={o} />
+  return <OwnerOffer p={p} ofertaId={o.id} />
 }

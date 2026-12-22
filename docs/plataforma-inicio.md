@@ -54,7 +54,7 @@ Muestra dos publicaciones de ejemplo. Se espera una por cada publicación de la 
 | Comisión de Serrano | `calcular-recibes.tsx`. El tipo de cliente sale de la cuenta; la zona es siempre urbana en la demo | Según tipo de cliente y geolocalización del inmueble (tabla siguiente). El cliente puede ofrecer un porcentaje mayor |
 | Gastos notariales 0,27 % (mitad de 0,54 %) y retención 1 % | Fijos en `calcular-recibes.tsx` | Se dejan así, como aproximados; los confirma el asesor |
 | Prepara tus inmuebles (3 inmuebles y su paso) | Nombres de `lib/ofertas.ts`; el paso de cada uno es fijo | Las publicaciones de la persona y su paso: Fotos, Documentos, Paz y salvo |
-| Tu asesor Serrano | Texto fijo; el botón abre el chat de la plataforma | Nombre del asesor asignado al inmueble. Responde en 1 a 2 días hábiles |
+| Tu asesor Serrano | Texto fijo; el botón abre el chat de la plataforma | Nombre del asesor asignado al inmueble. Responde en máximo 2 días hábiles |
 
 ### Comisión mínima de venta
 

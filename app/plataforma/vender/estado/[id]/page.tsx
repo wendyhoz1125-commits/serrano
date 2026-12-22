@@ -1,33 +1,26 @@
 import type { Metadata } from "next"
 import { notFound } from "next/navigation"
-import { Check, Lock } from "lucide-react"
 
-import { Photo } from "@/components/photo"
-import { ContactAdvisorButton } from "@/components/platform/contact-advisor-button"
-import { BackLink, PageHead } from "@/components/platform/parts"
-import Link from "@/components/site/link"
-import { Badge } from "@/components/ui/badge"
-import { buttonVariants } from "@/components/ui/button"
-import { Card } from "@/components/ui/card"
-import { formatCOP } from "@/lib/format"
 import {
-  estadoPublicacion,
-  getPublicacion,
-  publicaciones,
-  type Publicacion,
-} from "@/lib/ofertas"
-import { cn } from "@/lib/utils"
+  EstadoCreada,
+  EstadoPublicacion,
+} from "@/components/platform/estado-publicacion"
+import { formatCOP } from "@/lib/format"
+import { getPublicacion, publicaciones, type Publicacion } from "@/lib/ofertas"
+import type { Seccion } from "@/lib/publicaciones"
 
 export const metadata: Metadata = { title: "Estado de la publicación" }
 
+/* «creada» sirve a todas las publicaciones hechas en el navegador (?id=…). */
 export function generateStaticParams() {
   // La rechazada tiene su propia pantalla (vender/no-aprobada).
-  return publicaciones
-    .filter((p) => p.estado !== "Rechazado")
-    .map((p) => ({ id: p.id }))
+  return [
+    ...publicaciones
+      .filter((p) => p.estado !== "Rechazado")
+      .map((p) => ({ id: p.id })),
+    { id: "creada" },
+  ]
 }
-
-type Seccion = { titulo: string; items: [string, string][] }
 
 /** Datos de ejemplo, en el mismo orden de los pasos del asistente. Solo se muestran: nada se edita aquí. */
 function secciones(p: Publicacion): Seccion[] {
@@ -117,169 +110,14 @@ function secciones(p: Publicacion): Seccion[] {
   ]
 }
 
-const etapas = [
-  ["Enviado", "Tu publicación llegó a Serrano"],
-  ["Validación", "Automática, en minutos"],
-  ["Firma de contrato", "Firmas el contrato de corretaje"],
-  ["Publicado", "Al instante, con tu firma"],
-] as const
-
-/** Cuántas etapas están hechas según el estado. */
-const hechas: Record<Publicacion["estado"], number> = {
-  Borrador: 0,
-  "En validación": 1,
-  Rechazado: 1,
-  "Firma de contrato": 2,
-  "Cambios solicitados": 1,
-  Oculta: 3,
-  Publicado: 3,
-  Apartada: 3,
-  Retirada: 3,
-  Vencida: 3,
-}
-
 export default async function Page({
   params,
 }: {
   params: Promise<{ id: string }>
 }) {
   const { id } = await params
+  if (id === "creada") return <EstadoCreada />
   const p = getPublicacion(id)
   if (!p) notFound()
-
-  const proyecto = p.tipo === "proyecto"
-  const n = hechas[p.estado]
-  const enValidacion = p.estado === "En validación"
-  const enFirma = p.estado === "Firma de contrato"
-
-  return (
-    <>
-      <PageHead
-        title={proyecto ? "Estado del proyecto" : "Estado del inmueble"}
-        subtitle="Aquí ves lo que enviaste y en qué va. No se puede editar desde esta pantalla."
-        actions={
-          <BackLink href="/plataforma/vender">
-            Mis inmuebles y proyectos
-          </BackLink>
-        }
-      />
-
-      <Card className="flex-row items-center gap-5 p-5">
-        <div className="relative size-[88px] shrink-0 overflow-hidden rounded-xl">
-          <Photo tone={p.tone} label={p.nombre} />
-        </div>
-        <div className="flex min-w-0 flex-col gap-1">
-          <div className="flex flex-wrap items-center gap-2.5">
-            <h2 className="text-2xl">{p.nombre}</h2>
-            <Badge variant={p.estado === "Publicado" ? "success" : "info"}>
-              {estadoPublicacion[p.estado].texto}
-            </Badge>
-          </div>
-          <span className="text-muted-foreground">{p.ciudad}</span>
-          <span>
-            {p.precioDesde ? "Desde " : "Precio "}
-            {formatCOP(p.precio)}
-          </span>
-        </div>
-      </Card>
-
-      <div className="grid items-start gap-7 lg:grid-cols-[minmax(0,1fr)_340px]">
-        <div className="flex min-w-0 flex-col gap-5">
-          {secciones(p).map((s) => (
-            <Card key={s.titulo} className="gap-4">
-              <h3 className="text-xl">{s.titulo}</h3>
-              <dl className="grid gap-x-5 gap-y-3 sm:grid-cols-2 xl:grid-cols-3">
-                {s.items.map(([k, v]) => (
-                  <div key={k}>
-                    <dt className="text-muted-foreground">{k}</dt>
-                    <dd className="font-semibold">{v}</dd>
-                  </div>
-                ))}
-              </dl>
-            </Card>
-          ))}
-        </div>
-
-        <aside className="flex flex-col gap-5 lg:sticky lg:top-6">
-          <Card>
-            <h3 className="text-xl">Estado</h3>
-            <ol aria-label="Estado de la publicación" className="flex flex-col">
-              {etapas.map(([t, d], k) => {
-                const done = k < n
-                const now = k === n
-                return (
-                  <li
-                    key={t}
-                    aria-current={now ? "step" : undefined}
-                    className="relative flex gap-4 pb-6 last:pb-0"
-                  >
-                    {k < etapas.length - 1 && (
-                      <span
-                        aria-hidden
-                        className={cn(
-                          "absolute top-10 bottom-0.5 left-[18px] w-[3px] rounded bg-border",
-                          done && "bg-success"
-                        )}
-                      />
-                    )}
-                    <span
-                      className={cn(
-                        "z-10 flex size-[38px] shrink-0 items-center justify-center rounded-full border-[2.5px] border-border bg-background font-bold text-secondary",
-                        done && "border-success bg-success text-background",
-                        now &&
-                          "border-primary bg-primary text-primary-foreground shadow-[0_0_0_6px_rgb(26_28_30/0.12)]"
-                      )}
-                    >
-                      {done ? (
-                        <Check aria-hidden className="size-4" strokeWidth={3} />
-                      ) : (
-                        k + 1
-                      )}
-                    </span>
-                    <div className="flex flex-col gap-0.5 pt-1.5">
-                      <b
-                        className={cn(!done && !now && "text-muted-foreground")}
-                      >
-                        {t}
-                      </b>
-                      <span className="text-muted-foreground">
-                        {t === "Publicado" && n >= 3 ? "Aparece en la web" : d}
-                      </span>
-                    </div>
-                  </li>
-                )
-              })}
-            </ol>
-          </Card>
-
-          <div
-            role="note"
-            className="flex gap-3 rounded-lg border-l-4 border-primary bg-accent px-4 py-3.5"
-          >
-            <Lock aria-hidden className="mt-0.5 size-5 shrink-0" />
-            <div className="flex flex-col gap-0.5">
-              <b>Solo lectura</b>
-              <span className="text-[14px]">
-                {enValidacion
-                  ? "Mientras validamos no se puede cambiar nada. Si falta algo, te decimos qué corregir."
-                  : enFirma
-                    ? "Todo pasó la validación. Firma el contrato y queda publicado."
-                    : "Para cambiar algo, usa Editar en Mis inmuebles y proyectos."}
-              </span>
-            </div>
-          </div>
-
-          {enFirma && (
-            <Link
-              href={`/plataforma/vender/contrato/${p.id}`}
-              className={buttonVariants({ className: "w-full" })}
-            >
-              Firmar contrato
-            </Link>
-          )}
-          <ContactAdvisorButton />
-        </aside>
-      </div>
-    </>
-  )
+  return <EstadoPublicacion id={id} secciones={secciones(p)} />
 }

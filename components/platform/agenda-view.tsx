@@ -23,6 +23,7 @@ import {
   MES,
   hora12,
   idx,
+  leerAgenda,
   leerVisitas,
   minutos,
   nombreCorto,
@@ -37,6 +38,7 @@ import {
 } from "@/lib/agenda"
 import { getOfertable } from "@/lib/ofertas"
 import { cn } from "@/lib/utils"
+import { PLAZOS } from "@/lib/plazos"
 
 type Vista = "dia" | "semana" | "mes"
 type Filtro = "todas" | "atiendo" | "voy"
@@ -442,10 +444,10 @@ export function AgendaView() {
   /* Visitas pedidas desde las fichas: se suman y el calendario abre en la última. */
   /* eslint-disable react-hooks/set-state-in-effect -- lectura única de localStorage al montar */
   useEffect(() => {
+    setVisitas(leerAgenda())
     const mias = leerVisitas()
     const ultima = mias.at(-1)
     if (!ultima) return
-    setVisitas([...visitasIniciales, ...mias])
     setPickId(ultima.id)
     setDia(ultima.dia)
     setSemana(semanaDe(ultima.dia))
@@ -483,7 +485,7 @@ export function AgendaView() {
     setAviso({
       tono: "ok",
       titulo: "Aceptaste la visita",
-      texto: `${v.quien} ya recibió la confirmación con la dirección exacta. Le recordamos un día antes y una hora antes.`,
+      texto: `${v.quien} ya recibió la confirmación con la dirección exacta. Le recordamos ${PLAZOS.recordatorioVisita}.`,
     })
   }
   function cancelarMia(v: Visita) {
@@ -562,7 +564,9 @@ export function AgendaView() {
         <>
           <p className="text-[14px] text-muted-foreground">
             {sel.estado === "confirmada"
-              ? "Confirmada. Te recordamos un día y dos horas antes, con la dirección exacta."
+              ? "Confirmada. Te recordamos " +
+                PLAZOS.recordatorioVisita +
+                ", con la dirección exacta."
               : "Todavía no está confirmada: el dueño responde en 1 día hábil; si no, la atiende el asesor."}
           </p>
           <Link
@@ -593,7 +597,8 @@ export function AgendaView() {
             <div className="flex flex-col gap-0.5">
               <b>Sin cruces</b>
               <span className="text-[14px]">
-                A las {hora12(sel.hora)} tienes libre. Vence en 6 horas.
+                A las {hora12(sel.hora)} tienes libre. Responde en{" "}
+                {PLAZOS.visita}; si no, la atiende el asesor.
               </span>
             </div>
           </div>

@@ -51,7 +51,7 @@ export const guion: Record<string, Nodo> = {
   },
   recibido: {
     texto:
-      "Recibimos tu consulta. El asesor asignado te responde en esta conversación en 1 a 2 días hábiles.",
+      "Recibimos tu consulta. El asesor asignado te responde en esta conversación en máximo 2 días hábiles.",
   },
   queja: {
     texto: "Lamento lo ocurrido. Cuéntame qué pasó y un asesor lo revisa.",
@@ -115,7 +115,7 @@ export const guion: Record<string, Nodo> = {
   },
   cr3: {
     texto:
-      "Dependen de la entidad. Para empezar: el valor del inmueble, cuánto quieres que te presten y tus ingresos. Tu asesor te envía la lista completa.",
+      "Cédula, certificado laboral y extractos de 3 meses. Los subes al solicitar; después tu asesor te trae opciones de varias entidades.",
     opciones: [
       {
         texto: "Solicitar crédito",

@@ -13,6 +13,7 @@ import { buttonVariants } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { getProperty } from "@/lib/data"
 import { formatCOP } from "@/lib/format"
+import { PLAZOS } from "@/lib/plazos"
 import { formaPagoLabel, getOfertable, type OfertaCerrada } from "@/lib/ofertas"
 
 /** Oferta del comprador que se cerró sin acuerdo: rechazada o vencida, con su motivo. */
@@ -63,8 +64,9 @@ export function ClosedOffer({ o }: { o: OfertaCerrada }) {
           )}
           {vencida && (
             <Note title="Cuándo vence una oferta">
-              Si el vendedor no responde en 5 días, o si no respondes una
-              contraoferta en 3 días.
+              Si el vendedor no responde en el plazo que elegiste
+              {o.vigencia ? ` (${o.vigencia})` : ""}, o si no respondes una
+              contraoferta en {PLAZOS.contraoferta}.
             </Note>
           )}
           <div className="flex flex-wrap gap-3 pt-2 max-sm:w-full max-sm:flex-col">

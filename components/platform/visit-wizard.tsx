@@ -38,9 +38,12 @@ import {
   type AgendaPendiente,
   type Opcion,
   type ResultadoVisita,
+  type Visita,
   asistentes,
 } from "@/lib/agenda"
+import { bloqueoOferta, type Bloqueo } from "@/lib/negociacion"
 import type { Ofertable } from "@/lib/ofertas"
+import { PLAZOS } from "@/lib/plazos"
 
 /** Guarda la visita según quién atiende y devuelve cómo quedó. */
 function registrar(
@@ -88,13 +91,14 @@ export function VisitWizard({ o }: { o: Ofertable }) {
   const [acepta, setAcepta] = useState(false)
   const [resultado, setResultado] = useState<ResultadoVisita>("solicitada")
   const [opciones, setOpciones] = useState<Opcion[]>([])
-  const [abierta, setAbierta] = useState(false)
+  const [abierta, setAbierta] = useState<Visita>()
+  const [bloqueo, setBloqueo] = useState<Bloqueo>(null)
   const [necesitaCodigo, setNecesitaCodigo] = useState(false)
   const [codigo, setCodigo] = useState("")
   const [errorCodigo, setErrorCodigo] = useState("")
   const [avisado, setAvisado] = useState(false)
 
-  /* Visita pedida desde el sitio antes de iniciar sesión: al volver con la cuenta, queda agendada. */
+  /* El día y la hora ya se eligieron en la ficha: se pasa directo a confirmar. */
   /* eslint-disable react-hooks/set-state-in-effect -- lectura única de localStorage al montar */
   useEffect(() => {
     try {
@@ -103,15 +107,17 @@ export function VisitWizard({ o }: { o: Ofertable }) {
       const p = JSON.parse(raw) as AgendaPendiente
       if (p.id !== o.id) return
       localStorage.removeItem(CLAVE_AGENDA_PENDIENTE)
-      if (visitaAbierta(o.id) || exigeCodigo()) return
-      terminar(p.dia, p.hora, 1)
-      setPersonas(1)
+      if (visitaAbierta(o.id)) return
+      setDia(p.dia)
+      setHora(p.hora)
+      setPaso(1)
     } catch {}
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [o.id, o.name])
+  }, [o.id])
 
   useEffect(() => {
-    setAbierta(!!visitaAbierta(o.id))
+    const b = bloqueoOferta(o.id)
+    setAbierta(visitaAbierta(o.id))
+    setBloqueo(b === "abierta" ? null : b)
     setNecesitaCodigo(exigeCodigo())
     setAvisado(quiereAviso(o.id))
   }, [o.id])
@@ -216,8 +222,8 @@ export function VisitWizard({ o }: { o: Ofertable }) {
             {cuando}.{" "}
             {confirmada ? (
               <>
-                <b>Confirmada por el asesor.</b> Te recordamos un día y dos
-                horas antes, con la dirección exacta.
+                <b>Confirmada por el asesor.</b> Te recordamos{" "}
+                {PLAZOS.recordatorioVisita}, con la dirección exacta.
               </>
             ) : (
               <>
@@ -307,11 +313,19 @@ export function VisitWizard({ o }: { o: Ofertable }) {
             </div>
             {abierta && (
               <p role="alert" className="font-semibold text-destructive">
-                Ya tienes una visita abierta a este inmueble. Cancélala o espera
-                a que se haga para pedir otra.{" "}
+                Ya tienes una visita a este inmueble: {nombreDia(abierta.dia)},{" "}
+                {hora12(abierta.hora)} Cancélala o espera a que se haga para
+                pedir otra.{" "}
                 <Link href="/plataforma/agenda" className="underline">
                   Ver mi agenda
                 </Link>
+              </p>
+            )}
+            {bloqueo && (
+              <p role="alert" className="font-semibold text-destructive">
+                {bloqueo === "propio"
+                  ? "Es tu publicación: las visitas las piden los compradores."
+                  : "Este inmueble está apartado: no recibe visitas mientras tanto."}
               </p>
             )}
             <div className="grid gap-8 md:grid-cols-[minmax(0,360px)_minmax(0,1fr)]">
@@ -375,7 +389,7 @@ export function VisitWizard({ o }: { o: Ofertable }) {
                 Cancelar
               </Link>
               <Button
-                disabled={!dia || !hora || abierta}
+                disabled={!dia || !hora || !!abierta || !!bloqueo}
                 onClick={() => setPaso(1)}
               >
                 Continuar

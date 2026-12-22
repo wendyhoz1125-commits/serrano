@@ -2,7 +2,8 @@
 
 import { useSyncExternalStore } from "react"
 
-import type { MiOferta } from "@/lib/ofertas"
+import type { MiOferta, Oferta, Publicacion } from "@/lib/ofertas"
+import { venceEl } from "@/lib/plazos"
 
 /* Avance de las compras en la demostración (pagos y firmas): solo se guarda en
    este navegador. Se reemplaza por el estado del servidor cuando exista. */
@@ -57,8 +58,34 @@ export type Paso = "apartado" | "promesa" | "saldo" | "escrituras"
 
 export const marcaPago = (ofertaId: string, paso: Paso) => `${ofertaId}:${paso}`
 
-/** La oferta con los pagos marcados. */
-export function conAvance(o: MiOferta, marcas: string[]): MiOferta {
+/** Guarda por cuánto vale la oferta que la persona acaba de enviar. */
+export function guardarVigencia(ofertaId: string, vigencia: string) {
+  borrarMarcas(`${ofertaId}:vale-`)
+  guardarMarca(`${ofertaId}:vale-${vigencia}`)
+}
+
+/** La oferta con los pagos marcados y la vigencia que eligió la persona. */
+export function conAvance(base: MiOferta, marcas: string[]): MiOferta {
+  const vale = marcas
+    .find((m) => m.startsWith(`${base.id}:vale-`))
+    ?.split(":vale-")[1]
+  const hizo = (m: string) => marcas.includes(`${base.id}:${m}`)
+  const o: MiOferta = hizo("retirada")
+    ? { ...base, estado: "retirada" }
+    : hizo("cerrada")
+      ? { ...base, estado: "rechazada" }
+      : hizo("espera")
+        ? { ...base, estado: "espera" }
+        : hizo("contra-aceptada") && base.contra
+          ? {
+              ...base,
+              estado: "aceptada",
+              monto: base.contra.monto,
+              escrituras: base.contra.escrituras,
+            }
+          : vale && base.estado === "enviada"
+            ? { ...base, vigencia: venceEl(vale), plazo: `Vence en ${vale}` }
+            : base
   const escriturado =
     o.escriturado || marcas.includes(marcaPago(o.id, "escrituras"))
   const saldoPagado =
@@ -139,6 +166,88 @@ export const textoDesistimiento: Record<EstadoDesistimiento, string> = {
 /** Clave de las marcas de una venta que atiende el vendedor. */
 export const claveVenta = (publicacionId: string, ofertaId: string) =>
   `v-${publicacionId}-${ofertaId}`
+
+/* ---- Lo que el vendedor contesta a cada oferta ---- */
+
+const PREFIJO_CONTRA = "contra="
+
+/** Guarda la respuesta del vendedor; reemplaza la que hubiera. */
+export function responderOferta(
+  clave: string,
+  respuesta: "aceptada" | "rechazada" | "contraoferta",
+  monto = 0
+) {
+  borrarMarcas(`${clave}:`)
+  guardarMarca(
+    `${clave}:${respuesta === "contraoferta" ? PREFIJO_CONTRA + monto : respuesta}`
+  )
+}
+
+/** La publicación con las respuestas guardadas. Al aceptar una oferta, las otras
+    del mismo inmueble (o de la misma unidad) quedan en espera hasta el pago. */
+export function conRespuestas(p: Publicacion, marcas: string[]): Publicacion {
+  const proyecto = p.tipo === "proyecto"
+  const ofertas = p.ofertas.map((o): Oferta => {
+    const clave = `${claveVenta(p.id, o.id)}:`
+    const hizo = (m: string) => marcas.includes(clave + m)
+    if (hizo("aceptada"))
+      return {
+        ...o,
+        estado: "aceptada",
+        respuesta: "aceptada",
+        etapa: 2,
+        plazo: `Falta que pague ${proyecto ? "la separación" : "el apartado"}`,
+      }
+    if (hizo("rechazada"))
+      return {
+        ...o,
+        estado: "rechazada",
+        respuesta: "rechazada",
+        plazo: "La rechazaste hoy",
+      }
+    const contra = marcas.find((m) => m.startsWith(clave + PREFIJO_CONTRA))
+    if (contra)
+      return {
+        ...o,
+        estado: "contraoferta",
+        respuesta: "contraoferta",
+        contraMonto: Number(contra.split("=")[1]),
+        contras: {
+          vendedor: (o.contras?.vendedor ?? 0) + 1,
+          comprador: o.contras?.comprador ?? 0,
+        },
+        plazo: "Vence en 3 días",
+      }
+    return o
+  })
+  const aceptadas = ofertas.filter(
+    (o) =>
+      o.estado === "aceptada" &&
+      (o.etapa ?? 2) === 2 &&
+      !estadoDesistimiento(claveVenta(p.id, o.id), marcas, false)
+  )
+  return {
+    ...p,
+    ofertas: ofertas.map((o) => {
+      if (o.estado !== "nueva" && o.estado !== "contraoferta") return o
+      const a = aceptadas.find((x) => !proyecto || x.unidad === o.unidad)
+      return a
+        ? {
+            ...o,
+            estado: "espera",
+            esperaA: a.comprador,
+            plazo: `Aceptaste la de ${a.comprador}`,
+          }
+        : o
+    }),
+  }
+}
+
+/** Ofertas que esperan la respuesta del vendedor. */
+export const porResponder = (p: Publicacion) =>
+  p.ofertas.filter(
+    (o) => !o.respuesta && (o.estado === "nueva" || o.estado === "contraoferta")
+  )
 
 /* ---- Después de firmar las escrituras: registro, desembolso, giro y entrega ---- */
 

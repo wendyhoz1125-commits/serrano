@@ -36,27 +36,36 @@ import { Card } from "@/components/ui/card"
 import { Select } from "@/components/ui/input"
 import {
   avanceCierre,
+  borrarMarcas,
   claveVenta,
+  conRespuestas,
   estadoDesistimiento,
   guardarMarca,
+  responderOferta,
   useMarcas,
 } from "@/lib/avance"
 import { etapaVendedor, textoEtapa } from "@/lib/etapas"
 import { getProject } from "@/lib/data"
 import { formatCOP } from "@/lib/format"
 import { montos } from "@/lib/proyecto-compra"
-import {
-  diferenciaPct,
-  formaPagoLabel,
-  type Oferta,
-  type Publicacion,
-} from "@/lib/ofertas"
+import { diferenciaPct, formaPagoLabel, type Publicacion } from "@/lib/ofertas"
 
 type Respuesta = "aceptar" | "contraofertar" | "rechazar"
 type Hecho = null | "aceptada" | "contraoferta" | "rechazada"
 
 /** Oferta recibida (lado del vendedor): aceptar, contraofertar o rechazar. */
-export function OwnerOffer({ p, o }: { p: Publicacion; o: Oferta }) {
+export function OwnerOffer({
+  p: base,
+  ofertaId,
+}: {
+  p: Publicacion
+  ofertaId: string
+}) {
+  const marcas = useMarcas()
+  /* La respuesta queda guardada: la lista, el inicio y esta pantalla dicen lo mismo. */
+  const p = conRespuestas(base, marcas)
+  const o = p.ofertas.find((x) => x.id === ofertaId)!
+  const clave = claveVenta(p.id, o.id)
   const gastadas = o.contras?.vendedor ?? 0
   const sinContras = gastadas >= MAX_CONTRAOFERTAS
   const [resp, setResp] = useState<Respuesta>(
@@ -67,18 +76,15 @@ export function OwnerOffer({ p, o }: { p: Publicacion; o: Oferta }) {
   )
   const [plazo, setPlazo] = useState("En 45 días")
   const [confirma, setConfirma] = useState(false)
-  const [hecho, setHecho] = useState<Hecho>(
-    o.estado === "nueva" ? null : o.estado === "aceptada" ? "aceptada" : null
-  )
+  const hecho: Hecho =
+    o.respuesta ?? (o.estado === "aceptada" ? "aceptada" : null)
   const proyecto = p.tipo === "proyecto"
   const volver = `/plataforma/vender/ofertas/${p.id}`
-  const etapa =
-    hecho === "aceptada" && o.estado !== "aceptada" ? 2 : etapaVendedor(o)
+  const etapa = etapaVendedor(o)
   const abierta = o.estado === "nueva" || o.estado === "contraoferta"
 
   /* En proyectos solo se firma el contrato de la unidad: no hay promesa ni notaría por aquí. */
   const etapaFirma = etapa === 3 || (etapa === 4 && !proyecto) ? etapa : null
-  const marcas = useMarcas()
   const firmado =
     etapaFirma !== null && marcas.includes(marcaFirmaVendedor(o.id, etapaFirma))
   const firmoEscrituras = etapa === 4 && firmado
@@ -90,7 +96,7 @@ export function OwnerOffer({ p, o }: { p: Publicacion; o: Oferta }) {
   const hrefDesistir = `/plataforma/desistir/vendedor/${p.id}/${o.id}`
   const desiste =
     o.estado === "aceptada" && !proyecto && !firmoEscrituras
-      ? estadoDesistimiento(claveVenta(p.id, o.id), marcas, (o.etapa ?? 2) >= 3)
+      ? estadoDesistimiento(clave, marcas, (o.etapa ?? 2) >= 3)
       : null
   const firma = desiste ? null : etapaFirma === 3 ? (
     <FirmaVendedor ofertaId={o.id} proyecto={proyecto} />
@@ -118,7 +124,7 @@ export function OwnerOffer({ p, o }: { p: Publicacion; o: Oferta }) {
       ? {
           tone: "ok",
           title: "Enviaste tu contraoferta",
-          text: `${o.comprador} tiene 3 días para responder. Te avisamos cuando lo haga.`,
+          text: `Le propusiste ${formatCOP(o.contraMonto ?? contra)}. ${o.comprador} tiene 3 días para responder; te avisamos cuando lo haga.`,
         }
       : hecho === "rechazada"
         ? {
@@ -126,35 +132,41 @@ export function OwnerOffer({ p, o }: { p: Publicacion; o: Oferta }) {
             title: "Rechazaste la oferta",
             text: `${o.comprador} ya fue avisado.${activas.length ? " Las demás ofertas siguen abiertas." : ""}`,
           }
-        : hecho !== "aceptada" || firmado
-          ? null
-          : etapa === 3
-            ? {
-                tone: "ok",
-                title: proyecto ? "Separación pagada" : "Apartado recibido",
-                text: proyecto
-                  ? `${o.comprador} pagó ${formatCOP(cobros!.separacion)} a la fiducia. La unidad quedó bloqueada; el proyecto sigue publicado.`
-                  : `${o.comprador} pagó el 1 % (${formatCOP(Math.round(o.monto * 0.01))}). El inmueble ya no está en venta.`,
-              }
-            : etapa === 4
+        : o.estado === "espera"
+          ? {
+              tone: "info",
+              title: "Esta oferta está en espera",
+              text: `Aceptaste la de ${o.esperaA}. Si no paga ${proyecto ? "la separación" : "el apartado"} en 3 días hábiles, esta se reactiva y puedes responderla.`,
+            }
+          : hecho !== "aceptada" || firmado
+            ? null
+            : etapa === 3
               ? {
                   tone: "ok",
-                  title: proyecto
-                    ? vendida
-                      ? "Entregaste la unidad"
-                      : "Contrato firmado"
-                    : "Promesa firmada y 10 % pagado",
+                  title: proyecto ? "Separación pagada" : "Apartado recibido",
                   text: proyecto
-                    ? vendida
-                      ? "Quedó escriturada, registrada y con acta de entrega."
-                      : `${o.comprador} paga la cuota inicial a la fiducia. Te avisamos si se atrasa.`
-                    : `${o.comprador} pagó ${formatCOP(Math.round(o.monto * 0.1))}. Siguen los costos del cierre y la firma en la notaría.`,
+                    ? `${o.comprador} pagó ${formatCOP(cobros!.separacion)} a la fiducia. La unidad quedó bloqueada; el proyecto sigue publicado.`
+                    : `${o.comprador} pagó el 1 % (${formatCOP(Math.round(o.monto * 0.01))}). El inmueble ya no está en venta.`,
                 }
-              : {
-                  tone: "ok",
-                  title: "Aceptaste la oferta",
-                  text: `${o.comprador} ya recibió la confirmación. ${proyecto ? `Tiene 3 días hábiles para pagar la separación (${formatCOP(cobros!.separacion)}). Hasta entonces la unidad sigue disponible.` : "Falta que pague el apartado (1 %). Te avisamos cuando llegue."}`,
-                }
+              : etapa === 4
+                ? {
+                    tone: "ok",
+                    title: proyecto
+                      ? vendida
+                        ? "Entregaste la unidad"
+                        : "Contrato firmado"
+                      : "Promesa firmada y 10 % pagado",
+                    text: proyecto
+                      ? vendida
+                        ? "Quedó escriturada, registrada y con acta de entrega."
+                        : `${o.comprador} paga la cuota inicial a la fiducia. Te avisamos si se atrasa.`
+                      : `${o.comprador} pagó ${formatCOP(Math.round(o.monto * 0.1))}. Siguen los costos del cierre y la firma en la notaría.`,
+                  }
+                : {
+                    tone: "ok",
+                    title: "Aceptaste la oferta",
+                    text: `${o.comprador} ya recibió la confirmación. ${proyecto ? `Tiene 3 días hábiles para pagar la separación (${formatCOP(cobros!.separacion)}). Hasta entonces la unidad sigue disponible.` : "Falta que pague el apartado (1 %). Te avisamos cuando llegue."}`,
+                  }
 
   return (
     <>
@@ -171,7 +183,7 @@ export function OwnerOffer({ p, o }: { p: Publicacion; o: Oferta }) {
                     : "desistimiento"
                   : vendida
                     ? "vendida"
-                    : (hecho ?? o.estado)
+                    : o.estado
               }
             />
             {o.estado === "aceptada" &&
@@ -191,6 +203,16 @@ export function OwnerOffer({ p, o }: { p: Publicacion; o: Oferta }) {
         <Banner tone={aviso.tone} title={aviso.title}>
           {aviso.text}
         </Banner>
+      )}
+
+      {o.respuesta && !desiste && (
+        <button
+          type="button"
+          onClick={() => borrarMarcas(`${clave}:`)}
+          className="w-fit cursor-pointer text-left text-sm text-muted-foreground underline"
+        >
+          Demostración: dejar la oferta sin responder
+        </button>
       )}
 
       {firmado && firma}
@@ -321,14 +343,21 @@ export function OwnerOffer({ p, o }: { p: Publicacion; o: Oferta }) {
                     )}
                   </Field>
                   {!proyecto && (
-                    <Field label="Escrituras">
+                    <Field
+                      label="Escrituras"
+                      hint={
+                        o.financia
+                          ? "Paga con crédito: necesita al menos 45 días para tramitarlo."
+                          : undefined
+                      }
+                    >
                       {(id) => (
                         <Select
                           id={id}
                           value={plazo}
                           onChange={(e) => setPlazo(e.target.value)}
                         >
-                          <option>En 30 días</option>
+                          {!o.financia && <option>En 30 días</option>}
                           <option>En 45 días</option>
                           <option>En 60 días</option>
                           <option>En 90 días</option>
@@ -347,7 +376,7 @@ export function OwnerOffer({ p, o }: { p: Publicacion; o: Oferta }) {
                     else
                       conIdentidad(() =>
                         resp === "contraofertar"
-                          ? setHecho("contraoferta")
+                          ? responderOferta(clave, "contraoferta", contra)
                           : setConfirma(true)
                       )
                   }}
@@ -442,7 +471,7 @@ export function OwnerOffer({ p, o }: { p: Publicacion; o: Oferta }) {
         confirmar={resp === "rechazar" ? "Rechazar oferta" : "Aceptar oferta"}
         destructiva={resp === "rechazar"}
         onConfirm={() =>
-          setHecho(resp === "rechazar" ? "rechazada" : "aceptada")
+          responderOferta(clave, resp === "rechazar" ? "rechazada" : "aceptada")
         }
       />
     </>

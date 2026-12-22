@@ -10,7 +10,6 @@ import { Label, Select } from "@/components/ui/input"
 import { Slider } from "@/components/ui/slider"
 import type { PlanPagos, Typology } from "@/lib/data"
 import { formatCOP } from "@/lib/format"
-import { useNombre } from "@/lib/session"
 import { cn } from "@/lib/utils"
 
 /** Una cifra del simulador: etiqueta, valor grande, control y mínimo/máximo. */
@@ -69,7 +68,6 @@ export function Tipologias({
   /** El que configuró el proyecto: el mismo que se cobra en la compra. */
   plan: PlanPagos
 }) {
-  const sesion = useNombre()
   const [i, setI] = useState(0)
   const [ampliado, setAmpliado] = useState(false)
   const t = typologies[i]
@@ -172,20 +170,14 @@ export function Tipologias({
             </div>
           </dl>
           <Link
-            href={
-              sesion
-                ? "/plataforma/creditos/nueva"
-                : "/acceso?modo=login&volver=/plataforma/creditos/nueva"
-            }
+            href="/financiacion#cotizador"
             className={cn(buttonVariants(), "ml-auto w-fit")}
           >
-            Solicita crédito
+            Simular mi crédito
           </Link>
           <p className="text-sm text-muted-foreground">
             La separación y las cuotas las define el proyecto. Valores de
             referencia, pueden cambiar.
-            {!sesion &&
-              " Crea tu cuenta o inicia sesión para iniciar el proceso y conocer más opciones de financiación."}
           </p>
         </div>
       </div>

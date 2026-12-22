@@ -25,16 +25,28 @@ const sumar = (k: string, id: string) => {
   } catch {}
 }
 
+/** Con el apartado pagado, la ficha lo dice y no recibe visitas ni ofertas. */
+export const estaApartado = (id: string) => APARTADO_PAGADO.includes(id)
+
 export type Bloqueo = "propio" | "apartado" | "abierta" | null
 
 /** ¿Puede ofertar? El dueño no oferta por lo suyo, el apartado pagado cierra el inmueble y solo cabe una oferta abierta por persona. */
 export function bloqueoOferta(inmuebleId: string): Bloqueo {
   if (publicaciones.some((p) => p.id === inmuebleId)) return "propio"
-  if (APARTADO_PAGADO.includes(inmuebleId)) return "apartado"
+  if (estaApartado(inmuebleId)) return "apartado"
   if (leer(CLAVE_MIAS).includes(inmuebleId)) return "abierta"
   return null
 }
 
 export const guardarOfertaMia = (id: string) => sumar(CLAVE_MIAS, id)
+/** Al retirar la oferta se puede hacer otra. */
+export function quitarOfertaMia(id: string) {
+  try {
+    localStorage.setItem(
+      CLAVE_MIAS,
+      JSON.stringify(leer(CLAVE_MIAS).filter((x) => x !== id))
+    )
+  } catch {}
+}
 export const avisarSiSeLibera = (id: string) => sumar(CLAVE_AVISAR, id)
 export const quiereAvisoLibera = (id: string) => leer(CLAVE_AVISAR).includes(id)

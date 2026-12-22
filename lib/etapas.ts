@@ -1,6 +1,6 @@
 /* Las 5 etapas de una oferta, de que se envia a la entrega de escrituras.
    Para cada etapa: que hace el comprador y que hace el vendedor. */
-import type { MiOferta, Oferta } from "@/lib/ofertas"
+import type { MiOferta, Oferta, Publicacion } from "@/lib/ofertas"
 
 export const ETAPAS = [
   {
@@ -11,19 +11,20 @@ export const ETAPAS = [
   {
     titulo: "Revisión",
     comprador:
-      "Espera la respuesta (hasta 5 días). Si hay contraoferta, la acepta o la rechaza.",
+      "Espera la respuesta mientras su oferta esté vigente. Si hay contraoferta, tiene 3 días para responderla.",
     vendedor:
       "Decide si acepta, contraoferta o rechaza; su asesor de Serrano acompaña.",
   },
   {
     titulo: "Apartar (1 %)",
     comprador:
-      "Paga el 1 % del valor acordado: el inmueble queda apartado a su nombre.",
+      "Paga el 1 % del valor acordado en 3 días hábiles: el inmueble queda apartado a su nombre.",
     vendedor: "Espera el apartado. Al llegar, el inmueble sale de la venta.",
   },
   {
     titulo: "Promesa de compra (10 %)",
-    comprador: "Firma la promesa de forma digital y paga el 10 %.",
+    comprador:
+      "Firma la promesa de forma digital y paga el 10 % en 5 días hábiles.",
     vendedor: "Firma la promesa de compraventa de forma digital.",
   },
   {
@@ -69,6 +70,35 @@ export const ETAPAS_PROYECTO = [
   },
 ] as const
 
+/* ---- Etapas para publicar: las mismas en el inicio, la lista, el estado y el contrato ---- */
+
+export const ETAPAS_PUBLICACION = [
+  { titulo: "Datos", texto: "El inmueble, el precio y el contacto" },
+  { titulo: "Documentos", texto: "Los que pide la ley, y las fotos" },
+  { titulo: "Validación", texto: "Automática, en minutos" },
+  { titulo: "Contrato", texto: "Firmas el contrato de corretaje" },
+  { titulo: "Publicado", texto: "Al instante, con tu firma" },
+] as const
+
+/** En qué etapa va cada estado (0 a 4); 5 si ya se publicó. */
+export const etapaPublicacion = (estado: Publicacion["estado"]) =>
+  estado === "Borrador"
+    ? 0
+    : estado === "Cambios solicitados"
+      ? 1
+      : estado === "En validación" || estado === "Rechazado"
+        ? 2
+        : estado === "Firma de contrato"
+          ? 3
+          : 5
+
+/** "Etapa 3 de 5 · Validación"; vacío si ya se publicó. */
+export function textoPublicacion(estado: Publicacion["estado"]) {
+  const k = etapaPublicacion(estado)
+  const e = ETAPAS_PUBLICACION.at(k)
+  return e ? `Etapa ${k + 1} de ${ETAPAS_PUBLICACION.length} · ${e.titulo}` : ""
+}
+
 export const NOMBRES_ETAPAS = ETAPAS.map((e) => e.titulo)
 
 /** "Etapa 2 de 5 · Revisión" (la etapa se cuenta desde 0). */
@@ -78,7 +108,7 @@ export const textoEtapa = (etapa: number, proyecto = false) =>
 /** Etapa en la que va una oferta del comprador (0 a 4); 5 si la compra terminó. */
 export function etapaComprador(o: MiOferta) {
   if (o.estado === "enviada") return 0
-  if (o.estado === "contraoferta") return 1
+  if (o.estado !== "aceptada") return 1
   if (o.escriturado) return 5
   if (o.promesaPagada) return 4
   if (o.apartadoPagado) return 3

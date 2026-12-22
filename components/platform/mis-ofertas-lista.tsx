@@ -70,8 +70,13 @@ function Foto({ item }: { item: Ofertable }) {
 /** Resumen y lista de las ofertas del comprador: primero las que piden algo. */
 export function MisOfertasLista() {
   const marcas = useMarcas()
-  const ofertas = misOfertas
-    .map((o) => conAvance(o, marcas))
+  const todas = misOfertas.map((o) => conAvance(o, marcas))
+  /* Las que retiró o se cerraron hoy pasan a «Ofertas cerradas». */
+  const cerradasHoy = todas.filter(
+    (o) => o.estado === "retirada" || o.estado === "rechazada"
+  )
+  const ofertas = todas
+    .filter((o) => !cerradasHoy.includes(o))
     .map((o) => {
       const etapa = etapaComprador(o)
       const desiste =
@@ -89,7 +94,9 @@ export function MisOfertasLista() {
             : undefined,
         accion: desiste
           ? { orden: 5, continuar: false }
-          : accionDe(o, etapa, marcas),
+          : o.estado === "espera"
+            ? { orden: 4, continuar: false }
+            : accionDe(o, etapa, marcas),
       }
     })
     .sort((a, b) => a.accion.orden - b.accion.orden)
@@ -100,7 +107,7 @@ export function MisOfertasLista() {
     <>
       <Reporte
         items={[
-          ["Ofertas hechas", ofertas.length + ofertasCerradas.length],
+          ["Ofertas hechas", todas.length + ofertasCerradas.length],
           ["Esperando respuesta", cuantas("enviada")],
           ["Contraofertas por responder", cuantas("contraoferta")],
           ["Aceptadas", cuantas("aceptada")],
@@ -132,15 +139,17 @@ export function MisOfertasLista() {
               linea={
                 desiste
                   ? textoDesistimiento[desiste]
-                  : cierre
-                    ? textoCierre[cierre]
-                    : etapa === 5
-                      ? "Compra terminada"
-                      : etapa === 4
-                        ? `${textoEtapa(4)} · ${lineaCierre(o, marcas)}`
-                        : etapa < 2 && o.plazo
-                          ? `${textoEtapa(etapa)} · ${o.plazo}`
-                          : textoEtapa(etapa)
+                  : o.estado === "espera"
+                    ? "El vendedor aceptó otra oferta · falta que le paguen"
+                    : cierre
+                      ? textoCierre[cierre]
+                      : etapa === 5
+                        ? "Compra terminada"
+                        : etapa === 4
+                          ? `${textoEtapa(4)} · ${lineaCierre(o, marcas)}`
+                          : etapa < 2 && o.plazo
+                            ? `${textoEtapa(etapa)} · ${o.plazo}`
+                            : textoEtapa(etapa)
               }
               href={
                 accion.paso
@@ -162,6 +171,26 @@ export function MisOfertasLista() {
             No se cobró nada. Puedes hacer otra oferta.
           </p>
         </div>
+        {cerradasHoy.map((o) => {
+          const item = getOfertable(o.ofertableId)!
+          return (
+            <OfertaCard
+              key={o.id}
+              medio={<Foto item={item} />}
+              estado={o.estado}
+              nombre={item.name}
+              tipo={tipo(item)}
+              monto={o.monto}
+              linea={
+                o.estado === "retirada"
+                  ? "La retiraste hoy"
+                  : "El inmueble quedó apartado hoy"
+              }
+              href={`/plataforma/mis-ofertas/${o.id}`}
+              continuar={false}
+            />
+          )
+        })}
         {ofertasCerradas.map((o) => {
           const item = getOfertable(o.ofertableId)!
           return (

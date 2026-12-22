@@ -34,6 +34,6 @@ Todas empiezan por `serrano:` (`nombre` es la sesión; además `favoritos`, `vis
 
 ## Acordado para la versión final
 
-- El asesor asignado al inmueble atiende el chat y responde en 1 a 2 días hábiles.
+- El asesor asignado al inmueble atiende el chat y responde en máximo 2 días hábiles.
 - La recuperación de contraseña se incluye.
 - La vista de administrador está diseñada, pero no programada.

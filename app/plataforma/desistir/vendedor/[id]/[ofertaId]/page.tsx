@@ -9,7 +9,12 @@ export const metadata: Metadata = { title: "Desistir de la venta" }
 export function generateStaticParams() {
   return publicaciones.flatMap((p) =>
     p.ofertas
-      .filter((o) => p.tipo === "inmueble" && o.estado === "aceptada")
+      /* Las que se pueden aceptar también tienen su pantalla. */
+      .filter(
+        (o) =>
+          p.tipo === "inmueble" &&
+          ["nueva", "contraoferta", "aceptada"].includes(o.estado)
+      )
       .map((o) => ({ id: p.id, ofertaId: o.id }))
   )
 }

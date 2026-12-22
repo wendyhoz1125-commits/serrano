@@ -22,6 +22,8 @@ import { Button, buttonVariants } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Select } from "@/components/ui/input"
+import { borrarMarcas, guardarVigencia } from "@/lib/avance"
+import { diasParaCredito } from "@/lib/creditos"
 import { formatCOP } from "@/lib/format"
 import {
   avisarSiSeLibera,
@@ -36,10 +38,10 @@ import {
   type FormaPago,
   type Ofertable,
 } from "@/lib/ofertas"
+import { VIGENCIAS, venceEl } from "@/lib/plazos"
 
 const pasos = ["Tu oferta", "Confirmar", "Listo"]
 
-const diasVigencia = ["3 días", "5 días", "7 días", "10 días"]
 const plazosEscrituras = [
   "En 30 días",
   "En 45 días",
@@ -68,7 +70,7 @@ export function OfferWizard({ o }: { o: Ofertable }) {
     financiaEditado ?? Math.round((precio * 0.7) / 1_000_000) * 1_000_000
   const [credito, setCredito] = useState("Tengo una preaprobación")
   const [escrituras, setEscrituras] = useState("En 60 días")
-  const [vigencia, setVigencia] = useState("5 días")
+  const [vigencia, setVigencia] = useState<string>("5 días")
   const [mensaje, setMensaje] = useState(
     "Estamos muy interesados. Podemos firmar la promesa esta misma semana."
   )
@@ -80,7 +82,14 @@ export function OfferWizard({ o }: { o: Ofertable }) {
     pago !== "contado" && financia > monto
       ? "No puede ser más que tu oferta."
       : undefined
-  const puedeContinuar = !errorMonto && !errorFinancia
+  /* Con 30 días no alcanza el tiempo para tramitar un crédito desde cero. */
+  const errorEscrituras =
+    pago !== "contado" &&
+    escrituras === "En 30 días" &&
+    credito !== "Tengo una preaprobación"
+      ? "Con crédito, 30 días solo se puede si ya tienes una preaprobación. Elige 45 días o más."
+      : undefined
+  const puedeContinuar = !errorMonto && !errorFinancia && !errorEscrituras
   const cuotaInicial = Math.max(monto - (pago === "contado" ? 0 : financia), 0)
 
   const resumenPago =
@@ -98,7 +107,7 @@ export function OfferWizard({ o }: { o: Ofertable }) {
         <Stepper steps={pasos} now={2} />
         <ResultCard
           title="Enviaste tu oferta"
-          chip={`Vale hasta el ${vigencia === "3 días" ? "12" : vigencia === "5 días" ? "13" : vigencia === "7 días" ? "15" : "18"} de noviembre`}
+          chip={`Vale hasta el ${venceEl(vigencia)}`}
           actions={
             <>
               <Link
@@ -107,12 +116,14 @@ export function OfferWizard({ o }: { o: Ofertable }) {
               >
                 Ver mis ofertas
               </Link>
-              <Link
-                href="/financiacion"
-                className={buttonVariants({ variant: "outline" })}
-              >
-                Simular mi crédito
-              </Link>
+              {pago !== "contado" && (
+                <Link
+                  href="/financiacion#cotizador"
+                  className={buttonVariants({ variant: "outline" })}
+                >
+                  Simular mi crédito
+                </Link>
+              )}
             </>
           }
         >
@@ -130,7 +141,9 @@ export function OfferWizard({ o }: { o: Ofertable }) {
               {[
                 "Te avisamos por correo y WhatsApp",
                 "Puedes retirar tu oferta cuando quieras",
-                "Puedes simular tu crédito",
+                ...(pago === "contado"
+                  ? []
+                  : ["Si la aceptan, pides el crédito unido a esta compra"]),
               ].map((t) => (
                 <li
                   key={t}
@@ -297,7 +310,7 @@ export function OfferWizard({ o }: { o: Ofertable }) {
                   </Field>
                 </div>
                 <Link
-                  href="/financiacion"
+                  href="/financiacion#cotizador"
                   className="w-fit font-semibold underline"
                 >
                   Simular mi crédito
@@ -306,7 +319,15 @@ export function OfferWizard({ o }: { o: Ofertable }) {
             )}
 
             <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,max(320px,calc(50%_-_10px))),1fr))] gap-5">
-              <Field label="Fecha deseada de escrituras">
+              <Field
+                label="Fecha deseada de escrituras"
+                error={errorEscrituras}
+                hint={
+                  pago !== "contado"
+                    ? `Tu crédito debe estar aprobado 15 días antes: tendrías unos ${diasParaCredito(escrituras)} días para tramitarlo.`
+                    : undefined
+                }
+              >
                 {(id) => (
                   <Select
                     id={id}
@@ -321,7 +342,7 @@ export function OfferWizard({ o }: { o: Ofertable }) {
               </Field>
               <Field
                 label="Tu oferta vale por"
-                hint="Después de ese plazo se vence sola."
+                hint={`Vence sola el ${venceEl(vigencia)} si no responden.`}
               >
                 {(id) => (
                   <Select
@@ -329,7 +350,7 @@ export function OfferWizard({ o }: { o: Ofertable }) {
                     value={vigencia}
                     onChange={(e) => setVigencia(e.target.value)}
                   >
-                    {diasVigencia.map((p) => (
+                    {VIGENCIAS.map((p) => (
                       <option key={p}>{p}</option>
                     ))}
                   </Select>
@@ -393,7 +414,10 @@ export function OfferWizard({ o }: { o: Ofertable }) {
                 [
                   ["Forma de pago", resumenPago],
                   ...(pago !== "contado"
-                    ? [["Cuota inicial", formatCOP(cuotaInicial)]]
+                    ? [
+                        ["Cuota inicial", formatCOP(cuotaInicial)],
+                        ["Tu crédito", credito],
+                      ]
                     : []),
                 ],
               ],
@@ -401,7 +425,7 @@ export function OfferWizard({ o }: { o: Ofertable }) {
                 "Condiciones",
                 [
                   ["Escrituras", escrituras],
-                  ["Vigencia", vigencia],
+                  ["Vigencia", `${vigencia}, hasta el ${venceEl(vigencia)}`],
                   ["Mensaje", mensaje.trim() ? "Incluido" : "Sin mensaje"],
                 ],
               ],
@@ -454,6 +478,9 @@ export function OfferWizard({ o }: { o: Ofertable }) {
                 onClick={() =>
                   conIdentidad(() => {
                     guardarOfertaMia(o.id)
+                    /* Es una oferta nueva: no arrastra lo que pasó con la anterior. */
+                    borrarMarcas("of-001:")
+                    guardarVigencia("of-001", vigencia)
                     setPaso(2)
                   })
                 }

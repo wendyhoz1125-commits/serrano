@@ -165,8 +165,8 @@ Tareas humanas que sí quedan: validar la liquidación, responder créditos y se
 | 2. Publicación automática y fotos | C1 a C4, C26, R6, R7, R9, H10, H19, quitar arriendos, exclusividad | Ambos | Resuelto |
 | 3. Proyectos | C11, C12, H6, H7 | Ambos | Resuelto |
 | 4. Crédito | C13, C14, R3, H8, H9 | Ambos | Resuelto |
-| 5. Plazos y textos | C15 a C22, C24, C25, C27 | Ambos | — |
-| 6. Duplicados y continuidad | R1, R2, R4, R5, R8, R10, H3, H4, H11 a H18 | Ambos | — |
+| 5. Plazos y textos (**hecho el 21 de diciembre de 2026**) | C15 a C22, C24, C25, C27 | Ambos | — |
+| 6. Duplicados y continuidad (**hecho el 21 de diciembre de 2026**) | R1, R2, R4, R5, R8, R10, H3, H4, H11 a H18 | Ambos | — |
 | 7. Datos de ejemplo | Un mismo caso contado igual en cliente y administrador | Ambos | Bloques 1 a 3 |
 
 ### Bloque 1: cómo quedó
@@ -205,4 +205,62 @@ El cliente quedó en código y en diseño. El administrador, solo en diseño.
 - **Administrador:** ficha con el plan y el comprador de cada unidad (11.10), oferta (11.14a), contrato (11.14b) y cuotas (11.14). La 7.6 quedó solo para usados.
 - **Inventario de ejemplo:** la numeración y el mayor precio desde el piso 7 son una regla de la demostración (`inventario()` en `lib/ofertas.ts`).
 
-Sigue el bloque 4.
+### Bloque 4: cómo quedó
+
+El cliente quedó en código y en diseño. El administrador, solo en diseño.
+
+- **Un solo camino:** simular y luego solicitar. La página de opciones es informativa y ya no pide escoger banco.
+- **Documentos al solicitar:** la solicitud tiene 6 pasos y el quinto son los documentos. La IA los revisa al subirlos; a los 2 rechazos ayuda el asesor. En la demostración la revisión es simulada.
+- **Varias entidades:** el asesor registra las opciones (8.3) y la persona elige una y acepta sus condiciones. Si no acepta ninguna, la solicitud se cierra con su motivo.
+- **Etapas:** Enviada, Revisión, Respuesta y Aceptación, iguales en cliente y administrador.
+- **Unido a la compra:** la solicitud nace con el inmueble y el monto. La compra muestra la tarjeta «Tu crédito» con el tiempo que queda para tramitarlo.
+- **Aviso al ofertar:** el crédito debe estar aprobado 15 días antes de las escrituras. Con crédito, 30 días solo se permite con preaprobación.
+- **Desembolso (R8):** se confirma una sola vez, en el cierre (7.13). El crédito solo lo muestra.
+- **Datos de ejemplo:** entidades, tasas, cuotas y vigencia de las opciones.
+
+### Bloque 5: cómo quedó
+
+Los plazos del código están en `lib/plazos.ts`; los del administrador, en 5.11.
+
+| Qué | Plazo | Si no se cumple |
+|---|---|---|
+| Oferta | 3, 5, 7 o 10 días calendario, los elige el comprador | Vence sola |
+| Contraoferta | 3 días calendario | Vence sola |
+| Apartado (1 %) | 3 días hábiles | Se libera el inmueble |
+| Promesa y 10 % | 5 días hábiles | Desistimiento de quien no cumplió |
+| Saldo propio | 2 días hábiles antes de la firma | Se reprograma una vez |
+| Respuesta del asesor | 2 días hábiles | Se reasigna |
+| Respuesta del dueño a una visita | 1 día hábil | La atiende el asesor |
+| Recordatorio de visita | Un día y dos horas antes | — |
+
+- **C15:** al aceptar una oferta, las demás quedan en espera hasta que se pague el 1 %.
+- **C17:** un pago en proceso usa el plazo de su paso; ya no hay 48 horas.
+- **C18:** la oferta muestra la vigencia elegida y la fecha en que vence.
+- **C21:** el correo 7.17 solo confirma que se recibió la solicitud; el resultado va en otro correo (7.17b).
+- **C24:** Seguros separa «En trámite» y «Pólizas activas».
+- **C25:** son 5 documentos por inmueble. La regla ya lo decía así.
+- **C27:** el contrato usa la variable `{comision}`, que sale de Configuración, Comisiones.
+- **Supuesto por confirmar:** el dueño tiene 1 día hábil para responder una visita (antes decía «Vence en 6 horas»).
+
+### Bloque 6: cómo quedó
+
+- **R1:** la ficha elige el día y la hora; el siguiente paso solo confirma quiénes van.
+- **R2:** hay una sola pantalla para firmar el contrato de corretaje, venga del asistente o de «Mis inmuebles».
+- **R4:** cada solicitud de crédito o seguro tiene un solo botón de detalle.
+- **R5:** la publicación tiene cinco etapas en todas partes: Datos, Documentos, Validación, Contrato y Publicado (`lib/etapas.ts`).
+- **R10:** el asesor tiene una sola bandeja, «Mis tareas» (7.15). Cada módulo abre la misma lista con su filtro.
+- **H3:** la respuesta del vendedor a una oferta queda guardada y cambia la lista, el inicio y las demás ofertas.
+- **H4:** lo que se publica aparece en «Mis inmuebles», en el inicio y en su pantalla de estado.
+- **H11:** un inmueble apartado o propio no deja pedir visita ni ofertar.
+- **H12:** si ya hay una visita abierta, la ficha la muestra; al cancelarla se puede pedir otra.
+- **H13:** Configuración tiene 11 pestañas. Se suman Contrato, Comisiones, Gastos, Plazos y Documentos (5.12, lámina nueva). Se quitó «Ajustes generales», que no llevaba a nada.
+- **H14:** Avisos suma inmueble sin asesor, pago fallido, tarea vencida, liquidación por validar y desistimiento.
+- **H15:** el comprador ve cuándo su oferta queda en espera, y retirarla o aceptar una contraoferta queda guardado.
+- **H16:** el correo es obligatorio para quien publica y para cada dueño que firma.
+- **H17:** el precio de referencia y la zona urbana o rural salen de los datos del inmueble. Los valores son de ejemplo.
+- **H18:** si un contacto llega sin turno ni guardia, se asigna solo a quien abre el siguiente turno en esa zona.
+- **R8** ya estaba en el bloque 4.
+
+**Supuestos por confirmar:** la regla de asignación de H18, a quién llega cada aviso nuevo de H14 y la lista de documentos de 5.12.
+
+Sigue el bloque 7.

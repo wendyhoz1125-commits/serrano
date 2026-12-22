@@ -20,6 +20,7 @@ import { Badge } from "@/components/ui/badge"
 import { buttonVariants } from "@/components/ui/button"
 import { formatCOP } from "@/lib/format"
 import { getProperty, properties } from "@/lib/data"
+import { estaApartado } from "@/lib/negociacion"
 import Link from "@/components/site/link"
 
 export function generateStaticParams() {
@@ -67,6 +68,7 @@ export default async function PropertyPage({
               <Badge variant={p.type === "Nuevo" ? "brand" : "secondary"}>
                 {p.type}
               </Badge>
+              {estaApartado(p.id) && <Badge variant="info">Apartado</Badge>}
               <span className="ml-2 text-muted-foreground">
                 Código {p.code}
               </span>

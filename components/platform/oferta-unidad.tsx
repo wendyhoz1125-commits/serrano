@@ -23,6 +23,7 @@ import { Card } from "@/components/ui/card"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Select } from "@/components/ui/input"
 import { borrarMarcas, useMarcas } from "@/lib/avance"
+import { VIGENCIAS } from "@/lib/plazos"
 import { formatCOP } from "@/lib/format"
 import { bloqueoOferta } from "@/lib/negociacion"
 import {
@@ -287,7 +288,7 @@ export function OfertaUnidad({ o }: { o: Ofertable }) {
                       value={vigencia}
                       onChange={(e) => setVigencia(e.target.value)}
                     >
-                      {["3 días", "5 días", "7 días", "10 días"].map((p) => (
+                      {VIGENCIAS.map((p) => (
                         <option key={p}>{p}</option>
                       ))}
                     </Select>

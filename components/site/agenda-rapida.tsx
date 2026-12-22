@@ -39,7 +39,8 @@ function Grupo({
 
 /**
  * Formulario para agendar una visita dentro de la ficha, sin abrir otra página.
- * Solo pide día y hora. Sin sesión, al agendar abre la ventana de inicio de sesión; al entrar, la visita queda pedida.
+ * Solo pide día y hora; el resto se confirma en la página de la visita, sin volver a elegirlos.
+ * Sin sesión, antes abre la ventana de inicio de sesión.
  */
 export function AgendaRapida({
   id,
@@ -126,7 +127,7 @@ export function AgendaRapida({
         Agendar visita
       </Button>
       <p className="text-sm text-muted-foreground">
-        La visita dura 45 minutos.
+        Dura 45 minutos. En el siguiente paso confirmas quiénes van.
       </p>
     </form>
   )

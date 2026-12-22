@@ -111,7 +111,7 @@ export const formaPagoLabel: Record<FormaPago, string> = {
 }
 
 export type EstadoOferta =
-  "nueva" | "contraoferta" | "aceptada" | "rechazada" | "vencida"
+  "nueva" | "contraoferta" | "aceptada" | "rechazada" | "vencida" | "espera"
 
 export type Oferta = {
   id: string
@@ -135,6 +135,12 @@ export type Oferta = {
   etapa?: number
   /** Contraofertas ya enviadas por cada parte (máximo 3 cada una). */
   contras?: { vendedor: number; comprador: number }
+  /** Lo que ya contestó el vendedor en este navegador. */
+  respuesta?: "aceptada" | "contraoferta" | "rechazada"
+  /** Monto de la contraoferta que envió el vendedor. */
+  contraMonto?: number
+  /** En espera: comprador al que se le aceptó la oferta. */
+  esperaA?: string
 }
 
 export type Publicacion = {
@@ -539,7 +545,14 @@ export const getOfertaRecibida = (pubId: string, ofertaId: string) =>
 
 /* ---- Ofertas del comprador ---- */
 
-export type EstadoMiOferta = "enviada" | "contraoferta" | "aceptada"
+export type EstadoMiOferta =
+  | "enviada"
+  | "contraoferta"
+  | "aceptada"
+  /** El vendedor aceptó otra oferta y falta que le paguen el apartado. */
+  | "espera"
+  | "retirada"
+  | "rechazada"
 
 export type MiOferta = {
   id: string
@@ -648,6 +661,8 @@ export type OfertaCerrada = {
   cerrada: string
   motivo: string
   mensaje?: string
+  /** Lo que valía la oferta; la eligió quien la hizo. */
+  vigencia?: string
 }
 
 export const ofertasCerradas: OfertaCerrada[] = [
@@ -673,7 +688,8 @@ export const ofertasCerradas: OfertaCerrada[] = [
     escrituras: "En 60 días",
     enviada: "8 de noviembre",
     cerrada: "13 de noviembre",
-    motivo: "el vendedor no respondió en 5 días (hasta el 13 de noviembre)",
+    vigencia: "5 días",
+    motivo: "el vendedor no respondió antes del 13 de noviembre",
   },
 ]
 

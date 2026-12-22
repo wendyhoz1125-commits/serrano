@@ -1,16 +1,34 @@
 "use client"
 
-import { useSyncExternalStore } from "react"
+import { useMemo, useSyncExternalStore } from "react"
 
+import { conRespuestas, useMarcas } from "@/lib/avance"
 import type { SesionFotos } from "@/lib/fotos"
-import type { Publicacion } from "@/lib/ofertas"
+import { publicaciones, type Publicacion } from "@/lib/ofertas"
 import { leerSesion } from "@/lib/session"
 
 /* Cambios de cada publicación (firmar, ocultar, retirar, renovar, sesión de fotos) y su historial.
    Demostración: se guardan en este navegador; con el servidor se guardan en la cuenta. */
 type Estado = Publicacion["estado"]
 export type Cambio = { que: string; quien: string; cuando: number }
+/** Bloque de «Estado»: título y pares etiqueta-valor. */
+export type Seccion = { titulo: string; items: [string, string][] }
+/** Una publicación hecha en este navegador, con lo que necesita su contrato. */
+export type Creada = Publicacion & {
+  /** Comisión acordada (fracción del precio, sin IVA). */
+  porcentaje: number
+  /** Los demás dueños: todos firman el contrato. */
+  otrosDuenos: string[]
+  /** Se asigna asesor ya: lo pidió o el dueño no atenderá las visitas. */
+  conAsesor: boolean
+  secciones: Seccion[]
+  /** Ya firmó quien publica; faltan los demás dueños. */
+  firmaste?: boolean
+  /** Pasó el plazo sin todas las firmas. */
+  firmaVencida?: boolean
+}
 type Datos = {
+  creadas: Creada[]
   estados: Record<string, Estado>
   /** Días que le quedan al contrato de corretaje. */
   dias: Record<string, number>
@@ -28,6 +46,7 @@ export const AVISO_DIAS = 30
 
 const KEY = "serrano:publicaciones"
 const VACIO: Datos = {
+  creadas: [],
   estados: {},
   dias: {},
   historial: {},
@@ -72,6 +91,156 @@ function subscribe(cb: () => void) {
 
 export const usePubCambios = () =>
   useSyncExternalStore(subscribe, leer, () => VACIO)
+
+/* ---- Publicaciones hechas en este navegador ---- */
+
+/** Queda guardada desde que se envía: aparece en Mis inmuebles aunque se cierre la página. */
+export function crearPub(
+  p: Pick<
+    Creada,
+    | "nombre"
+    | "ciudad"
+    | "precio"
+    | "precioDesde"
+    | "tipo"
+    | "porcentaje"
+    | "otrosDuenos"
+    | "conAsesor"
+    | "secciones"
+  >,
+  fotos?: SesionFotos | null
+) {
+  const id = `creada-${Date.now()}`
+  cambiar((d) => {
+    d.creadas.push({
+      ...p,
+      id,
+      tone: (d.creadas.length % 5) + 1,
+      estado: "En validación",
+      texto: "",
+      ofertas: [],
+    })
+    if (fotos) d.fotos[id] = fotos
+    anotar(d, id, "Envió la publicación")
+  })
+  return id
+}
+
+/** Terminó la validación automática de lo que estaba en cola. */
+export function terminarValidacion() {
+  if (!leer().creadas.some((c) => estadoDe(c, leer()) === "En validación"))
+    return
+  cambiar((d) => {
+    for (const c of d.creadas)
+      if (estadoDe(c, d) === "En validación") {
+        d.estados[c.id] = "Firma de contrato"
+        anotar(d, c.id, "Pasó la validación automática")
+      }
+  })
+}
+
+export function eliminarCreada(id: string) {
+  cambiar((d) => {
+    d.creadas = d.creadas.filter((c) => c.id !== id)
+  })
+}
+
+/** Firma quien publica. Si hay más dueños, se publica cuando firmen todos. */
+export function firmarContrato(id: string, exclusiva: boolean) {
+  const c = leer().creadas.find((x) => x.id === id)
+  if (!c?.otrosDuenos.length) return firmarPub(id, exclusiva)
+  cambiar((d) => {
+    d.exclusivas[id] = exclusiva
+    for (const x of d.creadas) if (x.id === id) x.firmaste = true
+    anotar(d, id, "Firmó el contrato; faltan los demás dueños")
+  })
+}
+
+/** No firmaron todos en el plazo: vuelve a borrador con sus datos. */
+export function vencerFirma(id: string) {
+  cambiar((d) => {
+    d.estados[id] = "Borrador"
+    for (const x of d.creadas)
+      if (x.id === id) {
+        x.firmaste = false
+        x.firmaVencida = true
+      }
+    anotar(d, id, "Venció el plazo para firmar y volvió a borrador")
+  })
+}
+
+export function regenerarContrato(id: string) {
+  cambiar((d) => {
+    d.estados[id] = "Firma de contrato"
+    for (const x of d.creadas) if (x.id === id) x.firmaVencida = false
+    anotar(d, id, "Generó el contrato de nuevo")
+  })
+}
+
+/* ---- La lista con lo que cambió ---- */
+
+const estadoDe = (p: Publicacion, d: Datos) => d.estados[p.id] ?? p.estado
+
+function textoDe(p: Publicacion, estado: Estado, c?: Creada) {
+  if (c) {
+    if (estado === "En validación")
+      return "Enviado hoy. Estamos validando los documentos: suele tardar unos minutos."
+    if (estado === "Firma de contrato")
+      return c.firmaste
+        ? "Ya firmaste. Faltan las firmas de los demás dueños."
+        : "Pasó la validación. Firma el contrato de corretaje y queda publicado."
+    if (estado === "Borrador" && c.firmaVencida)
+      return "No firmaron todos a tiempo. Genera el contrato de nuevo."
+  }
+  if (estado === "Publicado" && p.estado !== "Publicado")
+    return p.estado === "Vencida"
+      ? "Contrato renovado: vuelve a estar en línea."
+      : "En línea desde hoy."
+  if (estado === "Borrador" && p.estado !== "Borrador")
+    return "Volvió a borrador. Tus datos siguen guardados."
+  return p.texto
+}
+
+/** La publicación como va: firmas, cambios de estado y respuestas a las ofertas. */
+function alDia(p: Publicacion, d: Datos, marcas: string[]): Publicacion {
+  const estado = estadoDe(p, d)
+  return conRespuestas(
+    {
+      ...p,
+      estado,
+      texto: textoDe(p, estado, "secciones" in p ? (p as Creada) : undefined),
+      exclusiva: d.exclusivas[p.id] ?? p.exclusiva,
+      contratoDias: d.dias[p.id] ?? p.contratoDias,
+    },
+    marcas
+  )
+}
+
+/** Todas las publicaciones de la cuenta: primero las nuevas. */
+export function usePublicaciones() {
+  const d = usePubCambios()
+  const marcas = useMarcas().join(",")
+  return useMemo(
+    () =>
+      [...[...d.creadas].reverse(), ...publicaciones].map((p) =>
+        alDia(p, d, marcas.split(","))
+      ),
+    [d, marcas]
+  )
+}
+
+/** Una publicación al día; con `creada` si se hizo en este navegador. */
+export function usePublicacion(id: string) {
+  const d = usePubCambios()
+  const p = usePublicaciones().find((x) => x.id === id)
+  return { p, creada: d.creadas.find((x) => x.id === id) }
+}
+
+/** Pantallas de una publicación: las nuevas comparten una ruta y llevan su número. */
+export const rutaPub = (que: "estado" | "contrato", id: string) =>
+  id.startsWith("creada-")
+    ? `/plataforma/vender/${que}/creada?id=${id}`
+    : `/plataforma/vender/${que}/${id}`
 
 /** La firma del contrato publica de inmediato. */
 export function firmarPub(id: string, exclusiva: boolean) {

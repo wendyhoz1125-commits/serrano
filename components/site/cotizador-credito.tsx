@@ -18,6 +18,7 @@ import { Cotizador, Pregunta } from "@/components/site/cotizadores"
 import Link from "@/components/site/link"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { Input, Select } from "@/components/ui/input"
+import { cuotaMensual, guardarSimulacion } from "@/lib/creditos"
 import { useNombre } from "@/lib/session"
 import { cn } from "@/lib/utils"
 
@@ -53,11 +54,6 @@ const condiciones = {
 }
 const VALOR_MIN = 70_000_000
 const INGRESOS_MIN = 2_000_000
-
-function cuotaMensual(monto: number, tasaAnual: number, anos: number) {
-  const i = Math.pow(1 + tasaAnual, 1 / 12) - 1
-  return (monto * i) / (1 - Math.pow(1 + i, -12 * anos))
-}
 
 export function CotizadorCredito() {
   const sesion = useNombre()
@@ -152,9 +148,21 @@ export function CotizadorCredito() {
               </p>
               <Link
                 href={sesion ? "/plataforma/creditos/nueva" : acceso}
+                onClick={() =>
+                  guardarSimulacion({
+                    tipoCredito: {
+                      vivienda: "Crédito de vivienda",
+                      leasing: "Leasing habitacional",
+                      libre: "Libre inversión",
+                    }[para],
+                    monto: Number(monto),
+                    valor: libre ? 0 : Number(valor),
+                    plazo,
+                  })
+                }
                 className={cn(buttonVariants(), "w-full")}
               >
-                Solicita crédito
+                Solicitar este crédito
               </Link>
             </>
           ) : (

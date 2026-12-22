@@ -4,6 +4,7 @@ import { useState } from "react"
 
 import { ConfirmDialog } from "@/components/platform/confirm-dialog"
 import { ContactAdvisorButton } from "@/components/platform/contact-advisor-button"
+import { CreditoCompra } from "@/components/platform/credito-compra"
 import { FlujoOferta } from "@/components/platform/flujo-oferta"
 import {
   BackLink,
@@ -438,14 +439,6 @@ function Detalle({ o, c }: { o: Ofertable; c: Compra }) {
                     <Button onClick={() => marcar(`cuota-${a.pagadas + 1}`)}>
                       Pagar la cuota {a.pagadas + 1}
                     </Button>
-                    {c.pago !== "contado" && (
-                      <Link
-                        href="/financiacion"
-                        className={buttonVariants({ variant: "outline" })}
-                      >
-                        Pedir mi crédito
-                      </Link>
-                    )}
                   </div>
                   <div className="flex flex-col gap-1">
                     {[5, 15, 30].map((d) => (
@@ -519,8 +512,11 @@ function Detalle({ o, c }: { o: Ofertable; c: Compra }) {
               ...(negociando || a.separada ? planFilas : []),
             ]}
           />
+          {c.pago !== "contado" && a.firmado && (
+            <CreditoCompra id={o.id} monto={v.entrega} />
+          )}
           {c.pago !== "contado" && (
-            <Note title="Tu crédito">
+            <Note title="Si pagas con crédito">
               Se pide antes de la entrega. Si te lo niegan, buscas otra entidad
               o se cierra según el contrato del proyecto.
             </Note>

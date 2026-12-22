@@ -1,6 +1,7 @@
 "use client"
 
 import Link from "@/components/site/link"
+import { CreditoCompra } from "@/components/platform/credito-compra"
 import { FlujoOferta } from "@/components/platform/flujo-oferta"
 import { ContactAdvisorButton } from "@/components/platform/contact-advisor-button"
 import { ConfirmDialog } from "@/components/platform/confirm-dialog"
@@ -28,11 +29,11 @@ import {
   diferenciaPct,
   formaPagoLabel,
   getOfertable,
-  type EstadoMiOferta,
   type MiOferta,
 } from "@/lib/ofertas"
 import {
   avanceCierre,
+  borrarMarcas,
   estadoDesistimiento,
   estadoLiquidacion,
   guardarMarca,
@@ -42,8 +43,14 @@ import {
   useOfertaConAvance,
 } from "@/lib/avance"
 import { NOTARIA, liquidacion, valores } from "@/lib/cierre"
+import { useCreditoCompra } from "@/lib/creditos"
 import { etapaComprador } from "@/lib/etapas"
+import { quitarOfertaMia } from "@/lib/negociacion"
+import { PLAZOS } from "@/lib/plazos"
 import { cn } from "@/lib/utils"
+
+const demo =
+  "w-fit cursor-pointer text-left text-sm text-muted-foreground underline"
 
 /** Cuadro que compara tu oferta con la contraoferta: lo que cambió va resaltado. */
 function Comparar({ o }: { o: MiOferta }) {
@@ -175,11 +182,12 @@ export function BuyerOffer({ o: base }: { o: MiOferta }) {
   const o = useOfertaConAvance(base)
   const marcas = useMarcas()
   const marca = (m: string) => `${base.id}:${m}`
+  const credito = useCreditoCompra(base.id)
+  const conCredito = o.pago !== "contado"
   const liqLista = estadoLiquidacion(base.id, marcas).lista
   const firmada = marcas.includes(marcaFirma(base.id))
   const item = getOfertable(o.ofertableId)!
-  const [cambio, setEstado] = useState<EstadoMiOferta | "retirada" | null>(null)
-  const estado = cambio ?? o.estado
+  const estado = o.estado
   const monto = estado === "aceptada" && o.contra ? o.contra.monto : o.monto
   const [retirar, setRetirar] = useState(false)
   const confirmarRetiro = (
@@ -195,7 +203,10 @@ export function BuyerOffer({ o: base }: { o: MiOferta }) {
       cancelar="Conservar mi oferta"
       confirmar="Retirar oferta"
       destructiva
-      onConfirm={() => setEstado("retirada")}
+      onConfirm={() => {
+        guardarMarca(marca("retirada"))
+        quitarOfertaMia(item.id)
+      }}
     />
   )
 
@@ -230,6 +241,97 @@ export function BuyerOffer({ o: base }: { o: MiOferta }) {
       </>
     )
   }
+
+  if (estado === "rechazada")
+    return (
+      <CompraDetenida
+        o={o}
+        titulo="Tu oferta se cerró"
+        tono="info"
+        texto="El otro comprador pagó el apartado y el inmueble salió de la venta. No se te cobró nada."
+        filas={[
+          ["Tu oferta", formatCOP(o.monto)],
+          ["Motivo", "El inmueble quedó apartado"],
+        ]}
+      />
+    )
+
+  if (estado === "espera")
+    return (
+      <>
+        <PageHead
+          title="Tu oferta está en espera"
+          subtitle={`${item.name} · ${item.city}`}
+          actions={
+            <>
+              <EstadoBadge estado="espera" />
+              <BackLink href="/plataforma/mis-ofertas">Mis ofertas</BackLink>
+            </>
+          }
+        />
+        <Banner tone="info" title="El vendedor aceptó otra oferta">
+          Esa persona tiene {PLAZOS.apartado} para pagar el apartado. Mientras
+          tanto la tuya sigue guardada: no tienes que hacer nada.
+        </Banner>
+        <div className="grid grid-cols-1 items-start gap-7 lg:grid-cols-[minmax(0,1fr)_340px]">
+          <div className="flex flex-col gap-5">
+            <Card>
+              <h2 className="text-2xl">Qué puede pasar</h2>
+              <Rows
+                items={[
+                  [
+                    "Si no paga el apartado",
+                    "Tu oferta se reactiva y te avisamos",
+                  ],
+                  ["Si lo paga", "Tu oferta se cierra, sin costo"],
+                ]}
+              />
+              <button
+                type="button"
+                className={demo}
+                onClick={() => borrarMarcas(marca("espera"))}
+              >
+                Demostración: simular que no pagó el apartado
+              </button>
+              <button
+                type="button"
+                className={demo}
+                onClick={() => {
+                  guardarMarca(marca("cerrada"))
+                  quitarOfertaMia(item.id)
+                }}
+              >
+                Demostración: simular que pagó el apartado
+              </button>
+            </Card>
+            <Card>
+              <h2 className="text-2xl">Tu oferta</h2>
+              <Rows
+                items={[
+                  ["Oferta", formatCOP(o.monto)],
+                  ["Forma de pago", formaPagoLabel[o.pago]],
+                  ["Escrituras", o.escrituras],
+                  ["Enviada", o.enviada],
+                ]}
+              />
+              <div className="flex flex-wrap gap-3 pt-2 max-sm:w-full max-sm:flex-col">
+                <Button variant="outline" onClick={() => setRetirar(true)}>
+                  Retirar mi oferta
+                </Button>
+                <Link href="/ventas" className={buttonVariants()}>
+                  Ver otros inmuebles
+                </Link>
+              </div>
+            </Card>
+          </div>
+          <aside className="flex flex-col gap-5">
+            <OfertableCard o={item} />
+            <ContactAdvisorButton />
+          </aside>
+        </div>
+        {confirmarRetiro}
+      </>
+    )
 
   if (estado === "aceptada" && !o.escriturado) {
     const desiste = estadoDesistimiento(o.id, marcas, !!o.apartadoPagado)
@@ -371,6 +473,7 @@ export function BuyerOffer({ o: base }: { o: MiOferta }) {
     const base = `/plataforma/cierre/${o.id}`
     const dias = (o.contra?.escrituras ?? o.escrituras).replace("En ", "")
     const pagado = o.saldoPagado
+    const faltaCredito = conCredito && !credito.listo
     return (
       <>
         <PageHead
@@ -404,20 +507,26 @@ export function BuyerOffer({ o: base }: { o: MiOferta }) {
               </Link>
             ) : (
               <>
-                <Link href="/financiacion" className={buttonVariants()}>
-                  Continuar con mi crédito
-                </Link>
+                {faltaCredito && (
+                  <Link href={credito.href} className={buttonVariants()}>
+                    {credito.boton}
+                  </Link>
+                )}
                 {liqLista ? (
                   <Link
                     href={`${base}/saldo`}
-                    className={buttonVariants({ variant: "outline" })}
+                    className={buttonVariants({
+                      variant: faltaCredito ? "outline" : "default",
+                    })}
                   >
                     Pagar el saldo
                   </Link>
                 ) : (
                   <Link
                     href={`${base}/liquidacion`}
-                    className={buttonVariants({ variant: "outline" })}
+                    className={buttonVariants({
+                      variant: faltaCredito ? "outline" : "default",
+                    })}
                   >
                     Ver la liquidación de costos
                   </Link>
@@ -439,12 +548,21 @@ export function BuyerOffer({ o: base }: { o: MiOferta }) {
           ) : (
             <>
               {formatCOP(monto)} con escrituras en {dias}.{" "}
-              <b>El inmueble ya está apartado a tu nombre.</b> Ahora falta tu
-              crédito, el seguro y las escrituras.
+              <b>El inmueble ya está apartado a tu nombre.</b> Ahora
+              {faltaCredito
+                ? " falta tu crédito, el seguro y las escrituras."
+                : " faltan el seguro y las escrituras."}
             </>
           )}
         </ResultCard>
-        {!pagado && o.pago !== "contado" && (
+        {!pagado && conCredito && (
+          <CreditoCompra
+            id={o.id}
+            monto={v.credito}
+            escrituras={o.contra?.escrituras ?? o.escrituras}
+          />
+        )}
+        {!pagado && faltaCredito && (
           <Plazo
             titulo="Tu crédito debe estar aprobado 15 días antes de las escrituras"
             texto={
@@ -482,7 +600,7 @@ export function BuyerOffer({ o: base }: { o: MiOferta }) {
                     "Firmar las escrituras en la notaría",
                   ]
                 : [
-                    "Completar la solicitud de crédito",
+                    ...(faltaCredito ? [credito.boton] : []),
                     "Cotizar el seguro del inmueble",
                     "Aceptar la liquidación de costos",
                     "Pagar tu saldo y tus gastos",
@@ -581,6 +699,13 @@ export function BuyerOffer({ o: base }: { o: MiOferta }) {
             ]}
           />
         )}
+        {conCredito && (
+          <CreditoCompra
+            id={o.id}
+            monto={v.credito}
+            escrituras={o.contra?.escrituras ?? o.escrituras}
+          />
+        )}
         <div className="grid gap-5 md:grid-cols-2">
           <Card>
             <h3 className="text-2xl">Lo que sigue</h3>
@@ -594,7 +719,7 @@ export function BuyerOffer({ o: base }: { o: MiOferta }) {
                 firmada
                   ? "Pagar el 10 %"
                   : "Firmar la promesa y pagar el 10 % en el mismo proceso",
-                "Completar la solicitud de crédito",
+                ...(conCredito && !credito.listo ? [credito.boton] : []),
                 "Cotizar el seguro del inmueble",
               ].map((t) => (
                 <li
@@ -626,7 +751,7 @@ export function BuyerOffer({ o: base }: { o: MiOferta }) {
         />
         <Banner tone="info" title="El vendedor te hizo una contraoferta">
           Cambió el precio y el plazo de las escrituras. Puedes aceptarla, hacer
-          otra oferta o retirarte. Tienes 3 días para responder.
+          otra oferta o retirarte. Tienes {PLAZOS.contraoferta} para responder.
         </Banner>
         <div className="grid grid-cols-1 items-start gap-7 lg:grid-cols-[minmax(0,1fr)_340px]">
           <Card className="gap-5">
@@ -648,7 +773,9 @@ export function BuyerOffer({ o: base }: { o: MiOferta }) {
                   Hacer otra oferta
                 </Link>
                 <Button
-                  onClick={() => conIdentidad(() => setEstado("aceptada"))}
+                  onClick={() =>
+                    conIdentidad(() => guardarMarca(marca("contra-aceptada")))
+                  }
                 >
                   Aceptar contraoferta
                 </Button>
@@ -721,6 +848,13 @@ export function BuyerOffer({ o: base }: { o: MiOferta }) {
               </Button>
               <ContactAdvisorButton />
             </div>
+            <button
+              type="button"
+              className={demo}
+              onClick={() => guardarMarca(marca("espera"))}
+            >
+              Demostración: simular que el vendedor aceptó otra oferta
+            </button>
           </Card>
         </div>
         <aside className="flex flex-col gap-5">

@@ -9,11 +9,14 @@ import {
   ShieldCheck,
   Store,
 } from "lucide-react"
-import { useRouter } from "next/navigation"
-import { useState } from "react"
+import { useRouter, useSearchParams } from "next/navigation"
+import { Suspense, useState, useSyncExternalStore } from "react"
 
+import { ContactAdvisorButton } from "@/components/platform/contact-advisor-button"
+import { DocumentoCredito } from "@/components/platform/documento-credito"
 import {
   BackLink,
+  Banner,
   Field,
   MoneyInput,
   Note,
@@ -28,18 +31,35 @@ import { Button, buttonVariants } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Input, PhoneInput, Select } from "@/components/ui/input"
+import { useCompraCredito } from "@/lib/credito-compra"
 import {
+  RENTA,
   borrarBorrador,
+  borrarSimulacion,
+  documentosCredito,
   guardarBorrador,
   guardarSolicitud,
-  useBorrador,
+  leerSimulacion,
   numeroSolicitud,
+  revisarDocumento,
+  useBorrador,
+  useCreditoCompra,
+  type CompraCredito,
   type SolicitudCredito,
 } from "@/lib/creditos"
 import { formatCOP } from "@/lib/format"
 import { useNombre } from "@/lib/session"
 
-const pasos = ["Tus datos", "Contacto", "Ingresos", "Tu crédito", "Revisión"]
+const pasos = [
+  "Tus datos",
+  "Contacto",
+  "Ingresos",
+  "Tu crédito",
+  "Documentos",
+  "Revisión",
+]
+const ULTIMO = pasos.length - 1
+const entidades = ["Bancolombia", "Davivienda", "Banco de Bogotá"]
 
 const meses = [
   "Enero",
@@ -95,6 +115,11 @@ type Datos = {
   cuota: number
   conInmueble: "si" | "no"
   valor: number
+  /** Entidad que prefiere: es una guía para el asesor, no una elección. */
+  preferencia: string
+  /** Documentos que ya pasaron la revisión: nombre → archivo. */
+  documentos: Record<string, string>
+  compra?: CompraCredito
 }
 
 const inicial: Datos = {
@@ -123,6 +148,8 @@ const inicial: Datos = {
   cuota: 0,
   conInmueble: "no",
   valor: 0,
+  preferencia: "",
+  documentos: {},
 }
 
 const soloDigitos = (s: string) => s.replace(/\D/g, "")
@@ -161,39 +188,86 @@ function errores(d: Datos, paso: number): Record<string, string> {
   }
   if (paso === 3) {
     if (d.monto <= 0) e.monto = "Escribe cuánto necesitas."
-    if (d.conInmueble === "si") {
+    if (d.conInmueble === "si" || d.compra) {
       if (d.valor <= 0) e.valor = "Escribe el valor del inmueble."
       else if (d.monto > d.valor)
         e.monto = "No puede ser más que el valor del inmueble."
     }
   }
+  if (paso === 4)
+    for (const t of documentosCredito(d.ocupacion))
+      if (!d.documentos[t]) e[t] = "Falta este documento."
   return e
 }
 
 const dosCols =
   "grid gap-5 grid-cols-[repeat(auto-fit,minmax(min(100%,max(260px,calc(50%_-_10px))),1fr))]"
 
-/** Solicitud de crédito: si había un borrador guardado, continúa donde quedó. */
+const nada = () => () => {}
+
+/** Solicitud de crédito. Llega con lo que ya se sabe: el borrador, la simulación
+    o la compra (`?compra=` con la oferta aceptada o el proyecto). */
 export function CreditWizard() {
+  return (
+    <Suspense fallback={null}>
+      <Comienzo />
+    </Suspense>
+  )
+}
+
+function Comienzo() {
+  const id = useSearchParams().get("compra")
   const borrador = useBorrador()
+  const compra = useCompraCredito(id)
+  const listo = useSyncExternalStore(
+    nada,
+    () => true,
+    () => false
+  )
+  if (!listo) return null
+  const guardado = borrador?.d as Partial<Datos> | undefined
+  const d: Datos = { ...inicial, ...guardado }
+  /* Mismo borrador y misma compra: sigue donde quedó. */
+  const mismo = !!borrador && (!compra || guardado?.compra?.id === compra.id)
+  if (compra && !mismo) {
+    const { id, nombre, href, valor, monto, vivienda } = compra
+    Object.assign(d, {
+      compra: { id, nombre, href },
+      conInmueble: "si",
+      tipoCredito: "Crédito de vivienda",
+      valor,
+      monto,
+      cuota: Math.max(valor - monto, 0),
+      vivienda,
+    })
+  } else if (!compra) {
+    const sim = leerSimulacion()
+    if (sim && !d.compra)
+      Object.assign(d, sim, {
+        conInmueble: sim.valor ? "si" : "no",
+        cuota: Math.max(sim.valor - sim.monto, 0),
+      })
+  }
   return (
     <Asistente
-      key={borrador ? "borrador" : "nueva"}
-      comienzo={
-        borrador ? { d: borrador.d as Datos, paso: borrador.paso } : undefined
-      }
+      key={id ?? "nueva"}
+      comienzo={{ d, paso: mismo ? borrador.paso : 0 }}
     />
   )
 }
 
-function Asistente({ comienzo }: { comienzo?: { d: Datos; paso: number } }) {
+function Asistente({ comienzo }: { comienzo: { d: Datos; paso: number } }) {
   const nombre = useNombre()
   const router = useRouter()
-  const [paso, setPaso] = useState(comienzo?.paso ?? 0)
-  const [d, setD] = useState<Datos>(comienzo?.d ?? inicial)
+  const [paso, setPaso] = useState(comienzo.paso)
+  const [d, setD] = useState<Datos>(comienzo.d)
   const [intento, setIntento] = useState(false)
   const [acepta, setAcepta] = useState(false)
   const [enviada, setEnviada] = useState<string | null>(null)
+  /* Documentos que la revisión no aceptó, y cuántas veces. */
+  const [malos, setMalos] = useState<Record<string, string>>({})
+  const [rechazos, setRechazos] = useState<Record<string, number>>({})
+  const deCompra = useCreditoCompra(d.compra?.id ?? "")
   const set = <K extends keyof Datos>(k: K, v: Datos[K]) =>
     setD((x) => ({ ...x, [k]: v }))
 
@@ -201,6 +275,15 @@ function Asistente({ comienzo }: { comienzo?: { d: Datos; paso: number } }) {
   const ver = (k: string) => (intento ? err[k] : undefined)
   const bad = (k: string) => (intento && err[k] ? true : undefined)
 
+  function subir(nombre: string, archivo: string) {
+    const problema = revisarDocumento(archivo)
+    const documentos = { ...d.documentos }
+    delete documentos[nombre]
+    if (!problema) documentos[nombre] = archivo
+    set("documentos", documentos)
+    setMalos((x) => ({ ...x, [nombre]: problema ?? "" }))
+    if (problema) setRechazos((x) => ({ ...x, [nombre]: (x[nombre] ?? 0) + 1 }))
+  }
   function siguiente() {
     setIntento(true)
     if (Object.keys(err).length === 0) {
@@ -219,10 +302,14 @@ function Asistente({ comienzo }: { comienzo?: { d: Datos; paso: number } }) {
     const s: SolicitudCredito = {
       id,
       titulo: `${d.tipoCredito} · ${d.vivienda.toLowerCase()}`,
-      detalle:
-        d.conInmueble === "si"
-          ? "Inmueble escogido · enviada hoy"
-          : "Sin inmueble escogido · enviada hoy",
+      detalle: `${
+        d.compra
+          ? d.compra.nombre
+          : d.conInmueble === "si"
+            ? "Inmueble escogido"
+            : "Sin inmueble escogido"
+      } · enviada hoy`,
+      compra: d.compra,
       monto: d.monto,
       plazo: Number(d.plazo),
       estado: "estudio",
@@ -232,6 +319,7 @@ function Asistente({ comienzo }: { comienzo?: { d: Datos; paso: number } }) {
     }
     guardarSolicitud(s)
     borrarBorrador()
+    borrarSimulacion()
     setEnviada(id)
   }
 
@@ -248,21 +336,25 @@ function Asistente({ comienzo }: { comienzo?: { d: Datos; paso: number } }) {
           chip={`Solicitud ${enviada}`}
           actions={
             <>
-              <Link href="/plataforma/creditos" className={buttonVariants()}>
-                Ver mis solicitudes
+              <Link
+                href={`/plataforma/creditos/solicitud?id=${enviada}`}
+                className={buttonVariants()}
+              >
+                Ver mi solicitud
               </Link>
               <Link
-                href="/plataforma"
+                href={d.compra?.href ?? "/plataforma"}
                 className={buttonVariants({ variant: "outline" })}
               >
-                Volver al inicio
+                {d.compra ? "Volver a mi compra" : "Volver al inicio"}
               </Link>
             </>
           }
         >
-          {nombre ? `${nombre.split(" ")[0]}, un` : "Un"} asesor de Serrano la
-          está revisando. Te respondemos por aquí y por correo en máximo 2 días
-          hábiles.
+          {nombre ? `${nombre.split(" ")[0]}, tus` : "Tus"} documentos ya
+          pasaron la revisión. Un asesor te contacta en máximo 2 días hábiles y
+          gestiona el crédito con varias entidades.
+          {d.compra && ` Quedó unida a ${d.compra.nombre}.`}
         </ResultCard>
         <Card className="gap-4">
           <h3 className="text-2xl">Qué sigue</h3>
@@ -271,18 +363,20 @@ function Asistente({ comienzo }: { comienzo?: { d: Datos; paso: number } }) {
               { state: "done", title: "Solicitud enviada", text: "Hoy" },
               {
                 state: "now",
-                title: "Revisión de tus datos",
-                text: "Un asesor de Serrano la revisa",
+                title: "Gestión con las entidades",
+                text: "Tu asesor pide las opciones",
               },
               {
                 state: "todo",
-                title: "Respuesta de viabilidad",
+                title: "Opciones para elegir",
                 text: "Te avisamos por aquí y por correo",
               },
               {
                 state: "todo",
-                title: "Documentos para el estudio final",
-                text: "Los subes desde tu cuenta",
+                title: "Aceptas las condiciones",
+                text: d.compra
+                  ? "El crédito queda unido a tu compra"
+                  : "Monto, tasa, plazo y vigencia",
               },
             ]}
           />
@@ -291,31 +385,55 @@ function Asistente({ comienzo }: { comienzo?: { d: Datos; paso: number } }) {
     )
   }
 
+  if (deCompra.s && deCompra.s.estado !== "no_aprobada")
+    return (
+      <>
+        <PageHead
+          title="Solicitud de crédito"
+          subtitle={d.compra?.nombre}
+          actions={
+            <BackLink href="/plataforma/creditos">Mis solicitudes</BackLink>
+          }
+        />
+        <Banner tone="info" title="Ya pediste el crédito de esta compra">
+          Cada compra lleva una sola solicitud. Sigue su estado o complétala
+          desde allí.
+        </Banner>
+        <Link
+          href={deCompra.href}
+          className={buttonVariants({ className: "w-fit max-sm:w-full" })}
+        >
+          {deCompra.boton}
+        </Link>
+      </>
+    )
+
   const pie = (
     <div className="flex items-center justify-between gap-3 border-t border-border pt-5 max-sm:flex-col-reverse max-sm:items-stretch">
       {paso === 0 ? (
         <Link
           href="/plataforma/creditos"
           className={buttonVariants({
-            variant: paso < 4 ? "ghost" : "outline",
+            variant: paso < ULTIMO ? "ghost" : "outline",
           })}
         >
           Cancelar
         </Link>
       ) : (
         <Button
-          variant={paso < 4 ? "ghost" : "outline"}
+          variant={paso < ULTIMO ? "ghost" : "outline"}
           onClick={() => ir(paso - 1)}
         >
           ← Atrás
         </Button>
       )}
-      {paso < 4 ? (
+      {paso < ULTIMO ? (
         <div className="flex gap-3 max-sm:flex-col-reverse">
           <Button
             variant="outline"
             onClick={() => {
               guardarBorrador({ d, paso })
+              borrarSimulacion()
               router.push("/plataforma/creditos")
             }}
           >
@@ -366,11 +484,21 @@ function Asistente({ comienzo }: { comienzo?: { d: Datos; paso: number } }) {
         ["Cuota inicial", d.cuota ? formatCOP(d.cuota) : "No indicada"],
         [
           "Inmueble",
-          d.conInmueble === "si"
-            ? `Valor ${formatCOP(d.valor)}`
-            : "Todavía no escogido",
+          d.compra
+            ? `${d.compra.nombre} · ${formatCOP(d.valor)}`
+            : d.conInmueble === "si"
+              ? `Valor ${formatCOP(d.valor)}`
+              : "Todavía no escogido",
         ],
+        ["Entidad que prefieres", d.preferencia || "Sin preferencia"],
       ],
+    ],
+    [
+      "Documentos",
+      4,
+      [...documentosCredito(d.ocupacion), RENTA]
+        .filter((t) => d.documentos[t])
+        .map((t) => [t, "Revisado ✓"]),
     ],
   ]
 
@@ -378,7 +506,7 @@ function Asistente({ comienzo }: { comienzo?: { d: Datos; paso: number } }) {
     <>
       <PageHead
         title="Solicitud de crédito"
-        subtitle={`Paso ${paso + 1} de 5 · se guarda automáticamente`}
+        subtitle={`Paso ${paso + 1} de ${pasos.length}`}
         actions={
           <BackLink href="/plataforma/creditos">Mis solicitudes</BackLink>
         }
@@ -741,29 +869,59 @@ function Asistente({ comienzo }: { comienzo?: { d: Datos; paso: number } }) {
                   )}
                 </Field>
               </div>
-              <div className="flex flex-col gap-2.5">
-                <b>¿Ya sabes qué inmueble quieres comprar?</b>
-                <RadioTiles
-                  label="Inmueble escogido"
-                  value={d.conInmueble}
-                  onChange={(v) => set("conInmueble", v)}
-                  options={[
-                    {
-                      value: "si",
-                      title: "Sí, ya lo escogí",
-                      text: "Dinos cuánto vale.",
-                      icon: <Home aria-hidden />,
-                    },
-                    {
-                      value: "no",
-                      title: "Todavía no",
-                      text: "Sigo buscando.",
-                      icon: <Search aria-hidden />,
-                    },
-                  ]}
-                />
-              </div>
-              {d.conInmueble === "si" && (
+              <Field
+                label="Entidad que prefieres (opcional)"
+                hint="Es una guía: tu asesor te trae opciones de varias y tú eliges."
+              >
+                {(id) => (
+                  <Select
+                    id={id}
+                    value={d.preferencia}
+                    onChange={(e) => set("preferencia", e.target.value)}
+                  >
+                    <option value="">Sin preferencia</option>
+                    {entidades.map((x) => (
+                      <option key={x}>{x}</option>
+                    ))}
+                  </Select>
+                )}
+              </Field>
+              {d.compra && (
+                <section className="rounded-xl border border-border p-5">
+                  <b className="text-lg">Para tu compra</b>
+                  <Rows
+                    items={[
+                      ["Inmueble", d.compra.nombre],
+                      ["Precio acordado", formatCOP(d.valor)],
+                    ]}
+                  />
+                </section>
+              )}
+              {!d.compra && (
+                <div className="flex flex-col gap-2.5">
+                  <b>¿Ya sabes qué inmueble quieres comprar?</b>
+                  <RadioTiles
+                    label="Inmueble escogido"
+                    value={d.conInmueble}
+                    onChange={(v) => set("conInmueble", v)}
+                    options={[
+                      {
+                        value: "si",
+                        title: "Sí, ya lo escogí",
+                        text: "Dinos cuánto vale.",
+                        icon: <Home aria-hidden />,
+                      },
+                      {
+                        value: "no",
+                        title: "Todavía no",
+                        text: "Sigo buscando.",
+                        icon: <Search aria-hidden />,
+                      },
+                    ]}
+                  />
+                </div>
+              )}
+              {!d.compra && d.conInmueble === "si" && (
                 <div className={dosCols}>
                   <Field label="Valor del inmueble" error={ver("valor")}>
                     {(id) => (
@@ -783,10 +941,58 @@ function Asistente({ comienzo }: { comienzo?: { d: Datos; paso: number } }) {
           {paso === 4 && (
             <>
               <div>
+                <h2 className="text-[24px]">Sube tus documentos</h2>
+                <p className="mt-1 text-[14px]">
+                  Se revisan solos al subirlos: que se lean bien, estén vigentes
+                  y a tu nombre. PDF, JPG o PNG.
+                </p>
+              </div>
+              <ul className="flex flex-col">
+                {documentosCredito(d.ocupacion).map((t) => (
+                  <DocumentoCredito
+                    key={t}
+                    nombre={t}
+                    detalle={
+                      t.startsWith("Certificado")
+                        ? "Con fecha de este mes."
+                        : t.startsWith("Extractos")
+                          ? "Los 3 últimos, en un solo archivo."
+                          : "Por ambos lados."
+                    }
+                    archivo={d.documentos[t]}
+                    error={malos[t] || ver(t)}
+                    rechazado={!!malos[t]}
+                    onArchivo={(a) => subir(t, a)}
+                  />
+                ))}
+                <DocumentoCredito
+                  nombre="Declaración de renta (opcional)"
+                  detalle="Si la presentas."
+                  archivo={d.documentos[RENTA]}
+                  error={malos[RENTA]}
+                  rechazado={!!malos[RENTA]}
+                  onArchivo={(a) => subir(RENTA, a)}
+                />
+              </ul>
+              {Object.values(rechazos).some((n) => n >= 2) && (
+                <div className="flex flex-col items-start gap-3">
+                  <Banner tone="warn" title="Ya van 2 rechazos del documento">
+                    Un asesor te ayuda a corregirlo. Tu solicitud se puede
+                    guardar mientras tanto.
+                  </Banner>
+                  <ContactAdvisorButton detalle="Documentos de mi crédito" />
+                </div>
+              )}
+            </>
+          )}
+
+          {paso === ULTIMO && (
+            <>
+              <div>
                 <h2 className="text-[24px]">Revisa y envía</h2>
                 <p className="mt-1 text-[14px]">
                   Si todo está bien, envía tu solicitud. Un asesor de Serrano la
-                  revisa y te responde por aquí.
+                  gestiona con varias entidades y te responde por aquí.
                 </p>
               </div>
               {resumen.map(([titulo, p, filas]) => (
@@ -816,7 +1022,8 @@ function Asistente({ comienzo }: { comienzo?: { d: Datos; paso: number } }) {
                 />
                 <span>
                   Autorizo a Serrano y a las entidades financieras a consultar
-                  mi información para estudiar el crédito, y acepto los{" "}
+                  mi información, también en centrales de riesgo, para estudiar
+                  el crédito, y acepto los{" "}
                   <a
                     href="/terminos-de-uso/"
                     target="_blank"
@@ -853,8 +1060,7 @@ function Asistente({ comienzo }: { comienzo?: { d: Datos; paso: number } }) {
 
         <aside className="flex flex-col gap-4">
           <Note title="Consulta sin costo y sin compromiso">
-            Tus datos se usan solo para estudiar tu crédito. No afecta tu
-            historial.
+            Tus datos y documentos se usan solo para estudiar tu crédito.
           </Note>
           <Card className="gap-3 p-5">
             <h3 className="flex items-center gap-2 text-lg">
@@ -879,7 +1085,7 @@ function Asistente({ comienzo }: { comienzo?: { d: Datos; paso: number } }) {
               ))}
             </ul>
             <span className="text-[14px] text-muted-foreground">
-              Se guarda solo cada vez que continúas.
+              Si te falta algo, guárdala: queda como borrador.
             </span>
           </Card>
         </aside>

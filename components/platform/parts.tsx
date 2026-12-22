@@ -461,6 +461,7 @@ const estadoOferta: Record<
   aceptada: ["Aceptada", "success"],
   rechazada: ["Rechazada", "secondary"],
   vencida: ["Vencida", "secondary"],
+  espera: ["Espera", "secondary"],
   comprada: ["Comprada", "success"],
   vendida: ["Vendida", "success"],
   desistimiento: ["Desistimiento", "info"],

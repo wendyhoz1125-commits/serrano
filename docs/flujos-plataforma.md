@@ -29,7 +29,7 @@ Base para pasar a código. Cada flujo dice quién actúa, qué se valida, qué p
 
 ### Decididas el 21 de diciembre de 2026
 
-Salen de `docs/auditoria-flujos.md`. Código y láminas ya reflejan dinero y cierre, publicación, tipos, fotos, exclusividad y compra en proyecto (bloques 1 a 3). Faltan los demás bloques.
+Salen de `docs/auditoria-flujos.md`. Código y láminas ya reflejan dinero y cierre, publicación, tipos, fotos, exclusividad, compra en proyecto, crédito, plazos y textos, duplicados y continuidad (bloques 1 a 6). Falta el bloque 7, datos de ejemplo.
 
 | Tema | Decisión |
 | --- | --- |
@@ -175,11 +175,11 @@ No se preguntaron uno por uno: se completaron para que los flujos no tengan huec
 
 | # | Quién | Paso | Reglas y validaciones | Si no pasa o alternativa | Estado y aviso | Pendiente |
 | --- | --- | --- | --- | --- | --- | --- |
-| 1 | Persona | Cotiza | Sin sesión deja datos de contacto. Valores con mínimos; el error sale al escribir. | — | Cotización |  |
-| 2 | Persona | ¿Solicita el crédito? | Exige sesión. Cédula, certificado laboral, extractos y autorización para consultar centrales de riesgo. | Incompleta: queda guardada y se le recuerda. | Borrador |  |
+| 1 | Persona | Simula | Sin sesión deja datos de contacto. Lo simulado pasa a la solicitud. Valores con mínimos; el error sale al escribir. | — | Cotización |  |
+| 2 | Persona | ¿Solicita el crédito? | Exige sesión. Si viene de una compra, trae el inmueble y el monto. La entidad preferida es opcional. Cédula, certificado laboral, extractos y autorización para consultar centrales de riesgo. | Incompleta: queda guardada y se le recuerda. | Borrador |  |
 | 3 | Sistema | ¿Documentos válidos? | La IA revisa tipo, legibilidad, vigencia y titular. | No: pide la corrección exacta. Tras 2 rechazos, asesor. | Correcciones |  |
-| 4 | Asesor | ¿La entidad lo aprobó? | OBLIGATORIO: el asesor gestiona con la entidad y registra la respuesta. Primer contacto en 2 días hábiles. | No: muestra el motivo y permite intentar con otra entidad. Puede traer opciones de varias entidades. | Aprobada / Rechazada |  |
-| 5 | Persona | ¿Elige una opción y acepta las condiciones? | Monto, tasa, plazo y fecha hasta la que vale la aprobación. Se une al negocio si tiene uno. | No: se cierra con motivo. | Aprobada / Cerrada |  |
+| 4 | Asesor | ¿La entidad lo aprobó? | OBLIGATORIO: el asesor gestiona con la entidad y registra la respuesta. Primer contacto en 2 días hábiles. | No: muestra el motivo y permite intentar con otra entidad. Trae opciones de varias entidades. | Aprobada / Rechazada |  |
+| 5 | Persona | ¿Elige una opción y acepta las condiciones? | Monto, tasa, plazo y fecha hasta la que vale la aprobación. Se une al negocio si tiene uno. | No: se cierra con motivo. Puede pedir otro crédito cuando quiera. | Aprobada / Cerrada |  |
 
 ## 11. Seguro
 

@@ -1,12 +1,6 @@
 "use client"
 
-import { useRouter } from "next/navigation"
-import { useState } from "react"
-
 import { RadioTiles } from "@/components/platform/parts"
-import { conIdentidad } from "@/components/site/access-modal"
-import { Button } from "@/components/ui/button"
-import { firmarPub } from "@/lib/publicaciones"
 
 /** El dueño elige al firmar. No cambia la comisión ni el plazo. */
 export function Exclusividad({
@@ -43,27 +37,5 @@ export function Exclusividad({
           " Mientras dure el contrato no puedes venderlo por fuera de Serrano."}
       </p>
     </div>
-  )
-}
-
-/** Firma del contrato desde el listado: con la firma queda publicado. */
-export function FirmarYPublicar({ id }: { id: string }) {
-  const router = useRouter()
-  const [exclusivo, setExclusivo] = useState<"si" | "no">("no")
-  return (
-    <>
-      <Exclusividad valor={exclusivo} onChange={setExclusivo} />
-      <Button
-        className="self-end max-sm:w-full"
-        onClick={() =>
-          conIdentidad(() => {
-            firmarPub(id, exclusivo === "si")
-            router.push("/plataforma/vender")
-          })
-        }
-      >
-        Firmar y publicar
-      </Button>
-    </>
   )
 }

@@ -25,7 +25,9 @@ import { Checkbox } from "@/components/ui/checkbox"
 import { Input, PhoneInput, Select } from "@/components/ui/input"
 import { guardarMarca, marcaPago } from "@/lib/avance"
 import { liquidacion, type Cierre } from "@/lib/cierre"
+import { useCreditoCompra } from "@/lib/creditos"
 import { formatCOP } from "@/lib/format"
+import { PLAZOS } from "@/lib/plazos"
 import { cn } from "@/lib/utils"
 
 const pasos = ["Forma de pago", "Datos", "Listo"]
@@ -182,6 +184,7 @@ export function PaymentFlow({
   const [metodo, setMetodo] = useState<Metodo>("pse")
   const [intento, setIntento] = useState(false)
   const [acepta, setAcepta] = useState(false)
+  const credito = useCreditoCompra(c.oferta.id)
   const base = `/plataforma/cierre/${c.oferta.id}`
   const referencia = saldo
     ? "Referencia SR-20261223-0187"
@@ -348,9 +351,18 @@ export function PaymentFlow({
                 </>
               ) : (
                 <>
-                  <Link href="/financiacion" className={buttonVariants()}>
-                    Continuar con mi crédito
-                  </Link>
+                  {c.credito > 0 && !credito.listo ? (
+                    <Link href={credito.href} className={buttonVariants()}>
+                      {credito.boton}
+                    </Link>
+                  ) : (
+                    <Link
+                      href={`${base}/liquidacion`}
+                      className={buttonVariants()}
+                    >
+                      Ver la liquidación de costos
+                    </Link>
+                  )}
                   <Link
                     href="/plataforma/mis-ofertas"
                     className={buttonVariants({ variant: "outline" })}
@@ -440,7 +452,9 @@ export function PaymentFlow({
               {[
                 "Serrano no guarda tus datos de pago",
                 "Si algo falla, no se cobra",
-                "Tienes 48 horas para completar el pago",
+                saldo
+                  ? `Paga hasta ${PLAZOS.saldo}`
+                  : `Tienes ${apartado ? PLAZOS.apartado : PLAZOS.promesa} para completar el pago`,
               ].map((t) => (
                 <li
                   key={t}

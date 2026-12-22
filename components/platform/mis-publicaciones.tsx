@@ -15,7 +15,7 @@ import {
   Tag,
   TriangleAlert,
 } from "lucide-react"
-import { useMemo, useState } from "react"
+import { useEffect, useMemo, useState } from "react"
 
 import { ConfirmDialog } from "@/components/platform/confirm-dialog"
 import { DialogoFotos } from "@/components/platform/sesion-fotos"
@@ -23,13 +23,17 @@ import { conIdentidad } from "@/components/site/access-modal"
 import {
   AVISO_DIAS,
   cancelarFotos,
+  eliminarCreada,
   fechaCambio,
   mostrarPub,
   ocultarPub,
   pedirFotos,
   renovarPub,
   retirarPub,
+  rutaPub,
+  terminarValidacion,
   usePubCambios,
+  usePublicaciones,
   volverABorrador,
 } from "@/lib/publicaciones"
 
@@ -49,11 +53,8 @@ import {
 import { Input, Select } from "@/components/ui/input"
 import { formatCOP } from "@/lib/format"
 import { hayFotografo, textoSesion, type SesionFotos } from "@/lib/fotos"
-import {
-  estadoPublicacion,
-  publicaciones,
-  type Publicacion,
-} from "@/lib/ofertas"
+import { textoPublicacion } from "@/lib/etapas"
+import { estadoPublicacion, type Publicacion } from "@/lib/ofertas"
 import { cn } from "@/lib/utils"
 
 type Estado = Publicacion["estado"]
@@ -73,23 +74,7 @@ const estados: Estado[] = [
   "Rechazado",
 ]
 
-const creacion = "Etapa 1 de 3 · Creación."
-const validacion = "Etapa 2 de 3 · Validación."
-const firma = "Etapa 3 de 3 · Firma y publicación."
-
-/** En qué etapa de la publicación va cada estado. */
-const etapaPublicacion: Record<Estado, string> = {
-  Borrador: creacion,
-  "En validación": validacion,
-  "Cambios solicitados": validacion,
-  Rechazado: validacion,
-  "Firma de contrato": firma,
-  Publicado: firma,
-  Apartada: "Venta en curso.",
-  Oculta: firma,
-  Vencida: "Contrato terminado.",
-  Retirada: "Contrato terminado.",
-}
+const esCreada = (p: Publicacion) => p.id.startsWith("creada-")
 
 type Accion = {
   label: string
@@ -114,6 +99,8 @@ type Cambios = {
   verHistorial: (p: Publicacion) => void
   sesionFotos: (p: Publicacion) => void
   sesiones: Record<string, SesionFotos>
+  /** Las que no se firmaron a tiempo: «Continuar» lleva al contrato. */
+  firmaVencida: string[]
 }
 
 /** Con una oferta aceptada no se puede editar, ocultar ni retirar: hay que desistir.
@@ -132,8 +119,10 @@ function acciones(
     verHistorial,
     sesionFotos,
     sesiones,
+    firmaVencida: vencidas,
   }: Cambios
 ): Accion[] {
+  const firmaVencida = vencidas.includes(p.id)
   const historial: Accion = {
     label: "Ver historial",
     onClick: () => verHistorial(p),
@@ -187,8 +176,9 @@ function acciones(
       return [
         {
           label: "Continuar",
-          href:
-            p.tipo === "proyecto"
+          href: firmaVencida
+            ? rutaPub("contrato", p.id)
+            : p.tipo === "proyecto"
               ? "/plataforma/publicar/proyecto"
               : "/plataforma/publicar",
           icon: <Pencil aria-hidden className={ic} />,
@@ -206,7 +196,7 @@ function acciones(
       return [
         {
           label: "Ver estado",
-          href: `/plataforma/vender/estado/${p.id}`,
+          href: rutaPub("estado", p.id),
           icon: <Eye aria-hidden className={ic} />,
           principal: true,
         },
@@ -222,13 +212,13 @@ function acciones(
       return [
         {
           label: "Firmar contrato",
-          href: `/plataforma/vender/contrato/${p.id}`,
+          href: rutaPub("contrato", p.id),
           icon: <Pencil aria-hidden className={ic} />,
           principal: true,
         },
         {
           label: "Ver estado",
-          href: `/plataforma/vender/estado/${p.id}`,
+          href: rutaPub("estado", p.id),
           icon: <Eye aria-hidden className={ic} />,
         },
         ...fotos,
@@ -311,11 +301,17 @@ function acciones(
       ]
     default:
       return [
-        {
-          label: "Ver estadísticas",
-          href: `/plataforma/vender/estadisticas/${p.id}`,
-          icon: <ChartColumn aria-hidden className={ic} />,
-        },
+        esCreada(p)
+          ? {
+              label: "Ver estado",
+              href: rutaPub("estado", p.id),
+              icon: <Eye aria-hidden className={ic} />,
+            }
+          : {
+              label: "Ver estadísticas",
+              href: `/plataforma/vender/estadisticas/${p.id}`,
+              icon: <ChartColumn aria-hidden className={ic} />,
+            },
         ...(p.ofertas.length > 0
           ? [
               {
@@ -413,11 +409,20 @@ function progreso(p: Publicacion) {
 }
 
 function detalle(p: Publicacion) {
-  return `${etapaPublicacion[p.estado]} ${resumen(p)}`
+  const etapa =
+    p.estado === "Apartada"
+      ? "Venta en curso"
+      : p.estado === "Vencida" || p.estado === "Retirada"
+        ? "Contrato terminado"
+        : textoPublicacion(p.estado)
+  return `${etapa ? `${etapa}. ` : ""}${resumen(p)}`
 }
 
 function resumen(p: Publicacion) {
   const nuevas = p.ofertas.filter((o) => o.estado === "nueva").length
+  const aceptada = p.ofertas.find((o) => o.respuesta === "aceptada")
+  if (aceptada && p.tipo === "inmueble")
+    return `Aceptaste la oferta de ${aceptada.comprador}. Falta que pague el apartado (1 %).`
   if (p.estado === "Oculta")
     return "No aparece en la web. Puedes mostrarla cuando quieras."
   if (p.estado === "Vencida")
@@ -450,15 +455,17 @@ function Tarjeta({ p, cambios }: { p: Publicacion; cambios: Cambios }) {
       <div className="flex min-w-0 flex-1 flex-col gap-1.5 sm:pr-12">
         <div className="flex flex-wrap items-center gap-2.5">
           <h2 className="text-xl">
-            {/* Toda la tarjeta es un enlace a cómo se ve la ficha publicada. */}
+            {/* Toda la tarjeta es un enlace a cómo se ve la ficha publicada; las nuevas abren su estado. */}
             <Link
               href={
                 p.estado === "Rechazado"
                   ? `/plataforma/vender/no-aprobada/${p.id}`
                   : p.estado === "Apartada"
                     ? `/plataforma/vender/ofertas/${p.id}`
-                    : p.estado === "Vencida" || p.estado === "Retirada"
-                      ? `/plataforma/vender/estado/${p.id}`
+                    : esCreada(p) ||
+                        p.estado === "Vencida" ||
+                        p.estado === "Retirada"
+                      ? rutaPub("estado", p.id)
                       : `/plataforma/${p.tipo === "proyecto" ? "proyectos" : "ventas"}/${p.id}`
               }
               className="after:absolute after:inset-0 after:rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
@@ -571,29 +578,13 @@ export function MisPublicaciones() {
   const [conHistorial, setConHistorial] = useState<Publicacion | null>(null)
   const [conFotos, setConFotos] = useState<Publicacion | null>(null)
   const datos = usePubCambios()
-  const lista = useMemo<Publicacion[]>(
-    () =>
-      publicaciones
-        .filter((p) => !eliminadas.includes(p.id))
-        .map((p) => ({
-          ...p,
-          estado: datos.estados[p.id] ?? p.estado,
-          texto:
-            p.estado === "Vencida" &&
-            (datos.estados[p.id] ?? p.estado) !== "Vencida"
-              ? "Contrato renovado: vuelve a estar en línea."
-              : p.estado === "Firma de contrato" &&
-                  datos.estados[p.id] === "Publicado"
-                ? "En línea desde hoy."
-                : p.estado === "En validación" &&
-                    datos.estados[p.id] === "Borrador"
-                  ? "Volvió a borrador. Tus datos siguen guardados."
-                  : p.texto,
-          exclusiva: datos.exclusivas[p.id] ?? p.exclusiva,
-          contratoDias: datos.dias[p.id] ?? p.contratoDias,
-        })),
-    [datos, eliminadas]
+  const todas = usePublicaciones()
+  const lista = useMemo(
+    () => todas.filter((p) => !eliminadas.includes(p.id)),
+    [todas, eliminadas]
   )
+  /* Lo que se envió antes de salir de la página ya terminó de validarse. */
+  useEffect(terminarValidacion, [])
   const abiertas = (p: Publicacion) =>
     p.ofertas.filter((o) => o.estado === "nueva" || o.estado === "contraoferta")
       .length + (p.visitas ?? 0)
@@ -606,6 +597,7 @@ export function MisPublicaciones() {
     verHistorial: setConHistorial,
     sesionFotos: setConFotos,
     sesiones: datos.fotos,
+    firmaVencida: datos.creadas.filter((c) => c.firmaVencida).map((c) => c.id),
   }
 
   const publicadas = lista.filter((p) => p.estado === "Publicado")
@@ -660,7 +652,9 @@ export function MisPublicaciones() {
             <Button
               variant="destructive"
               onClick={() => {
-                if (aEliminar) setEliminadas((l) => [...l, aEliminar.id])
+                if (aEliminar && esCreada(aEliminar))
+                  eliminarCreada(aEliminar.id)
+                else if (aEliminar) setEliminadas((l) => [...l, aEliminar.id])
                 setAEliminar(null)
               }}
             >

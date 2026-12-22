@@ -20,10 +20,13 @@ import {
   nombreCorto,
   asistentes,
   nombreDia,
+  quitarVisita,
+  visitasIniciales,
   type VisitaComprador,
 } from "@/lib/agenda"
 import { getOfertable } from "@/lib/ofertas"
 import { cn } from "@/lib/utils"
+import { PLAZOS } from "@/lib/plazos"
 
 type Estado = VisitaComprador["estado"] | "cancelada"
 
@@ -36,6 +39,15 @@ export function VisitStatus({ v }: { v: VisitaComprador }) {
   const [hora, setHora] = useState(v.hora)
   const ficha =
     item.kind === "proyecto" ? `/proyectos/${item.id}` : `/ventas/${item.id}`
+
+  /* También sale de la agenda: así se puede pedir otra visita al mismo inmueble. */
+  function cancelar() {
+    const enAgenda = visitasIniciales.find(
+      (x) => x.detalle === v.id && x.inmuebleId === v.inmuebleId
+    )
+    if (enAgenda) quitarVisita(enAgenda.id)
+    setEstado("cancelada")
+  }
 
   if (estado === "cancelada") {
     return (
@@ -78,7 +90,7 @@ export function VisitStatus({ v }: { v: VisitaComprador }) {
         />
         <Banner tone="ok" title="Tu visita está confirmada">
           {nombreDia(dia).replace(/^./, (c) => c.toUpperCase())}, {hora12(hora)}
-          . Te recordamos un día antes y una hora antes.
+          . Te recordamos {PLAZOS.recordatorioVisita}.
         </Banner>
         <div className="grid items-start gap-7 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
           <div className="flex flex-col gap-5">
@@ -134,7 +146,7 @@ export function VisitStatus({ v }: { v: VisitaComprador }) {
               >
                 Reprogramar
               </Link>
-              <Button variant="ghost" onClick={() => setEstado("cancelada")}>
+              <Button variant="ghost" onClick={cancelar}>
                 Cancelar visita
               </Button>
             </Card>
@@ -202,7 +214,7 @@ export function VisitStatus({ v }: { v: VisitaComprador }) {
               <p className="text-[14px]">“{v.mensaje}”</p>
             </div>
             <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-5">
-              <Button variant="ghost" onClick={() => setEstado("cancelada")}>
+              <Button variant="ghost" onClick={cancelar}>
                 Cancelar solicitud
               </Button>
               <div className="flex flex-wrap gap-3 max-sm:w-full max-sm:flex-col">

@@ -56,17 +56,16 @@ function Tarjeta({
   const accion =
     s.estado === "borrador"
       ? "Continuar mi solicitud"
-      : s.estado === "desembolsada"
-        ? "Ver detalle"
-        : s.estado === "estudio"
-          ? "Ver estado"
-          : s.estado === "cambios"
-            ? "Hacer los cambios"
-            : s.estado === "aprobada"
-              ? "Subir documentos"
-              : s.estado === "no_aprobada"
-                ? "Pedir un monto menor"
-                : "Pedir otra vez"
+      : s.estado === "cambios"
+        ? "Hacer los cambios"
+        : s.estado === "aprobada" && !s.elegida
+          ? "Elegir una opción"
+          : s.estado === "no_aprobada"
+            ? "Pedir un monto menor"
+            : s.estado === "cerrada"
+              ? "Pedir otra vez"
+              : "Ver detalle"
+  /* Si la acción ya lleva al detalle, no se repite el botón. */
   const terminada = s.estado === "cerrada" || s.estado === "no_aprobada"
   return (
     <Card className="lift gap-4 p-5">
@@ -159,9 +158,11 @@ function Tarjeta({
         >
           {accion}
         </Link>
-        <Link href={ver} className={buttonVariants({ variant: "outline" })}>
-          Ver detalle
-        </Link>
+        {terminada && (
+          <Link href={ver} className={buttonVariants({ variant: "outline" })}>
+            Ver detalle
+          </Link>
+        )}
         {esActivaCredito(s.estado) && (
           <Button variant="outline" onClick={onDesistir}>
             Desistir
@@ -176,7 +177,7 @@ const documentos = [
   "Cédula de ciudadanía",
   "Certificado laboral",
   "Extractos de 3 meses",
-  "Declaración de renta",
+  "Declaración de renta, si la presentas",
 ]
 
 /** Primera vez: todavía no hay solicitudes. */
@@ -196,9 +197,9 @@ function Vacia() {
             <div className="flex max-w-[560px] flex-col gap-2">
               <h2 className="text-2xl">Aún no tienes solicitudes de crédito</h2>
               <p>
-                Pide tu crédito de vivienda desde tu cuenta, en 5 pasos y sin
-                costo. Un asesor de Serrano revisa tu solicitud y te responde en
-                máximo 2 días hábiles.
+                Pide tu crédito de vivienda desde tu cuenta, en 6 pasos y sin
+                costo. Un asesor la gestiona con varias entidades y tú eliges.
+                Te contacta en máximo 2 días hábiles.
               </p>
             </div>
             <div className="flex flex-wrap justify-center gap-3">
@@ -225,12 +226,12 @@ function Vacia() {
                   "Tus datos, tus ingresos y el crédito que necesitas.",
                 ],
                 [
-                  "Un asesor la revisa",
-                  "Estudia tu solicitud y te responde por aquí y por correo.",
+                  "Sube tus documentos",
+                  "Se revisan solos y te decimos si hay algo por corregir.",
                 ],
                 [
-                  "Sube tus documentos",
-                  "Cuando tu viabilidad esté aprobada, los subes desde tu cuenta.",
+                  "Elige entre varias entidades",
+                  "Tu asesor te trae las opciones y tú aceptas una.",
                 ],
               ].map(([t, d], k) => (
                 <li key={t} className="flex items-start gap-3">
@@ -248,8 +249,8 @@ function Vacia() {
         </div>
         <aside className="flex flex-col gap-4">
           <Note title="Consulta sin costo y sin compromiso">
-            No afecta tu historial. Tus datos solo los usa Serrano y la entidad
-            financiera que estudia tu crédito.
+            Tus datos solo los usa Serrano y la entidad financiera que estudia
+            tu crédito.
           </Note>
           <Card className="gap-2 p-5">
             <h3 className="text-lg">Ten a la mano</h3>
@@ -264,7 +265,8 @@ function Vacia() {
               ))}
             </ul>
             <span className="text-sm text-muted-foreground">
-              Los documentos los subes después, no ahora.
+              Los subes al solicitar. Si te falta alguno, la guardas y sigues
+              después.
             </span>
           </Card>
         </aside>
@@ -349,8 +351,8 @@ function Contenido() {
           <Card className="gap-3 p-5">
             <h3 className="text-lg">¿Necesitas otro crédito?</h3>
             <p className="text-muted-foreground">
-              Solicítalo en 5 pasos, sin costo y sin compromiso. Te respondemos
-              en máximo 2 días hábiles.
+              Solicítalo en 6 pasos, sin costo y sin compromiso. Un asesor te
+              contacta en máximo 2 días hábiles.
             </p>
             <Link
               href="/plataforma/creditos/nueva"
@@ -371,7 +373,7 @@ function Contenido() {
           <Card className="gap-2 p-5">
             <h3 className="flex items-center gap-2 text-lg">
               <ShieldCheck aria-hidden className="size-5" />
-              Documentos que suelen pedir
+              Documentos para solicitar
             </h3>
             <ul className="flex flex-col">
               {documentos.map((t) => (

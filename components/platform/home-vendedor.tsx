@@ -2,7 +2,7 @@
 
 import Link from "@/components/site/link"
 import { ContactAdvisorButton } from "@/components/platform/contact-advisor-button"
-import { Check, Headset, Tag } from "lucide-react"
+import { FileText, Headset, Tag } from "lucide-react"
 import { useEffect, useRef } from "react"
 
 import { AutoCloseMenus } from "@/components/site/auto-close-menus"
@@ -18,7 +18,16 @@ import { Badge } from "@/components/ui/badge"
 import { buttonVariants } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { formatCOP } from "@/lib/format"
-import { getPublicacion } from "@/lib/ofertas"
+import { EtapasPublicacionLinea } from "@/components/platform/etapas-publicacion"
+import { porResponder } from "@/lib/avance"
+import { etapaPublicacion, textoPublicacion } from "@/lib/etapas"
+import { estadoPublicacion } from "@/lib/ofertas"
+import {
+  rutaPub,
+  terminarValidacion,
+  usePublicacion,
+  usePublicaciones,
+} from "@/lib/publicaciones"
 import { useNombre, useTipoCliente } from "@/lib/session"
 import { cn } from "@/lib/utils"
 
@@ -44,15 +53,10 @@ function Contar({ valor, retraso = 600 }: { valor: number; retraso?: number }) {
   return <span ref={ref}>{valor.toLocaleString("es-CO")}</span>
 }
 
-/* Las dos publicaciones que muestra el inicio; sus cifras salen de `lib/ofertas.ts`. */
-const publicada = getPublicacion("casa-terrazas-de-ruitoque")!
-const enValidacion = getPublicacion("apartamento-cabecera")!
-const vigentes = publicada.ofertas.filter(
-  (o) => o.estado !== "vencida" && o.estado !== "rechazada"
-)
-const masAlta = Math.max(...vigentes.map((o) => o.monto))
-const hrefOfertas = `/plataforma/vender/ofertas/${publicada.id}`
-const ciudad = publicada.ciudad.split(",")[0]
+/* Las dos publicaciones que muestra el inicio: la que recibe ofertas y la más
+   reciente que va en camino (la última creada o, si no hay, la de ejemplo). */
+const CON_OFERTAS = "casa-terrazas-de-ruitoque"
+const EN_CAMINO = "apartamento-cabecera"
 
 const vistas = [14, 18, 22, 16, 28, 34, 30, 26, 38, 44, 40, 36, 48, 54]
 
@@ -85,50 +89,6 @@ function Atencion({
         {accion}
       </Link>
     </div>
-  )
-}
-
-function Etapas({
-  items,
-}: {
-  items: { t: string; s?: string; estado: "done" | "now" | "todo" }[]
-}) {
-  return (
-    <ol aria-label="Etapas" className="flex">
-      {items.map((e, k) => (
-        <li
-          key={e.t}
-          aria-current={e.estado === "now" ? "step" : undefined}
-          className={cn(
-            "relative flex flex-1 flex-col items-center gap-1 text-center text-[14px] text-muted-foreground",
-            e.estado === "done" && "text-success",
-            e.estado === "now" && "text-primary",
-            k < items.length - 1 &&
-              "after:absolute after:top-[14px] after:right-[calc(-50%+18px)] after:left-[calc(50%+18px)] after:h-[3px] after:rounded-sm after:bg-border",
-            e.estado === "done" && "after:bg-success"
-          )}
-        >
-          <span
-            style={{ animationDelay: `${450 + k * 90}ms` }}
-            className={cn(
-              "pop-in relative z-10 flex size-[30px] items-center justify-center rounded-full border border-border bg-background text-[14px] font-bold text-secondary",
-              e.estado === "done" &&
-                "border-success bg-success text-background",
-              e.estado === "now" &&
-                "border-primary bg-primary text-primary-foreground shadow-[0_0_0_4px_rgb(26_28_30/0.12)]"
-            )}
-          >
-            {e.estado === "done" ? (
-              <Check aria-hidden className="size-4" strokeWidth={3} />
-            ) : (
-              k + 1
-            )}
-          </span>
-          <b className="font-semibold max-sm:hidden">{e.t}</b>
-          {e.s && <small className="max-lg:hidden">{e.s}</small>}
-        </li>
-      ))}
-    </ol>
   )
 }
 
@@ -174,6 +134,40 @@ export function HomeVendedor() {
   const max = Math.max(...vistas)
   const comision = COMISIONES[useTipoCliente()].urbano
   const gastos = gastosVendedor(comision).total
+
+  /* Lo que se envió antes de salir de la página ya terminó de validarse. */
+  useEffect(terminarValidacion, [])
+  const lista = usePublicaciones()
+  const publicada = lista.find((p) => p.id === CON_OFERTAS)!
+  const enCamino =
+    lista.find((p) => p.id.startsWith("creada-")) ??
+    lista.find((p) => p.id === EN_CAMINO)!
+  const pendientes = porResponder(publicada)
+  const masAlta = Math.max(0, ...pendientes.map((o) => o.monto))
+  const aceptada = publicada.ofertas.find((o) => o.respuesta === "aceptada")
+  const hrefOfertas = `/plataforma/vender/ofertas/${publicada.id}`
+  const etapa = etapaPublicacion(enCamino.estado)
+  const porFirmar = enCamino.estado === "Firma de contrato"
+  const yaFirmo = usePublicacion(enCamino.id).creada?.firmaste
+  const siguiente =
+    enCamino.estado === "En validación"
+      ? {
+          titulo: "Estamos validando tu inmueble",
+          texto:
+            "Es automático y suele tardar unos minutos. Al terminar, firmas el contrato y queda publicado.",
+        }
+      : porFirmar
+        ? {
+            titulo: yaFirmo
+              ? "Faltan las firmas de los demás dueños"
+              : "Firma el contrato",
+            texto: yaFirmo
+              ? "Ya les enviamos el contrato. Se publica cuando firmen todos."
+              : "Pasó la validación. Con tu firma queda publicado.",
+          }
+        : etapa === 5
+          ? { titulo: "Ya está en la web", texto: enCamino.texto }
+          : { titulo: "Termina tu publicación", texto: enCamino.texto }
 
   return (
     <>
@@ -225,13 +219,29 @@ export function HomeVendedor() {
 
       <Card aria-label="Requiere tu atención" className="gap-1">
         <h2 className="text-xl">Requiere tu atención</h2>
-        <Atencion
-          icono={<Tag aria-hidden className="size-6" />}
-          titulo={`Recibiste una oferta por ${formatCOP(masAlta)}`}
-          texto={`${publicada.nombre} · ${ciudad}`}
-          accion="Ver oferta"
-          href={hrefOfertas}
-        />
+        {porFirmar && !yaFirmo && (
+          <Atencion
+            icono={<FileText aria-hidden className="size-6" />}
+            titulo="Firma el contrato para publicar"
+            texto={`${enCamino.nombre} · ${enCamino.ciudad.split(",")[0]}`}
+            accion="Firmar"
+            href={rutaPub("contrato", enCamino.id)}
+          />
+        )}
+        {pendientes.length > 0 && (
+          <Atencion
+            icono={<Tag aria-hidden className="size-6" />}
+            titulo={`Recibiste una oferta por ${formatCOP(masAlta)}`}
+            texto={`${publicada.nombre} · ${publicada.ciudad.split(",")[0]}`}
+            accion="Ver oferta"
+            href={hrefOfertas}
+          />
+        )}
+        {pendientes.length === 0 && (!porFirmar || yaFirmo) && (
+          <p className="text-muted-foreground">
+            Estás al día. Te avisamos cuando algo te necesite.
+          </p>
+        )}
       </Card>
 
       <section className="flex flex-col gap-4">
@@ -297,11 +307,27 @@ export function HomeVendedor() {
             </div>
             <Siguiente
               etiqueta="Siguiente paso"
-              titulo={`Responde las ${vigentes.length} ofertas vigentes`}
-              texto={`La más alta es por ${formatCOP(masAlta)}.`}
+              titulo={
+                aceptada
+                  ? `Espera el apartado de ${aceptada.comprador}`
+                  : pendientes.length > 1
+                    ? `Responde las ${pendientes.length} ofertas vigentes`
+                    : pendientes.length === 1
+                      ? "Responde la oferta vigente"
+                      : "No tienes ofertas por responder"
+              }
+              texto={
+                aceptada
+                  ? `Aceptaste ${formatCOP(aceptada.monto)}. Tiene 3 días hábiles para pagar el 1 %.`
+                  : pendientes.length > 1
+                    ? `La más alta es por ${formatCOP(masAlta)}.`
+                    : pendientes.length === 1
+                      ? `Es por ${formatCOP(masAlta)}.`
+                      : "Te avisamos cuando te respondan o llegue otra."
+              }
               accion="Ver ofertas"
               href={hrefOfertas}
-              principal
+              principal={pendientes.length > 0}
             />
           </Card>
 
@@ -309,46 +335,31 @@ export function HomeVendedor() {
             <div className="flex items-start justify-between gap-3">
               <div className="flex min-w-0 items-center gap-4">
                 <div className="relative size-[84px] shrink-0 overflow-hidden rounded-xl">
-                  <Photo tone={enValidacion.tone} label={enValidacion.nombre} />
+                  <Photo tone={enCamino.tone} label={enCamino.nombre} />
                 </div>
                 <div className="min-w-0">
-                  <h3 className="text-[19px]">Venta: {enValidacion.nombre}</h3>
+                  <h3 className="text-[19px]">Venta: {enCamino.nombre}</h3>
                   <span className="text-muted-foreground">
-                    {enValidacion.ciudad}
+                    {enCamino.ciudad}
                   </span>
                 </div>
               </div>
-              <Badge variant="brand">Validación</Badge>
+              <Badge variant={estadoPublicacion[enCamino.estado].variante}>
+                {estadoPublicacion[enCamino.estado].texto}
+              </Badge>
             </div>
-            <Etapas
-              items={[
-                { t: "Datos", s: "Listos", estado: "done" },
-                { t: "Documentos", s: "Listos", estado: "done" },
-                { t: "Validación", estado: "now" },
-                { t: "Contrato", estado: "todo" },
-                { t: "Publicado", estado: "todo" },
-                { t: "Ofertas", estado: "todo" },
-              ]}
-            />
-            <div className="flex flex-col gap-2">
-              <b>Paso 3 de 6: Validación</b>
-              <div
-                role="progressbar"
-                aria-valuenow={3}
-                aria-valuemin={1}
-                aria-valuemax={6}
-                aria-label="Progreso"
-                className="h-2 overflow-hidden rounded-full bg-border"
-              >
-                <i className="fill-in block h-full w-[42%] rounded-full bg-primary" />
-              </div>
-            </div>
+            <EtapasPublicacionLinea actual={etapa} />
+            <b>{textoPublicacion(enCamino.estado) || "Publicado"}</b>
             <Siguiente
               etiqueta="Siguiente paso"
-              titulo="Estamos validando tu inmueble"
-              texto="Es automático y suele tardar unos minutos. Al terminar, firmas el contrato y queda publicado."
-              accion="Ver el estado"
-              href={`/plataforma/vender/estado/${enValidacion.id}`}
+              titulo={siguiente.titulo}
+              texto={siguiente.texto}
+              accion={porFirmar && !yaFirmo ? "Firmar" : "Ver el estado"}
+              href={rutaPub(
+                porFirmar && !yaFirmo ? "contrato" : "estado",
+                enCamino.id
+              )}
+              principal={porFirmar && !yaFirmo}
             />
           </Card>
         </div>

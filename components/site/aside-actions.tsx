@@ -5,6 +5,14 @@ import Link from "@/components/site/link"
 import { buttonVariants } from "@/components/ui/button"
 import { AgendaRapida } from "@/components/site/agenda-rapida"
 import { CardContent, CardFooter } from "@/components/ui/card"
+import {
+  FichaApartada,
+  FichaPropia,
+  VisitaAbierta,
+} from "@/components/site/estado-ficha"
+import { visitaAbierta } from "@/lib/agenda"
+import { bloqueoOferta, estaApartado } from "@/lib/negociacion"
+import { getOfertable } from "@/lib/ofertas"
 import { useNombre } from "@/lib/session"
 import { cn } from "@/lib/utils"
 
@@ -23,10 +31,39 @@ export function AsideActions({
 }) {
   const nombre = useNombre()
 
+  /* El apartado se dice con o sin sesión; lo propio, solo con ella. */
+  if (agendaId && estaApartado(agendaId)) return <FichaApartada id={agendaId} />
+
   if (nombre && offerHref) {
+    const bloqueo = agendaId ? bloqueoOferta(agendaId) : null
+    const visita = agendaId ? visitaAbierta(agendaId) : undefined
+    if (bloqueo === "propio")
+      return (
+        <FichaPropia proyecto={getOfertable(agendaId!)?.kind === "proyecto"} />
+      )
+    if (bloqueo === "abierta")
+      return (
+        <>
+          {visita ? (
+            <VisitaAbierta v={visita} />
+          ) : (
+            <AgendaRapida id={agendaId!} destino={visitHref} />
+          )}
+          <Link
+            href="/plataforma/mis-ofertas"
+            className={cn(buttonVariants({ variant: "outline" }), "w-full")}
+          >
+            Ver mi oferta
+          </Link>
+        </>
+      )
     return (
       <>
-        {agendaId && <AgendaRapida id={agendaId} destino={visitHref} />}
+        {visita ? (
+          <VisitaAbierta v={visita} />
+        ) : (
+          agendaId && <AgendaRapida id={agendaId} destino={visitHref} />
+        )}
         <Link
           href={offerHref}
           className={cn(

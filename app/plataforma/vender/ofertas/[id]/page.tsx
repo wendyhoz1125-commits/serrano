@@ -8,13 +8,7 @@ import { BackLink, PageHead } from "@/components/platform/parts"
 import { Badge } from "@/components/ui/badge"
 import { Card } from "@/components/ui/card"
 import { formatCOP } from "@/lib/format"
-import {
-  diferenciaPct,
-  estadoPublicacion,
-  getOfertable,
-  getPublicacion,
-  publicaciones,
-} from "@/lib/ofertas"
+import { estadoPublicacion, getPublicacion, publicaciones } from "@/lib/ofertas"
 
 export const metadata: Metadata = { title: "Ofertas recibidas" }
 
@@ -33,38 +27,7 @@ export default async function Page({
   const p = getPublicacion(id)
   if (!p || p.ofertas.length === 0) notFound()
 
-  const activas = p.ofertas.filter(
-    (o) => o.estado === "nueva" || o.estado === "contraoferta"
-  )
-  const mejor = [...p.ofertas].sort((a, b) => b.monto - a.monto)[0]
   const proyecto = p.tipo === "proyecto"
-
-  const stats: [string, string][] = proyecto
-    ? [
-        ["Ofertas activas", String(activas.length)],
-        [
-          "Nuevas",
-          String(p.ofertas.filter((o) => o.estado === "nueva").length),
-        ],
-        [
-          "Unidades con oferta",
-          `${new Set(activas.map((o) => o.unidad)).size}`,
-        ],
-        [
-          "Unidades separadas",
-          `${p.ofertas.filter((o) => (o.etapa ?? 0) >= 3).length} de ${getOfertable(p.id)?.unidades?.length ?? 0}`,
-        ],
-      ]
-    : [
-        ["Ofertas activas", String(activas.length)],
-        ["Mejor oferta", formatCOP(mejor.monto)],
-        [
-          "Diferencia con tu precio",
-          diferenciaPct(mejor.monto, mejor.precioRef)
-            .replace(" que el precio", "")
-            .replace(" que el precio", ""),
-        ],
-      ]
 
   return (
     <>
@@ -101,18 +64,6 @@ export default async function Page({
           </span>
         </div>
       </Card>
-
-      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,220px),1fr))] gap-4">
-        {stats.map(([k, v]) => (
-          <div
-            key={k}
-            className="flex flex-col gap-0.5 rounded-xl border border-border bg-card px-5 py-3.5"
-          >
-            <span className="text-muted-foreground">{k}</span>
-            <b className="font-heading text-[19px] font-semibold">{v}</b>
-          </div>
-        ))}
-      </div>
 
       <OfertasRecibidas p={p} />
 

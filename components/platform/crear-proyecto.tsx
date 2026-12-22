@@ -26,7 +26,9 @@ import {
 } from "@/components/platform/crear-inmueble"
 import { COMISIONES, NOTARIALES, RETENCION } from "@/lib/gastos"
 import { PublicarFinal } from "@/components/platform/publicar-final"
-import { useTipoCliente } from "@/lib/session"
+import { crearPub } from "@/lib/publicaciones"
+import { correoValido, zonaDe } from "@/lib/publicar"
+import { leerSesion, useTipoCliente } from "@/lib/session"
 import {
   BackLink,
   MoneyInput,
@@ -268,6 +270,8 @@ export function CrearProyecto({
 }) {
   const [paso, setPaso] = useState(0)
   const [enviado, setEnviado] = useState(false)
+  /* Número con el que quedó guardada la publicación nueva. */
+  const [idNueva, setIdNueva] = useState("")
   const tipoCuenta = useTipoCliente()
   const [error, setError] = useState("")
 
@@ -316,7 +320,7 @@ export function CrearProyecto({
   // 3 · Contacto y representante
   const [nombreC, setNombreC] = useState("")
   const [apellidoC, setApellidoC] = useState("")
-  const [correoC, setCorreoC] = useState("")
+  const [correoC, setCorreoC] = useState(() => leerSesion().correo)
   const [telC, setTelC] = useState("")
   const [propio, setPropio] = useState<"Sí" | "No">("Sí")
   const [nombreP, setNombreP] = useState("")
@@ -498,6 +502,51 @@ export function CrearProyecto({
     setSel(0)
   }
 
+  /* Lo que se revisa al enviar y lo que después se ve en «Estado». */
+  const datosProyecto: [string, string][] = [
+    ["Nombre", nombre || "—"],
+    ["Constructora", constructora || "—"],
+    ["Etapa", etapa],
+    ["Entrega", etapa === "Entrega inmediata" ? "Inmediata" : entrega],
+    ["Ciudad", ciudadCorta],
+    ["Barrio", barrio || "—"],
+    ["Torres", String(torres)],
+    ["Pisos por torre", String(pisos)],
+    ["Zonas comunes", `${zonas.length} de ${zonasComunes.length}`],
+  ]
+  const datosPrecio: [string, string][] = [
+    ["Separación", formatCOP(separacion)],
+    ["Cuota inicial", cuotaInicial.replace(" del valor", "")],
+    ["Cuotas durante la obra", cuotasObra.replace(" cuotas mensuales", "")],
+    ["Fiduciaria", fiduciaria || "—"],
+  ]
+  const datosContacto: [string, string][] = [
+    ["Contacto", `${nombreC} ${apellidoC}`.trim() || "—"],
+    ["Correo", correoC || "—"],
+    ["Teléfono", telC || "—"],
+    [
+      "Representante legal",
+      aPropio ? "Tú" : `${nombreP} ${apellidoP}`.trim() || "—",
+    ],
+    ...(!aPropio
+      ? ([["Documento", `${tipoDocP} ${docP}`]] as [string, string][])
+      : []),
+  ]
+  const datosDocs: [string, string][] = [
+    [
+      "Documentos",
+      `${todosDocs.filter(([t]) => subidos[t]).length} de ${todosDocs.length}`,
+    ],
+    ["Falta", String(todosDocs.filter(([t, , o]) => o && !subidos[t]).length)],
+    ...(!aPropio
+      ? ([["Poder", subidos[PODER] ? "Subido" : "Falta"]] as [string, string][])
+      : []),
+    [
+      "Fotografías",
+      fotos.length ? `${fotos.length} subidas` : "Sin fotos por ahora",
+    ],
+  ]
+
   function validar(): string {
     if (paso === 0) {
       if (nombre.trim().length < 3) return "Escribe el nombre del proyecto."
@@ -525,6 +574,8 @@ export function CrearProyecto({
     if (paso === 2) {
       if (nombreC.trim().length < 2) return "Escribe tu nombre."
       if (apellidoC.trim().length < 2) return "Escribe tu apellido."
+      if (!correoValido(correoC))
+        return "Escribe tu correo: ahí te enviamos el contrato."
       if (telC.replace(/\D/g, "").length < 7) return "Escribe tu teléfono."
       if (!aPropio) {
         if (nombreP.trim().length < 2)
@@ -535,6 +586,8 @@ export function CrearProyecto({
           return "Escribe el número de documento del representante legal."
         if (telP.replace(/\D/g, "").length < 7)
           return "Escribe el teléfono del representante legal."
+        if (!correoValido(correoP))
+          return "Escribe el correo del representante: ahí le enviamos los avisos."
       }
     }
     if (paso === 3) {
@@ -551,7 +604,37 @@ export function CrearProyecto({
     const e = validar()
     setError(e)
     if (e) return
-    if (paso === pasos.length - 1) conIdentidad(() => setEnviado(true))
+    if (paso === pasos.length - 1)
+      conIdentidad(() => {
+        if (!editar)
+          setIdNueva(
+            crearPub({
+              nombre,
+              ciudad,
+              precio: precioDesde,
+              precioDesde: true,
+              tipo: "proyecto",
+              porcentaje: COMISIONES[tipoCuenta][zonaDe(barrio, direccion)],
+              otrosDuenos: [],
+              conAsesor: true,
+              secciones: [
+                { titulo: "Proyecto", items: datosProyecto },
+                {
+                  titulo: "Tipologías y precios",
+                  items: [
+                    ["Tipologías", String(tipologias.length)],
+                    ["Inmuebles en total", String(total)],
+                    ["Precio desde", formatCOP(precioDesde)],
+                    ...datosPrecio,
+                  ],
+                },
+                { titulo: "Contacto y representante", items: datosContacto },
+                { titulo: "Documentos y fotografías", items: datosDocs },
+              ],
+            })
+          )
+        setEnviado(true)
+      })
     else setPaso(paso + 1)
   }
   function ir(p: number) {
@@ -563,13 +646,10 @@ export function CrearProyecto({
   if (enviado && !editar)
     return (
       <PublicarFinal
+        id={idNueva}
         proyecto
         nombre={nombre}
         ciudad={`${ciudadCorta} · ${total} inmuebles`}
-        precio={precioDesde}
-        porcentaje={COMISIONES[tipoCuenta].urbano}
-        otrosDuenos={[]}
-        conAsesor
       />
     )
   if (enviado) {
@@ -1484,16 +1564,16 @@ export function CrearProyecto({
             />
           </Field>
           <Field>
-            <Label htmlFor="cp-ec">
-              Correo electrónico
-              <Opcional />
-            </Label>
+            <Label htmlFor="cp-ec">Correo electrónico</Label>
             <Input
               id="cp-ec"
               type="email"
               value={correoC}
               onChange={(e) => setCorreoC(e.target.value)}
             />
+            <Ayuda>
+              Es el de tu cuenta. Ahí te llegan el contrato y los avisos.
+            </Ayuda>
           </Field>
           <Field>
             <Label htmlFor="cp-tc">Teléfono</Label>
@@ -1578,10 +1658,7 @@ export function CrearProyecto({
                 />
               </Field>
               <Field>
-                <Label htmlFor="cp-ep">
-                  Correo del representante
-                  <Opcional />
-                </Label>
+                <Label htmlFor="cp-ep">Correo del representante</Label>
                 <Input
                   id="cp-ep"
                   type="email"
@@ -1716,19 +1793,7 @@ export function CrearProyecto({
         "Mira que todo esté bien. Al enviar, lo validamos de forma automática; con tu firma del contrato queda publicado."
       )}
       <Resumen titulo="Proyecto" paso={0} ir={ir}>
-        <Datos
-          items={[
-            ["Nombre", nombre || "—"],
-            ["Constructora", constructora || "—"],
-            ["Etapa", etapa],
-            ["Entrega", etapa === "Entrega inmediata" ? "Inmediata" : entrega],
-            ["Ciudad", ciudadCorta],
-            ["Barrio", barrio || "—"],
-            ["Torres", String(torres)],
-            ["Pisos por torre", String(pisos)],
-            ["Zonas comunes", `${zonas.length} de ${zonasComunes.length}`],
-          ]}
-        />
+        <Datos items={datosProyecto} />
       </Resumen>
       <Resumen
         titulo={`Tipologías y precios (${tipologias.length})`}
@@ -1772,56 +1837,13 @@ export function CrearProyecto({
         </div>
       </Resumen>
       <Resumen titulo="Información financiera" paso={1} ir={ir}>
-        <Datos
-          items={[
-            ["Separación", formatCOP(separacion)],
-            ["Cuota inicial", cuotaInicial.replace(" del valor", "")],
-            [
-              "Cuotas durante la obra",
-              cuotasObra.replace(" cuotas mensuales", ""),
-            ],
-            ["Fiduciaria", fiduciaria || "—"],
-          ]}
-        />
+        <Datos items={datosPrecio} />
       </Resumen>
       <Resumen titulo="Contacto y representante" paso={2} ir={ir}>
-        <Datos
-          items={[
-            ["Contacto", `${nombreC} ${apellidoC}`.trim() || "—"],
-            ["Teléfono", telC || "—"],
-            [
-              "Representante legal",
-              aPropio ? "Tú" : `${nombreP} ${apellidoP}`.trim() || "—",
-            ],
-            ...(!aPropio
-              ? ([["Documento", `${tipoDocP} ${docP}`]] as [string, string][])
-              : []),
-          ]}
-        />
+        <Datos items={datosContacto} />
       </Resumen>
       <Resumen titulo="Documentos y fotografías" paso={3} ir={ir}>
-        <Datos
-          items={[
-            [
-              "Documentos",
-              `${todosDocs.filter(([t]) => subidos[t]).length} de ${todosDocs.length}`,
-            ],
-            [
-              "Falta",
-              String(todosDocs.filter(([t, , o]) => o && !subidos[t]).length),
-            ],
-            ...(!aPropio
-              ? ([["Poder", subidos[PODER] ? "Subido" : "Falta"]] as [
-                  string,
-                  string,
-                ][])
-              : []),
-            [
-              "Fotografías",
-              fotos.length ? `${fotos.length} subidas` : "Sin fotos por ahora",
-            ],
-          ]}
-        />
+        <Datos items={datosDocs} />
       </Resumen>
       <label className="flex cursor-pointer items-start gap-2.5">
         <Checkbox checked={declaro} onCheckedChange={(c) => setDeclaro(!!c)} />

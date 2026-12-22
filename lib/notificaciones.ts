@@ -1,6 +1,7 @@
 /* Notificaciones de ejemplo de la cuenta de demostración. */
 
-export type CategoriaNotificacion = "visitas" | "ofertas" | "publicaciones" | "credito"
+export type CategoriaNotificacion =
+  "visitas" | "ofertas" | "publicaciones" | "credito"
 
 export type Notificacion = {
   id: string
@@ -40,7 +41,7 @@ export const notificaciones: Notificacion[] = [
     categoria: "ofertas",
     titulo: "Recibiste una oferta",
     detalle:
-      "$ 1.200.000.000 por Casa Terrazas de Ruitoque. Respóndela antes del 15 de noviembre.",
+      "$ 1.200.000.000 por Casa Terrazas de Ruitoque. Respóndela antes del 13 de noviembre.",
     cuando: "Hoy · 8:40 a. m.",
     grupo: "Hoy",
     href: "/plataforma/vender/ofertas/casa-terrazas-de-ruitoque",
@@ -60,7 +61,8 @@ export const notificaciones: Notificacion[] = [
     id: "n-contraoferta",
     categoria: "ofertas",
     titulo: "Respondieron tu oferta",
-    detalle: "El vendedor te hizo una contraoferta. Tienes 48 horas para responder.",
+    detalle:
+      "El vendedor te hizo una contraoferta. Tienes 3 días para responder.",
     cuando: "Ayer · 11:05 a. m.",
     grupo: "Ayer",
     href: "/plataforma/mis-ofertas",
@@ -87,7 +89,8 @@ export const notificaciones: Notificacion[] = [
     id: "n-credito",
     categoria: "credito",
     titulo: "Tu simulación de crédito está lista",
-    detalle: "Revisa la cuota y sube tus documentos para seguir con la solicitud.",
+    detalle:
+      "Revisa la cuota y sube tus documentos para seguir con la solicitud.",
     cuando: "1 nov. · 5:45 p. m.",
     grupo: "Antes",
     href: "/plataforma/financiacion",

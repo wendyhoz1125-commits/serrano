@@ -41,11 +41,15 @@ import { formatCOP } from "@/lib/format"
 import { hayFotografo, textoSesion, type SesionFotos } from "@/lib/fotos"
 import {
   comision,
+  correoValido,
   IVA,
   matriculaPublicada,
+  precioReferencia,
   validarDocumento,
+  zonaDe,
 } from "@/lib/publicar"
-import { useTipoCliente } from "@/lib/session"
+import { crearPub } from "@/lib/publicaciones"
+import { leerSesion, useTipoCliente } from "@/lib/session"
 import { cn } from "@/lib/utils"
 
 const pasos = [
@@ -275,6 +279,8 @@ export function CrearInmueble({
 }) {
   const [paso, setPaso] = useState(0)
   const [enviado, setEnviado] = useState(false)
+  /* Número con el que quedó guardada la publicación nueva. */
+  const [idNueva, setIdNueva] = useState("")
   const [error, setError] = useState("")
 
   // 1 · Información del inmueble
@@ -313,8 +319,9 @@ export function CrearInmueble({
   const [canon, setCanon] = useState(0)
   const [entrega, setEntrega] = useState("")
   const tipoCuenta = useTipoCliente()
-  /* La zona la define el servidor por geolocalización; en la demostración siempre es urbana. */
-  const minima = COMISIONES[tipoCuenta].urbano
+  /* La zona la define el servidor por geolocalización; en la demostración, lo que se escribe. */
+  const zonaInmueble = zonaDe(barrio, direccion)
+  const minima = COMISIONES[tipoCuenta][zonaInmueble]
   const [mayor, setMayor] = useState("")
   const [atiendeVisitas, setAtiendeVisitas] = useState<"Sí" | "No">("Sí")
   const [quiereAsesor, setQuiereAsesor] = useState<"Sí" | "No">("No")
@@ -322,7 +329,7 @@ export function CrearInmueble({
   // 3 · Contacto y propietario
   const [nombreC, setNombreC] = useState("")
   const [apellidoC, setApellidoC] = useState("")
-  const [correoC, setCorreoC] = useState("")
+  const [correoC, setCorreoC] = useState(() => leerSesion().correo)
   const [telC, setTelC] = useState("")
   const [propio, setPropio] = useState<"Sí" | "No">("Sí")
   const [nombreP, setNombreP] = useState("")
@@ -336,7 +343,7 @@ export function CrearInmueble({
   /* Lo que había al abrir: al editar se compara para saber qué cambió. */
   const [inicial] = useState({ matricula, ciudad, barrio, direccion, venta })
   const [masDuenos, setMasDuenos] = useState<"Sí" | "No">("No")
-  const [otros, setOtros] = useState([{ nombre: "", doc: "" }])
+  const [otros, setOtros] = useState([{ nombre: "", doc: "", correo: "" }])
 
   // 4 · Documentos y fotografías
   const [fotos, setFotos] = useState<string[]>([])
@@ -399,6 +406,67 @@ export function CrearInmueble({
   const nombresOtros =
     masDuenos === "Sí" ? otros.map((o) => o.nombre.trim()).filter(Boolean) : []
 
+  /* Lo que se revisa al enviar y lo que después se ve en «Estado». */
+  const datosInmueble: [string, string][] = [
+    ["Tipo", `${tipo} · ${estado}`],
+    ["Ciudad", ciudadCorta],
+    ["Barrio", barrio || "—"],
+    ["Conjunto", conjunto || "—"],
+    ["Dirección", `${direccion || "—"}${numero ? ` · ${numero}` : ""}`],
+    ["Estrato", estrato],
+    ...(esLote
+      ? ([["Área del lote", areaL ? `${areaL} m²` : "—"]] as [string, string][])
+      : ([
+          ["Área construida", areaC ? `${areaC} m²` : "—"],
+          ...(esCasa || esApto ? [["Habitaciones", String(hab)]] : []),
+          ["Baños", String(banos)],
+          ["Parqueaderos", String(parq)],
+          ["Depósito", deposito],
+          ["Año de construcción", anio || "—"],
+        ] as [string, string][])),
+    ...(conPiso
+      ? ([
+          ["Piso", piso],
+          ["Ascensor", ascensor],
+        ] as [string, string][])
+      : []),
+  ]
+  const datosPrecio: [string, string][] = [
+    ["Precio de venta", venta ? formatCOP(venta) : "—"],
+    ["Administración", formatCOP(admin)],
+    ["Situación", gravamen],
+    ...(!libre && deuda
+      ? ([["Valor de la deuda", formatCOP(deuda)]] as [string, string][])
+      : []),
+    ["Disponibilidad", disponibilidad],
+    ...(arrendado && canon
+      ? ([["Canon", formatCOP(canon)]] as [string, string][])
+      : []),
+  ]
+  const datosContacto: [string, string][] = [
+    ["Contacto", `${nombreC} ${apellidoC}`.trim() || "—"],
+    ["Correo", correoC || "—"],
+    ["Teléfono", telC || "—"],
+    ["Propietario", aPropio ? "Tú" : `${nombreP} ${apellidoP}`.trim() || "—"],
+    ...(!aPropio
+      ? ([["Documento", `${tipoDocP} ${docP}`]] as [string, string][])
+      : []),
+  ]
+  const datosDocs: [string, string][] = [
+    [
+      "Documentos",
+      `${docsInmueble.filter((t) => subidos[t]).length} de ${docsInmueble.length}`,
+    ],
+    ...(!aPropio
+      ? ([["Poder", subidos[PODER] ? "Subido" : "Falta"]] as [string, string][])
+      : []),
+    [
+      "Fotografías",
+      fotos.length ? `${fotos.length} subidas` : "Sin fotos por ahora",
+    ],
+    ["Fotógrafo", sesion ? `Pedido ${textoSesion(sesion)}` : "No"],
+  ]
+
   function validar(): string {
     if (paso === 0) {
       if (matricula.trim().length < 5)
@@ -431,6 +499,8 @@ export function CrearInmueble({
     if (paso === 2) {
       if (nombreC.trim().length < 2) return "Escribe tu nombre."
       if (apellidoC.trim().length < 2) return "Escribe tu apellido."
+      if (!correoValido(correoC))
+        return "Escribe tu correo: ahí te enviamos el contrato."
       if (telC.replace(/\D/g, "").length < 7) return "Escribe tu teléfono."
       if (!aPropio) {
         if (nombreP.trim().length < 2)
@@ -441,15 +511,19 @@ export function CrearInmueble({
           return "Escribe el número de documento del propietario."
         if (telP.replace(/\D/g, "").length < 7)
           return "Escribe el teléfono del propietario."
+        if (!correoValido(correoP))
+          return "Escribe el correo del propietario: ahí le enviamos los avisos."
       }
       if (
         masDuenos === "Sí" &&
         otros.some(
           (o) =>
-            o.nombre.trim().length < 2 || o.doc.replace(/\D/g, "").length < 5
+            o.nombre.trim().length < 2 ||
+            o.doc.replace(/\D/g, "").length < 5 ||
+            !correoValido(o.correo)
         )
       )
-        return "Escribe el nombre y el documento de cada propietario."
+        return "Escribe el nombre, el documento y el correo de cada propietario."
     }
     if (paso === 3) {
       const falta = todosLosDocs.filter((t) => !subidos[t])
@@ -468,7 +542,34 @@ export function CrearInmueble({
     const e = validar()
     setError(e)
     if (e) return
-    if (paso === 4) conIdentidad(() => setEnviado(true))
+    if (paso === 4)
+      conIdentidad(() => {
+        if (!editar)
+          setIdNueva(
+            crearPub(
+              {
+                nombre,
+                ciudad,
+                precio: venta,
+                tipo: "inmueble",
+                porcentaje,
+                otrosDuenos: nombresOtros,
+                conAsesor: quiereAsesor === "Sí" || atiendeVisitas === "No",
+                secciones: [
+                  { titulo: "Inmueble", items: datosInmueble },
+                  {
+                    titulo: "Financiera y disponibilidad",
+                    items: datosPrecio,
+                  },
+                  { titulo: "Contacto y propietario", items: datosContacto },
+                  { titulo: "Documentos y fotografías", items: datosDocs },
+                ],
+              },
+              sesion
+            )
+          )
+        setEnviado(true)
+      })
     else setPaso(paso + 1)
   }
 
@@ -479,17 +580,7 @@ export function CrearInmueble({
 
   /* ---------- Pantalla de éxito ---------- */
   if (enviado && !editar)
-    return (
-      <PublicarFinal
-        nombre={nombre}
-        ciudad={ciudadCorta}
-        precio={venta}
-        porcentaje={porcentaje}
-        otrosDuenos={nombresOtros}
-        conAsesor={quiereAsesor === "Sí" || atiendeVisitas === "No"}
-        fotos={sesion}
-      />
-    )
+    return <PublicarFinal id={idNueva} nombre={nombre} ciudad={ciudadCorta} />
   if (enviado) {
     return (
       <>
@@ -1189,8 +1280,9 @@ export function CrearInmueble({
             </output>
             <Ayuda>
               Por ser{" "}
-              {tipoCuenta === "inmobiliaria" ? "inmobiliaria" : "propietario"}.
-              Se cobra al firmar la escritura de venta.
+              {tipoCuenta === "inmobiliaria" ? "inmobiliaria" : "propietario"} y
+              estar en zona {zonaInmueble === "rural" ? "rural" : "urbana"}. Se
+              cobra al firmar la escritura de venta.
             </Ayuda>
           </Field>
           <Field>
@@ -1318,16 +1410,16 @@ export function CrearInmueble({
             />
           </Field>
           <Field>
-            <Label htmlFor="ci-ec">
-              Correo electrónico
-              <Opcional />
-            </Label>
+            <Label htmlFor="ci-ec">Correo electrónico</Label>
             <Input
               id="ci-ec"
               type="email"
               value={correoC}
               onChange={(e) => setCorreoC(e.target.value)}
             />
+            <Ayuda>
+              Es el de tu cuenta. Ahí te llegan el contrato y los avisos.
+            </Ayuda>
           </Field>
           <Field>
             <Label htmlFor="ci-tc">Teléfono</Label>
@@ -1412,10 +1504,7 @@ export function CrearInmueble({
                 />
               </Field>
               <Field>
-                <Label htmlFor="ci-ep">
-                  Correo del propietario
-                  <Opcional />
-                </Label>
+                <Label htmlFor="ci-ep">Correo del propietario</Label>
                 <Input
                   id="ci-ep"
                   type="email"
@@ -1438,7 +1527,9 @@ export function CrearInmueble({
         />
         {masDuenos === "Sí" && (
           <>
-            <Ayuda>Todos firman el contrato de corretaje.</Ayuda>
+            <Ayuda>
+              Todos firman el contrato de corretaje: se lo enviamos a su correo.
+            </Ayuda>
             {otros.map((o, k) => (
               <div key={k} className={g2}>
                 <Field>
@@ -1474,6 +1565,21 @@ export function CrearInmueble({
                     }
                   />
                 </Field>
+                <Field>
+                  <Label htmlFor={`ci-oc${k}`}>Correo electrónico</Label>
+                  <Input
+                    id={`ci-oc${k}`}
+                    type="email"
+                    value={o.correo}
+                    onChange={(e) =>
+                      setOtros((l) =>
+                        l.map((x, j) =>
+                          j === k ? { ...x, correo: e.target.value } : x
+                        )
+                      )
+                    }
+                  />
+                </Field>
                 {otros.length > 1 && (
                   <Button
                     type="button"
@@ -1490,7 +1596,9 @@ export function CrearInmueble({
               type="button"
               variant="outline"
               className="w-fit"
-              onClick={() => setOtros((l) => [...l, { nombre: "", doc: "" }])}
+              onClick={() =>
+                setOtros((l) => [...l, { nombre: "", doc: "", correo: "" }])
+              }
             >
               <Plus aria-hidden />
               Agregar otro propietario
@@ -1635,90 +1743,16 @@ export function CrearInmueble({
         </p>
       </div>
       <Resumen titulo="Inmueble" paso={0} ir={ir}>
-        <Datos
-          items={[
-            ["Tipo", `${tipo} · ${estado}`],
-            ["Ciudad", ciudadCorta],
-            ["Barrio", barrio || "—"],
-            ["Conjunto", conjunto || "—"],
-            ["Dirección", `${direccion || "—"}${numero ? ` · ${numero}` : ""}`],
-            ["Estrato", estrato],
-            ...(esLote
-              ? ([["Área del lote", areaL ? `${areaL} m²` : "—"]] as [
-                  string,
-                  string,
-                ][])
-              : ([
-                  ["Área construida", areaC ? `${areaC} m²` : "—"],
-                  ...(esCasa || esApto ? [["Habitaciones", String(hab)]] : []),
-                  ["Baños", String(banos)],
-                  ["Parqueaderos", String(parq)],
-                  ["Depósito", deposito],
-                  ["Año de construcción", anio || "—"],
-                ] as [string, string][])),
-            ...(conPiso
-              ? ([
-                  ["Piso", piso],
-                  ["Ascensor", ascensor],
-                ] as [string, string][])
-              : []),
-          ]}
-        />
+        <Datos items={datosInmueble} />
       </Resumen>
       <Resumen titulo="Financiera y disponibilidad" paso={1} ir={ir}>
-        <Datos
-          items={[
-            ["Precio de venta", venta ? formatCOP(venta) : "—"],
-            ["Administración", formatCOP(admin)],
-            ["Situación", gravamen],
-            ...(!libre && deuda
-              ? ([["Valor de la deuda", formatCOP(deuda)]] as [
-                  string,
-                  string,
-                ][])
-              : []),
-            ["Disponibilidad", disponibilidad],
-            ...(arrendado && canon
-              ? ([["Canon", formatCOP(canon)]] as [string, string][])
-              : []),
-          ]}
-        />
+        <Datos items={datosPrecio} />
       </Resumen>
       <Resumen titulo="Contacto y propietario" paso={2} ir={ir}>
-        <Datos
-          items={[
-            ["Contacto", `${nombreC} ${apellidoC}`.trim() || "—"],
-            ["Teléfono", telC || "—"],
-            [
-              "Propietario",
-              aPropio ? "Tú" : `${nombreP} ${apellidoP}`.trim() || "—",
-            ],
-            ...(!aPropio
-              ? ([["Documento", `${tipoDocP} ${docP}`]] as [string, string][])
-              : []),
-          ]}
-        />
+        <Datos items={datosContacto} />
       </Resumen>
       <Resumen titulo="Documentos y fotografías" paso={3} ir={ir}>
-        <Datos
-          items={[
-            [
-              "Documentos",
-              `${docsInmueble.filter((t) => subidos[t]).length} de ${docsInmueble.length}`,
-            ],
-            ...(!aPropio
-              ? ([["Poder", subidos[PODER] ? "Subido" : "Falta"]] as [
-                  string,
-                  string,
-                ][])
-              : []),
-            [
-              "Fotografías",
-              fotos.length ? `${fotos.length} subidas` : "Sin fotos por ahora",
-            ],
-            ["Fotógrafo", sesion ? `Pedido ${textoSesion(sesion)}` : "No"],
-          ]}
-        />
+        <Datos items={datosDocs} />
       </Resumen>
       <label className="flex cursor-pointer items-start gap-2.5">
         <Checkbox checked={declaro} onCheckedChange={(c) => setDeclaro(!!c)} />
@@ -1732,14 +1766,25 @@ export function CrearInmueble({
   ]
 
   /* ---------- Panel lateral ---------- */
-  const referencia = 620_000_000
-  const tope = 1_050_000_000
-  const pos = venta
-    ? Math.min(
-        100,
-        Math.max(0, ((venta - referencia) / (tope - referencia)) * 100)
-      )
-    : 50
+  const rango = precioReferencia({
+    ciudad,
+    tipo,
+    estrato,
+    area: Number(esLote ? areaL : areaC),
+    zona: zonaInmueble,
+  })
+  const pos =
+    venta && rango
+      ? Math.min(
+          100,
+          Math.max(
+            0,
+            ((venta - rango.desde) / (rango.hasta - rango.desde)) * 100
+          )
+        )
+      : 50
+  const millones = (n: number) =>
+    `$ ${Math.round(n / 1_000_000).toLocaleString("es-CO")} M`
 
   return (
     <>
@@ -1965,7 +2010,7 @@ export function CrearInmueble({
                 {esLote
                   ? `Lote de ${areaL || "—"} m²`
                   : `${tipo} de ${areaC || "—"} m²`}{" "}
-                en {barrio || "tu zona"}.{" "}
+                en {barrio || "tu zona"}, {ciudadCorta}.{" "}
                 <b className="text-foreground">Ejemplo.</b>
               </p>
               <div className="flex flex-col gap-2">
@@ -1976,17 +2021,19 @@ export function CrearInmueble({
                   />
                 </div>
                 <div className="flex justify-between text-[14px] text-muted-foreground">
-                  <span>$ 620 M</span>
+                  <span>{rango ? millones(rango.desde) : "—"}</span>
                   <span>Tu precio</span>
-                  <span>$ 1.050 M</span>
+                  <span>{rango ? millones(rango.hasta) : "—"}</span>
                 </div>
               </div>
               <span className="text-muted-foreground">
-                {!venta
-                  ? "Escribe tu precio para compararlo con la zona."
-                  : venta >= referencia && venta <= tope
+                {!venta || !rango
+                  ? "Escribe tu precio y el área para compararlo con la zona."
+                  : venta >= rango.desde && venta <= rango.hasta
                     ? "Tu precio está dentro del rango de la zona."
-                    : "Tu precio está fuera del rango de la zona."}
+                    : venta > rango.hasta
+                      ? "Tu precio está por encima del rango de la zona."
+                      : "Tu precio está por debajo del rango de la zona."}
               </span>
             </Card>
           )}

@@ -1,12 +1,13 @@
 "use client"
 
 import Link from "@/components/site/link"
-import { Check, CircleX, Info, TriangleAlert, Upload } from "lucide-react"
+import { Check, CircleX, Info, TriangleAlert } from "lucide-react"
 import { useSearchParams } from "next/navigation"
 import { Suspense, useState } from "react"
 
 import { ContactAdvisorButton } from "@/components/platform/contact-advisor-button"
 import { DesistirDialog } from "@/components/platform/desistir-dialog"
+import { DocumentoCredito } from "@/components/platform/documento-credito"
 import {
   BackLink,
   Banner,
@@ -19,17 +20,22 @@ import { Badge } from "@/components/ui/badge"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import {
+  aceptarOpcion,
   desistirCredito,
   esActivaCredito,
   estadoCredito,
   etapasCredito,
   motivosDesistirCredito,
+  revisarDocumento,
   useSolicitudes,
   type SolicitudCredito,
 } from "@/lib/creditos"
 import { guardarMarca, useMarcas } from "@/lib/avance"
 import { formatCOP } from "@/lib/format"
 import { cn } from "@/lib/utils"
+
+const demo =
+  "w-fit cursor-pointer text-left text-sm text-muted-foreground underline"
 
 const terminada = (s: SolicitudCredito) =>
   s.estado === "cerrada" || s.estado === "no_aprobada"
@@ -45,7 +51,8 @@ function linea(
 
 function textoEtapa(s: SolicitudCredito, k: number, reenviada: boolean) {
   const e = linea(s, k)
-  if (k === 0) return `Enviaste tu solicitud el ${s.enviada}.`
+  if (k === 0)
+    return `Enviaste tu solicitud ${s.enviada === "hoy" ? "hoy" : `el ${s.enviada}`}.`
   if (terminada(s) && e === "todo") return "No aplica."
   if (s.estado === "cerrada" && e === "alert")
     return `Cerrada ${s.cierre?.fecha === "hoy" ? "hoy" : `el ${s.cierre?.fecha ?? ""}`}: desististe.`
@@ -53,19 +60,21 @@ function textoEtapa(s: SolicitudCredito, k: number, reenviada: boolean) {
     return `Rechazada el ${s.respuesta?.fecha ?? ""}.`
   if (k === 1)
     return e === "done"
-      ? "Un asesor revisó tu solicitud."
+      ? "Tu asesor la gestionó con las entidades."
       : s.estado === "cambios" && !reenviada
         ? "En pausa: faltan los cambios que te pedimos."
-        : "Tu asesor gestiona la solicitud con la entidad y te contacta en 2 días hábiles. Si no responde, la reasignamos y avisamos al administrador."
+        : "Tus documentos ya pasaron la revisión. Tu asesor te contacta en 2 días hábiles y pide opciones a varias entidades."
   if (k === 2)
     return e === "todo"
-      ? "Te avisamos por aquí y por correo."
+      ? "Verás las opciones que consiga tu asesor."
       : s.estado === "cerrada"
         ? "La solicitud se cerró."
-        : "Tu viabilidad fue aprobada."
+        : e === "now"
+          ? "Compara las opciones y elige una."
+          : "Recibiste opciones de varias entidades."
   return e === "todo"
-    ? "Los subes cuando tu viabilidad esté aprobada."
-    : "Sube tus documentos desde tu cuenta."
+    ? "Eliges una opción y aceptas sus condiciones."
+    : `Aceptaste el crédito con ${s.elegida?.entidad ?? "la entidad"}.`
 }
 
 function Detalle({ s }: { s: SolicitudCredito }) {
@@ -75,7 +84,10 @@ function Detalle({ s }: { s: SolicitudCredito }) {
   const [noAcepto, setNoAcepto] = useState(false)
   const marcas = useMarcas()
   const m = (k: string) => `cr:${s.id}:${k}`
-  const acepta = marcas.includes(m("acepta"))
+  const acepta = !!s.elegida
+  const [opcion, setOpcion] = useState<number | null>(null)
+  const [subido, setSubido] = useState<Record<string, string>>({})
+  const [malo, setMalo] = useState<Record<string, string>>({})
   const vencida = marcas.includes(m("vence"))
   const otra = marcas.includes(m("otra"))
   const rechazos = marcas.includes(m("rech2"))
@@ -117,67 +129,133 @@ function Detalle({ s }: { s: SolicitudCredito }) {
               aquí y por correo.
             </Note>
           )}
-          {s.estado === "aprobada" && s.condiciones && (
-            <Card className="gap-4 border-l-4 border-l-primary p-5">
+          {s.estado === "aprobada" && !acepta && s.opciones && (
+            <Card className="gap-5 border-l-4 border-l-primary p-5">
               <div className="flex items-start gap-3">
                 <Check aria-hidden className="mt-1 size-5 shrink-0" />
                 <div>
-                  <h2 className="text-xl">
-                    {acepta
-                      ? "Aceptaste las condiciones"
-                      : "Tu crédito fue aprobado"}
-                  </h2>
+                  <h2 className="text-xl">Elige tu crédito</h2>
                   <p className="text-muted-foreground">
-                    {acepta
-                      ? "Quedó unido a tu compra, si tienes una."
-                      : "Revisa las condiciones de la entidad y decide si las aceptas."}
+                    Tu asesor consiguió {s.opciones.length} opciones. Valen
+                    hasta el {s.vigencia}.
                   </p>
                 </div>
               </div>
-              <Rows
-                items={[
-                  ["Monto aprobado", formatCOP(s.condiciones.monto)],
-                  ["Tasa", s.condiciones.tasa],
-                  ["Plazo", `${s.condiciones.plazo} años`],
-                  ["La aprobación vale hasta", s.condiciones.vigencia],
-                ]}
-              />
-              {vencida && !acepta && (
+              <div
+                role="radiogroup"
+                aria-label="Opciones de crédito"
+                className="grid gap-3 md:grid-cols-3"
+              >
+                {s.opciones.map((x, i) => (
+                  <label
+                    key={x.entidad}
+                    className={cn(
+                      "flex cursor-pointer flex-col gap-2 rounded-xl border border-border p-4 focus-within:ring-3 focus-within:ring-ring/50 hover:border-primary",
+                      opcion === i && "border-primary bg-accent",
+                      vencida && "pointer-events-none opacity-50"
+                    )}
+                  >
+                    <span className="flex items-center gap-2.5">
+                      <input
+                        type="radio"
+                        name="opcion-credito"
+                        checked={opcion === i}
+                        disabled={vencida}
+                        onChange={() => setOpcion(i)}
+                        className="size-4 shrink-0 accent-primary"
+                      />
+                      <b className="text-lg">{x.entidad}</b>
+                    </span>
+                    <span>
+                      <b className="block text-xl">{formatCOP(x.cuota)}</b>
+                      <span className="text-[14px] text-muted-foreground">
+                        cuota aproximada al mes
+                      </span>
+                    </span>
+                    <span className="text-[14px]">
+                      {x.tasa} · {x.plazo} años
+                    </span>
+                  </label>
+                ))}
+              </div>
+              {opcion !== null && !vencida && (
+                <Rows
+                  items={[
+                    ["Entidad", s.opciones[opcion].entidad],
+                    ["Monto", formatCOP(s.opciones[opcion].monto)],
+                    ["Tasa", s.opciones[opcion].tasa],
+                    ["Plazo", `${s.opciones[opcion].plazo} años`],
+                    ["Vale hasta", s.vigencia],
+                  ]}
+                />
+              )}
+              {vencida && (
                 <p role="alert" className="text-[14px] text-destructive">
                   La aprobación venció. Pídele a tu asesor que la renueve con la
                   entidad.
                 </p>
               )}
-              {!acepta && (
-                <div className="flex flex-col gap-3 sm:flex-row sm:justify-end">
-                  <Button
-                    variant="outline"
-                    disabled={vencida}
-                    onClick={() => setNoAcepto(true)}
-                  >
-                    No las acepto
-                  </Button>
-                  <Button
-                    disabled={vencida}
-                    onClick={() => guardarMarca(m("acepta"))}
-                  >
-                    Aceptar las condiciones
-                  </Button>
-                </div>
-              )}
-              {!vencida && !acepta && (
+              <div className="flex flex-col gap-3 sm:flex-row sm:justify-end">
+                <Button
+                  variant="outline"
+                  disabled={vencida}
+                  onClick={() => setNoAcepto(true)}
+                >
+                  No acepto ninguna
+                </Button>
+                <Button
+                  disabled={vencida || opcion === null}
+                  onClick={() => aceptarOpcion(s.id, opcion!)}
+                >
+                  Aceptar las condiciones
+                </Button>
+              </div>
+              {!vencida && (
                 <button
                   type="button"
-                  className="w-fit cursor-pointer text-left text-sm text-muted-foreground underline"
+                  className={demo}
                   onClick={() => guardarMarca(m("vence"))}
                 >
                   Demostración: simular que la aprobación venció
                 </button>
               )}
-              {acepta && (
+            </Card>
+          )}
+          {s.estado === "aprobada" && s.elegida && (
+            <Card className="gap-4 border-l-4 border-l-primary p-5">
+              <div className="flex items-start gap-3">
+                <Check aria-hidden className="mt-1 size-5 shrink-0" />
+                <div>
+                  <h2 className="text-xl">
+                    Aceptaste el crédito con {s.elegida.entidad}
+                  </h2>
+                  <p className="text-muted-foreground">
+                    {s.compra
+                      ? `Quedó unido a ${s.compra.nombre}. El banco lo gira al vendedor después del registro, y lo ves en el cierre de tu compra.`
+                      : "Cuando compres, se une a tu compra."}
+                  </p>
+                </div>
+              </div>
+              <Rows
+                items={[
+                  ["Monto", formatCOP(s.elegida.monto)],
+                  ["Tasa", s.elegida.tasa],
+                  ["Plazo", `${s.elegida.plazo} años`],
+                  ["Cuota aproximada", `${formatCOP(s.elegida.cuota)} al mes`],
+                  ["Vale hasta", s.vigencia],
+                ]}
+              />
+              {s.compra ? (
+                <Link
+                  href={s.compra.href}
+                  className={cn(buttonVariants(), "w-fit max-sm:w-full")}
+                >
+                  Volver a mi compra
+                </Link>
+              ) : (
                 <button
                   type="button"
-                  className="w-fit cursor-pointer text-left text-sm text-muted-foreground underline"
+                  className={demo}
                   onClick={() => guardarMarca(m("desembolsado"))}
                 >
                   Demostración: simular el desembolso del banco
@@ -216,12 +294,34 @@ function Detalle({ s }: { s: SolicitudCredito }) {
               <ul className="flex flex-col">
                 {cambios.map((c) => {
                   const hecho = listos.includes(c.id)
+                  if (c.documento)
+                    return (
+                      <DocumentoCredito
+                        key={c.id}
+                        nombre={c.titulo}
+                        detalle={c.nota}
+                        archivo={subido[c.id]}
+                        error={malo[c.id]}
+                        rechazado={!!malo[c.id]}
+                        onArchivo={(a) => {
+                          const error = revisarDocumento(a) ?? ""
+                          setMalo((x) => ({ ...x, [c.id]: error }))
+                          setSubido((x) => ({ ...x, [c.id]: error ? "" : a }))
+                          setListos((l) => [
+                            ...l.filter((x) => x !== c.id),
+                            ...(error ? [] : [c.id]),
+                          ])
+                          if (error)
+                            guardarMarca(m(rechazos === 0 ? "rech1" : "rech2"))
+                        }}
+                      />
+                    )
                   return (
                     <li
                       key={c.id}
                       className="flex flex-wrap items-center justify-between gap-3 border-t border-border py-3"
                     >
-                      <div className="flex min-w-0 flex-col">
+                      <div className="flex min-w-0 flex-1 basis-52 flex-col">
                         <b>{c.titulo}</b>
                         <span className="text-[14px] text-muted-foreground">
                           {c.nota}
@@ -240,9 +340,7 @@ function Detalle({ s }: { s: SolicitudCredito }) {
                             <Check aria-hidden /> Listo
                           </>
                         ) : (
-                          <>
-                            <Upload aria-hidden /> Corregir
-                          </>
+                          "Confirmar"
                         )}
                       </Button>
                     </li>
@@ -329,7 +427,7 @@ function Detalle({ s }: { s: SolicitudCredito }) {
                       </span>
                     </div>
                     <Link
-                      href="/plataforma/creditos/nueva"
+                      href={`/plataforma/creditos/nueva${s.compra ? `?compra=${s.compra.id}` : ""}`}
                       className={buttonVariants({ variant: "outline" })}
                     >
                       {b}
@@ -420,6 +518,15 @@ function Detalle({ s }: { s: SolicitudCredito }) {
                 text: textoEtapa(s, k, reenviada),
               }))}
             />
+            {s.estado === "estudio" && (
+              <button
+                type="button"
+                className={demo}
+                onClick={() => guardarMarca(m("opciones"))}
+              >
+                Demostración: simular que el asesor trajo las opciones
+              </button>
+            )}
           </Card>
         </div>
         <aside className="flex flex-col gap-4">
@@ -431,32 +538,18 @@ function Detalle({ s }: { s: SolicitudCredito }) {
                 ["Monto", formatCOP(s.monto)],
                 ["Plazo", `${s.plazo} años`],
                 ["Enviada", s.enviada],
+                ...(s.compra ? [["Compra", s.compra.nombre]] : []),
               ].map(([k, v]) => (
                 <div
                   key={k}
                   className="flex justify-between gap-3 border-t border-border py-2 first:border-t-0"
                 >
                   <dt className="text-muted-foreground">{k}</dt>
-                  <dd className="font-semibold">{v}</dd>
+                  <dd className="text-right font-semibold">{v}</dd>
                 </div>
               ))}
             </dl>
           </Card>
-          {s.estado === "aprobada" && acepta && (
-            <Card className="gap-3 p-5">
-              <h3 className="text-lg">Sube tus documentos</h3>
-              <p className="text-muted-foreground">
-                Tu viabilidad está aprobada. Falta subir los documentos para el
-                desembolso.
-              </p>
-              <Link
-                href="/plataforma/creditos"
-                className={cn(buttonVariants(), "w-full")}
-              >
-                Subir documentos
-              </Link>
-            </Card>
-          )}
           <Card className="gap-3 p-5">
             <h3 className="text-lg">¿Dudas con tu solicitud?</h3>
             <ContactAdvisorButton
@@ -486,7 +579,7 @@ function Detalle({ s }: { s: SolicitudCredito }) {
         open={noAcepto}
         onOpenChange={setNoAcepto}
         detalle={`${s.titulo} · ${s.id}`}
-        texto="Si no aceptas las condiciones, la solicitud se cierra con tu motivo. Puedes pedir otro crédito cuando quieras."
+        texto="Si no aceptas ninguna opción, la solicitud se cierra con tu motivo. Puedes pedir otro crédito cuando quieras."
         motivos={motivosDesistirCredito}
         onConfirm={(mo) => desistirCredito(s.id, mo)}
       />

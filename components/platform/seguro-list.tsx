@@ -83,7 +83,7 @@ function Activa({
       ? "Completar ahora"
       : s.estado === "lista"
         ? "Ver opciones"
-        : "Ver estado"
+        : "Ver detalle"
   return (
     <Card className="lift gap-4 p-5">
       <Encabezado
@@ -145,12 +145,6 @@ function Activa({
       <div className="flex flex-wrap gap-3 max-sm:flex-col">
         <Link href={detalle(s.id)} className={buttonVariants()}>
           {accion}
-        </Link>
-        <Link
-          href={detalle(s.id)}
-          className={buttonVariants({ variant: "outline" })}
-        >
-          Ver detalle
         </Link>
         <Button variant="outline" onClick={onDesistir}>
           Desistir
@@ -297,12 +291,12 @@ function Vacia() {
   )
 }
 
-type Filtro = "todas" | "activas" | "aprobadas" | "cerradas"
+type Filtro = "todas" | "tramite" | "polizas" | "cerradas"
 
 const filtros: [Filtro, string][] = [
   ["todas", "Todas"],
-  ["activas", "Activas"],
-  ["aprobadas", "Aprobadas"],
+  ["tramite", "En trámite"],
+  ["polizas", "Pólizas"],
   ["cerradas", "Cerradas"],
 ]
 
@@ -344,21 +338,21 @@ function Contenido() {
   const [desistir, setDesistir] = useState<SolicitudSeguro | null>(null)
   if (vacia || todas.length === 0) return <Vacia />
 
-  const activas = todas.filter((s) => esActiva(s.estado))
-  const aprobadas = todas.filter(
+  const enTramite = todas.filter((s) => esActiva(s.estado))
+  const polizas = todas.filter(
     (s) => s.estado === "activa" || s.estado === "vencida"
   )
   const cerradas = todas.filter((s) => s.estado === "cerrada")
-  const faltan = activas.filter((s) => s.estado === "falta")
+  const faltan = enTramite.filter((s) => s.estado === "falta")
   const kpis: [string, number][] = [
-    ["Activas", activas.length],
+    ["En trámite", enTramite.length],
     ["Incompletas", faltan.length],
-    ["Aprobadas", aprobadas.length],
+    ["Pólizas activas", polizas.filter((s) => s.estado === "activa").length],
   ]
   const ver = (g: Filtro) => f === "todas" || f === g
   const vacio =
-    (f === "activas" && !activas.length) ||
-    (f === "aprobadas" && !aprobadas.length) ||
+    (f === "tramite" && !enTramite.length) ||
+    (f === "polizas" && !polizas.length) ||
     (f === "cerradas" && !cerradas.length)
 
   return (
@@ -405,12 +399,11 @@ function Contenido() {
               </button>
             ))}
           </div>
-          {ver("activas") &&
-            activas.map((s) => (
+          {ver("tramite") &&
+            enTramite.map((s) => (
               <Activa key={s.id} s={s} onDesistir={() => setDesistir(s)} />
             ))}
-          {ver("aprobadas") &&
-            aprobadas.map((s) => <Aprobada key={s.id} s={s} />)}
+          {ver("polizas") && polizas.map((s) => <Aprobada key={s.id} s={s} />)}
           {ver("cerradas") && cerradas.map((s) => <Cerrada key={s.id} s={s} />)}
           {vacio && (
             <Card className="items-center gap-2 p-8 text-center">
