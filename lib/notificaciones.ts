@@ -30,7 +30,7 @@ export const notificaciones: Notificacion[] = [
     categoria: "visitas",
     titulo: "Nueva solicitud de visita",
     detalle:
-      "Mariana Torres quiere ver Casa Los Cámbulos el sábado 14 a las 10:00 a. m.",
+      "Mariana Torres quiere ver Casa Terrazas de Ruitoque el martes 10 a las 10:30 a. m.",
     cuando: "Hoy · 9:12 a. m.",
     grupo: "Hoy",
     href: "/plataforma/agenda",
@@ -52,10 +52,10 @@ export const notificaciones: Notificacion[] = [
     categoria: "publicaciones",
     titulo: "Tu inmueble necesita 2 ajustes",
     detalle:
-      "Casa Villa Campestre necesita una cédula más clara y un certificado de tradición reciente.",
+      "Casa San Juan de Girón necesita una cédula más clara y un certificado de tradición reciente.",
     cuando: "Ayer · 4:30 p. m.",
     grupo: "Ayer",
-    href: "/plataforma/publicar/ajustes/casa-villa-campestre",
+    href: "/plataforma/publicar/ajustes/casa-san-juan-de-giron",
   },
   {
     id: "n-contraoferta",
@@ -71,7 +71,7 @@ export const notificaciones: Notificacion[] = [
     id: "n-visita-confirmada",
     categoria: "visitas",
     titulo: "Visita confirmada",
-    detalle: "Tu visita a Apartamento Alameda 5 es el lunes 9 a las 3:00 p. m.",
+    detalle: "Tu visita a Apartamento Cabecera es el lunes 9 a las 11:15 a. m.",
     cuando: "6 nov. · 2:18 p. m.",
     grupo: "Antes",
     href: "/plataforma/agenda",
@@ -79,11 +79,11 @@ export const notificaciones: Notificacion[] = [
   {
     id: "n-publicado",
     categoria: "publicaciones",
-    titulo: "Tu inmueble ya está publicado",
-    detalle: "Casa Los Cámbulos ya aparece en la web.",
-    cuando: "2 nov. · 10:00 a. m.",
+    titulo: "Tu proyecto ya está publicado",
+    detalle: "Reserva de Piedecuesta ya aparece en la web.",
+    cuando: "20 oct. · 10:00 a. m.",
     grupo: "Antes",
-    href: "/plataforma/ventas/casa-los-cambulos",
+    href: "/plataforma/proyectos/reserva-de-piedecuesta",
   },
   {
     id: "n-credito",

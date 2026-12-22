@@ -1,4 +1,4 @@
-import { publicaciones } from "@/lib/ofertas"
+import { misOfertas, publicaciones } from "@/lib/ofertas"
 
 /* Reglas de las ofertas (flujo 5). Demostración: se guardan en este navegador. */
 
@@ -6,7 +6,7 @@ import { publicaciones } from "@/lib/ofertas"
 export const MAX_CONTRAOFERTAS = 3
 
 /** Inmuebles con el apartado (1 %) ya pagado: no reciben ofertas. */
-const APARTADO_PAGADO = ["casa-conjunto-canaveral"]
+const APARTADO_PAGADO = ["casa-conjunto-canaveral", "apartamento-provenza"]
 
 const CLAVE_MIAS = "serrano:ofertas-mias"
 const CLAVE_AVISAR = "serrano:avisar-libera"
@@ -28,13 +28,36 @@ const sumar = (k: string, id: string) => {
 /** Con el apartado pagado, la ficha lo dice y no recibe visitas ni ofertas. */
 export const estaApartado = (id: string) => APARTADO_PAGADO.includes(id)
 
+/** Ofertas de ejemplo con respuesta del vendedor y sin retirar ni desistir. La que solo está enviada no cuenta: con ella se prueba el formulario. */
+const conRespuesta = (inmuebleId: string) =>
+  misOfertas.some(
+    (o) =>
+      o.ofertableId === inmuebleId &&
+      (o.estado === "contraoferta" || o.estado === "aceptada") &&
+      !cerrada(o.id)
+  )
+const cerrada = (id: string) => {
+  try {
+    const m = (localStorage.getItem("serrano:avance") ?? "").split(",")
+    return m.some(
+      (x) =>
+        x === `${id}:retirada` ||
+        x === `${id}:cerrada` ||
+        x.startsWith(`${id}:des`)
+    )
+  } catch {
+    return false
+  }
+}
+
 export type Bloqueo = "propio" | "apartado" | "abierta" | null
 
 /** ¿Puede ofertar? El dueño no oferta por lo suyo, el apartado pagado cierra el inmueble y solo cabe una oferta abierta por persona. */
 export function bloqueoOferta(inmuebleId: string): Bloqueo {
   if (publicaciones.some((p) => p.id === inmuebleId)) return "propio"
   if (estaApartado(inmuebleId)) return "apartado"
-  if (leer(CLAVE_MIAS).includes(inmuebleId)) return "abierta"
+  if (leer(CLAVE_MIAS).includes(inmuebleId) || conRespuesta(inmuebleId))
+    return "abierta"
   return null
 }
 

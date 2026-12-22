@@ -72,9 +72,9 @@ const opciones = [
 const polizaPorDefecto = {
   numero: "HG-5582-1930",
   aseguradora: "Aseguradora A",
-  vigencia: "20 nov. 2026 – 20 nov. 2027",
+  vigencia: "20 sep. 2026 – 20 sep. 2027",
   pago: "$ 96.000 al mes",
-  proximo: "20 de diciembre",
+  proximo: "20 de noviembre",
 }
 
 function Bloque({

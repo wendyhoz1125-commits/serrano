@@ -7,12 +7,13 @@ import { AgendaRapida } from "@/components/site/agenda-rapida"
 import { CardContent, CardFooter } from "@/components/ui/card"
 import {
   FichaApartada,
+  FichaMiCompra,
   FichaPropia,
   VisitaAbierta,
 } from "@/components/site/estado-ficha"
 import { visitaAbierta } from "@/lib/agenda"
 import { bloqueoOferta, estaApartado } from "@/lib/negociacion"
-import { getOfertable } from "@/lib/ofertas"
+import { getOfertable, misOfertas } from "@/lib/ofertas"
 import { useNombre } from "@/lib/session"
 import { cn } from "@/lib/utils"
 
@@ -32,7 +33,16 @@ export function AsideActions({
   const nombre = useNombre()
 
   /* El apartado se dice con o sin sesión; lo propio, solo con ella. */
-  if (agendaId && estaApartado(agendaId)) return <FichaApartada id={agendaId} />
+  if (agendaId && estaApartado(agendaId)) {
+    const mia = nombre
+      ? misOfertas.find((o) => o.ofertableId === agendaId && o.apartadoPagado)
+      : undefined
+    return mia ? (
+      <FichaMiCompra ofertaId={mia.id} />
+    ) : (
+      <FichaApartada id={agendaId} />
+    )
+  }
 
   if (nombre && offerHref) {
     const bloqueo = agendaId ? bloqueoOferta(agendaId) : null

@@ -78,6 +78,23 @@ export function FichaApartada({ id }: { id: string }) {
   )
 }
 
+/** El apartado lo pagó la misma cuenta: la ficha lleva a su compra. */
+export function FichaMiCompra({ ofertaId }: { ofertaId: string }) {
+  return (
+    <Marco
+      titulo="Tú apartaste este inmueble"
+      texto="Ya no recibe visitas ni ofertas de otras personas. Sigue los pasos de tu compra."
+    >
+      <Link
+        href={`/plataforma/mis-ofertas/${ofertaId}`}
+        className={ancho("default")}
+      >
+        Ver mi compra
+      </Link>
+    </Marco>
+  )
+}
+
 /** Ya hay una visita abierta a este inmueble. */
 export function VisitaAbierta({ v }: { v: Visita }) {
   return (

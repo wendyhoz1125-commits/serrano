@@ -109,7 +109,7 @@ export function ProfileView() {
           <div className="flex flex-col gap-0.5">
             <b>{nombreActual}</b>
             <span className="text-muted-foreground">
-              Cuenta creada el 2 de noviembre de 2026
+              Cuenta creada el 12 de mayo de 2026
             </span>
           </div>
         </div>

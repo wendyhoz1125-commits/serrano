@@ -17,8 +17,8 @@ const PASOS = [
 ]
 const INMUEBLES = (
   [
-    ["casa-villa-campestre", 1],
-    ["apartamento-cabecera", 2],
+    ["casa-san-juan-de-giron", 1],
+    ["apartamento-el-prado", 2],
     ["casa-pie-de-cuesta", 3],
   ] as const
 ).map(([id, paso]) => ({ nombre: getPublicacion(id)!.nombre, paso }))

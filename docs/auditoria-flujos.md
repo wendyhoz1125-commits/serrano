@@ -167,7 +167,7 @@ Tareas humanas que sí quedan: validar la liquidación, responder créditos y se
 | 4. Crédito | C13, C14, R3, H8, H9 | Ambos | Resuelto |
 | 5. Plazos y textos (**hecho el 21 de diciembre de 2026**) | C15 a C22, C24, C25, C27 | Ambos | — |
 | 6. Duplicados y continuidad (**hecho el 21 de diciembre de 2026**) | R1, R2, R4, R5, R8, R10, H3, H4, H11 a H18 | Ambos | — |
-| 7. Datos de ejemplo | Un mismo caso contado igual en cliente y administrador | Ambos | Bloques 1 a 3 |
+| 7. Datos de ejemplo (hecho) | Un mismo caso contado igual en cliente y administrador | Ambos | Bloques 1 a 3 |
 
 ### Bloque 1: cómo quedó
 
@@ -263,4 +263,29 @@ Los plazos del código están en `lib/plazos.ts`; los del administrador, en 5.11
 
 **Supuestos por confirmar:** la regla de asignación de H18, a quién llega cada aviso nuevo de H14 y la lista de documentos de 5.12.
 
-Sigue el bloque 7.
+### Bloque 7: cómo quedó
+
+El cliente se ve el 8 de noviembre de 2026 y el administrador el 25, por eso un mismo caso puede ir más adelantado en el administrador. Estos son los casos que usan las dos plataformas:
+
+| Caso | Datos | En el cliente (8 nov.) | En el administrador (25 nov.) |
+|---|---|---|---|
+| Casa Los Cámbulos | $ 890 M, SR-1042, de Gloria Ortega | Camila ofreció $ 850 M | Acordada en $ 875 M; escrituras el 29 de diciembre |
+| Casa Terrazas de Ruitoque | $ 1.250 M, SR-0131, de Camila | Mariana Torres ofrece $ 1.200 M | Aceptada; falta el apartado de $ 12 M |
+| Casa Altos del Jardín | $ 620 M, de Camila | Ricardo Salas apartó en $ 605 M | Falta la firma de Camila en la promesa |
+| Apartamento Parque San Pío | $ 590 M, de Camila | Paula Serna firmó la promesa en $ 585 M | — |
+| Casa San Juan de Girón | $ 735 M, de Camila | Ajustes | Ajustes |
+| Casa en Pie de Cuesta | $ 640 M, de Camila | Falta firmar el contrato | Falta firmar el contrato |
+| Casa Pan de Azúcar | $ 980 M, de Camila | Rechazada por embargo | Rechazada por embargo |
+| Casa Lagos del Cacique | $ 980 M, SR-0142, de Rodrigo Mantilla | Aceptaron su oferta de $ 950 M; falta el apartado | No se apartó a tiempo: publicada otra vez |
+| Apartamento Cabecera | $ 420 M, SR-0138, de Jorge Pardo | Oferta de Camila rechazada | Ana Torres ofrece $ 410 M |
+| Reserva de Piedecuesta | Desde $ 345 M, Constructora Prisma | Entrega en diciembre de 2027 | Igual |
+
+- Camila ya no compra lo mismo que vende, y tiene una sola oferta abierta por inmueble.
+- Lo que Camila aún no ha publicado no aparece en Usados.
+- La agenda de Camila solo tiene visitas a su casa publicada, y visitas suyas a inmuebles de otros dueños.
+- Hay una sola cita en la notaría: 29 de diciembre, 10:00 a. m., Notaría Segunda de Floridablanca.
+- Quien ya apartó un inmueble ve «Ver mi compra» en la ficha.
+- Las solicitudes de crédito y seguro tienen fechas anteriores al 8 de noviembre y se unen a compras que existen.
+- **Excepción a propósito:** la oferta de ejemplo «Enviada» por Los Cámbulos no bloquea el formulario, para poder probarlo.
+
+Con esto quedan hechos los siete bloques. Lo que falta depende de otras personas: los porcentajes de notaría, impuesto y registro (abogado) y los supuestos por confirmar de los bloques 5 y 6.

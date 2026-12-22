@@ -26,8 +26,7 @@ export const PORCENTAJE_PRIMER_PAGO = 0.1
 export const NOTARIA = {
   nombre: "Notaría Segunda de Floridablanca",
   direccion: "Carrera 8 #6-20, Floridablanca",
-  citaComprador: "29 de diciembre",
-  citaVendedor: "18 de diciembre",
+  cita: "29 de diciembre",
   hora: "10:00 a. m.",
 }
 

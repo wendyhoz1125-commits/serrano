@@ -56,7 +56,7 @@ function Contar({ valor, retraso = 600 }: { valor: number; retraso?: number }) {
 /* Las dos publicaciones que muestra el inicio: la que recibe ofertas y la más
    reciente que va en camino (la última creada o, si no hay, la de ejemplo). */
 const CON_OFERTAS = "casa-terrazas-de-ruitoque"
-const EN_CAMINO = "apartamento-cabecera"
+const EN_CAMINO = "apartamento-el-prado"
 
 const vistas = [14, 18, 22, 16, 28, 34, 30, 26, 38, 44, 40, 36, 48, 54]
 

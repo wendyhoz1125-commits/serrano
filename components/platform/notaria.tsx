@@ -118,7 +118,7 @@ export function CitaNotaria({ c }: { c: Cierre }) {
         <Card className="gap-5">
           <div>
             <h2 className="text-2xl">
-              {NOTARIA.citaComprador}, {NOTARIA.hora}
+              {NOTARIA.cita}, {NOTARIA.hora}
             </h2>
             <p className="text-[14px]">
               Las escrituras se firman en persona. Con esa firma el inmueble
@@ -207,7 +207,7 @@ export function CitaNotaria({ c }: { c: Cierre }) {
                 {
                   state: "now",
                   title: "Firman en la notaría",
-                  text: NOTARIA.citaComprador,
+                  text: NOTARIA.cita,
                 },
                 {
                   state: "todo",
@@ -246,7 +246,7 @@ export function EscriturasFirmadas({ c }: { c: Cierre }) {
       />
       <ResultCard
         title="Firmaron las escrituras en la notaría"
-        chip={`Firmadas el ${NOTARIA.citaComprador} de 2026`}
+        chip={`Firmadas el ${NOTARIA.cita} de 2026`}
       >
         La notaría autorizó el documento y tu parte ya estaba pagada.{" "}
         <b>
@@ -350,7 +350,7 @@ export function NotariaVendedor({ p, o }: { p: Publicacion; o: Oferta }) {
       </div>
       <Rows
         items={[
-          ["Fecha y hora", `${NOTARIA.citaVendedor}, ${NOTARIA.hora}`],
+          ["Fecha y hora", `${NOTARIA.cita}, ${NOTARIA.hora}`],
           ["Notaría", NOTARIA.nombre],
           ["Dirección", NOTARIA.direccion],
           ["Costos del cierre", "Aceptados por ambos"],

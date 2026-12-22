@@ -24,6 +24,7 @@ import {
   visitasIniciales,
   type VisitaComprador,
 } from "@/lib/agenda"
+import { getProperty } from "@/lib/data"
 import { getOfertable } from "@/lib/ofertas"
 import { cn } from "@/lib/utils"
 import { PLAZOS } from "@/lib/plazos"
@@ -103,7 +104,10 @@ export function VisitStatus({ v }: { v: VisitaComprador }) {
                     `${nombreDia(dia).replace(/^./, (c) => c.toUpperCase())} de 2026`,
                   ],
                   ["Hora", `${hora12(hora)} · 45 minutos`],
-                  ["Dirección", "Conjunto Los Cámbulos, Casa 14"],
+                  [
+                    "Dirección",
+                    getProperty(v.inmuebleId)?.address ?? item.city,
+                  ],
                   ["Te atiende", "Asesor de Serrano"],
                 ]}
               />

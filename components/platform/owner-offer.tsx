@@ -255,7 +255,7 @@ export function OwnerOffer({
               <div className="flex flex-col">
                 <b className="text-xl">{o.comprador}</b>
                 <span className="text-muted-foreground">
-                  Cuenta verificada · visitó el inmueble el 10 de nov.
+                  Cuenta verificada · visitó el inmueble el 4 de nov.
                 </span>
               </div>
             </div>

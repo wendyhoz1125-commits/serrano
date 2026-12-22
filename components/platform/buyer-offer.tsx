@@ -542,7 +542,7 @@ export function BuyerOffer({ o: base }: { o: MiOferta }) {
                 ` Tu banco gira ${formatCOP(v.credito)} al vendedor después del registro.`}{" "}
               <b>
                 Sigue la firma de las escrituras en la notaría el{" "}
-                {NOTARIA.citaComprador}.
+                {NOTARIA.cita}.
               </b>
             </>
           ) : (

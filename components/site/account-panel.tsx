@@ -20,8 +20,16 @@ const comprar = {
     titulo: "Mis visitas",
     cols: ["Inmueble", "Fecha y hora", "Estado"],
     filas: [
-      ["Casa Los Cámbulos · Floridablanca", "Mar 12 nov · 10:00 a. m.", "Confirmada"],
-      ["Reserva de Piedecuesta · Piedecuesta", "Vie 15 nov · 3:30 p. m.", "Pendiente de confirmar"],
+      [
+        "Casa Los Cámbulos · Floridablanca",
+        "Vie 13 nov · 4:15 p. m.",
+        "Pendiente de confirmar",
+      ],
+      [
+        "Apartamento Cabecera · Bucaramanga",
+        "Lun 9 nov · 11:15 a. m.",
+        "Confirmada",
+      ],
     ],
   },
 }
@@ -38,8 +46,12 @@ const vender = {
     titulo: "Mis publicaciones",
     cols: ["Inmueble", "Fotos", "Estado"],
     filas: [
-      ["Casa Lagos del Cacique · Bucaramanga", "Fotos subidas", "Validación"],
-      ["Casa Terrazas de Ruitoque · Floridablanca", "8 fotos subidas", "Publicado"],
+      ["Apartamento El Prado · Bucaramanga", "Fotos subidas", "Validación"],
+      [
+        "Casa Terrazas de Ruitoque · Floridablanca",
+        "8 fotos subidas",
+        "Publicado",
+      ],
     ],
   },
 }
@@ -89,7 +101,10 @@ export function AccountPanel() {
             cerrarSesion()
             router.push("/")
           }}
-          className={cn(buttonVariants({ variant: "outline" }), "cursor-pointer")}
+          className={cn(
+            buttonVariants({ variant: "outline" }),
+            "cursor-pointer"
+          )}
         >
           Cerrar sesión
         </button>
@@ -121,7 +136,7 @@ export function AccountPanel() {
         ))}
       </div>
 
-      <div className="mt-8 grid gap-5 grid-cols-[repeat(auto-fit,minmax(min(100%,max(320px,calc(50%_-_10px))),1fr))]">
+      <div className="mt-8 grid grid-cols-[repeat(auto-fit,minmax(min(100%,max(320px,calc(50%_-_10px))),1fr))] gap-5">
         {d.stats.map(([t, a, href]) => (
           <div
             key={t}

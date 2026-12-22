@@ -19,7 +19,7 @@ export function DesistirDialog({
 }: {
   open: boolean
   onOpenChange: (v: boolean) => void
-  /** Qué solicitud es, por ejemplo "Seguro de hogar · SG-20261113-0026". */
+  /** Qué solicitud es, por ejemplo "Seguro de hogar · SG-20261106-0026". */
   detalle: string
   texto: string
   motivos: string[]
