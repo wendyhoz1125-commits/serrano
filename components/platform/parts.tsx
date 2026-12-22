@@ -446,6 +446,10 @@ export type EstadoTarjeta =
   | "vendida"
   | "desistimiento"
   | "desistida"
+  | "separada"
+  | "mora"
+  | "entregada"
+  | "retirada"
 
 const estadoOferta: Record<
   EstadoTarjeta,
@@ -461,6 +465,10 @@ const estadoOferta: Record<
   vendida: ["Vendida", "success"],
   desistimiento: ["Desistimiento", "info"],
   desistida: ["Desistida", "secondary"],
+  separada: ["Separada", "success"],
+  mora: ["Mora", "info"],
+  entregada: ["Entregada", "success"],
+  retirada: ["Retirada", "secondary"],
 }
 
 export function EstadoBadge({ estado }: { estado: EstadoTarjeta }) {

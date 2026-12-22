@@ -1,6 +1,24 @@
 /* Datos de ejemplo del flujo de ofertas (los mismos de las láminas de Claude Design).
    Se reemplazan por la API real cuando exista el servidor. */
-import { getProject, getProperty, type Typology } from "@/lib/data"
+import {
+  getProject,
+  getProperty,
+  type PlanPagos,
+  type Typology,
+} from "@/lib/data"
+
+/** Un apartamento del inventario del proyecto. */
+export type Unidad = {
+  torre: number
+  piso: number
+  apto: string
+  tipologia: string
+  precio: number
+}
+
+/** "Tipo B · Torre 1, apto 804": así se nombra una unidad en todas las pantallas. */
+export const nombreUnidad = (u: Unidad) =>
+  `${u.tipologia} · Torre ${u.torre}, apto ${u.apto}`
 
 /** Algo sobre lo que se puede hacer una oferta: un inmueble o un proyecto. */
 export type Ofertable = {
@@ -15,11 +33,41 @@ export type Ofertable = {
   /** Solo proyectos: lo que hay que elegir para ofertar por una unidad. */
   tipologias?: Typology[]
   torres?: number
-  pisos?: number
+  unidades?: Unidad[]
+  plan?: PlanPagos
+  entrega?: string
 }
 
 /** Pisos de cada torre en los proyectos de ejemplo. */
 const PISOS_EDIFICIO = 12
+/** Apartamentos de cada tipología en el piso y desde qué piso hay (como en «Crear proyecto»). */
+const APTOS: [string[], number][] = [
+  [["01", "02"], 2],
+  [["03", "04"], 2],
+  [["05"], 10],
+]
+
+/** Inventario del proyecto: torre, piso y número. Del piso 7 en adelante cuesta un poco más. */
+function inventario(tipologias: Typology[], torres: number): Unidad[] {
+  return tipologias.flatMap((t, k) => {
+    const [aptos, desde] = APTOS[k] ?? APTOS[0]
+    const alto = Math.round((t.price * 1.049) / 1_000_000) * 1_000_000
+    return Array.from({ length: torres }, (_, i) => i + 1).flatMap((torre) =>
+      Array.from(
+        { length: PISOS_EDIFICIO - desde + 1 },
+        (_, i) => desde + i
+      ).flatMap((piso) =>
+        aptos.map((a) => ({
+          torre,
+          piso,
+          apto: `${piso}${a}`,
+          tipologia: t.name,
+          precio: piso >= 7 && desde < 7 ? alto : t.price,
+        }))
+      )
+    )
+  })
+}
 
 export function getOfertable(id: string): Ofertable | undefined {
   const p = getProperty(id)
@@ -46,7 +94,9 @@ export function getOfertable(id: string): Ofertable | undefined {
       kind: "proyecto",
       tipologias: pr.typologies,
       torres: pr.towers,
-      pisos: PISOS_EDIFICIO,
+      unidades: inventario(pr.typologies, pr.towers),
+      plan: pr.plan,
+      entrega: pr.delivery,
     }
   }
   return undefined
@@ -79,7 +129,9 @@ export type Oferta = {
   /** Solo proyectos: tipología y unidad. */
   unidad?: string
   mensaje?: string
-  /** Solo aceptadas: etapa en la que va (2 apartar, 3 promesa, 4 escrituras). */
+  /** Solo unidades de proyecto con contrato: cuotas ya pagadas. */
+  cuotasPagadas?: number
+  /** Solo aceptadas: etapa en la que va. Usados: 2 apartar, 3 promesa, 4 escrituras. Proyectos: 2 separación, 3 contrato, 4 cuotas y entrega. */
   etapa?: number
   /** Contraofertas ya enviadas por cada parte (máximo 3 cada una). */
   contras?: { vendedor: number; comprador: number }
@@ -96,6 +148,7 @@ export type Publicacion = {
   estado:
     | "Publicado"
     | "Oculta"
+    | "Apartada"
     | "En validación"
     | "Firma de contrato"
     | "Cambios solicitados"
@@ -128,6 +181,7 @@ export const estadoPublicacion: Record<
   "Firma de contrato": { texto: "Contrato", variante: "info" },
   Publicado: { texto: "Publicado", variante: "success" },
   Oculta: { texto: "Oculta", variante: "secondary" },
+  Apartada: { texto: "Apartada", variante: "brand" },
   Rechazado: { texto: "Rechazado", variante: "secondary" },
   Retirada: { texto: "Retirada", variante: "secondary" },
   Vencida: { texto: "Vencida", variante: "secondary" },
@@ -238,6 +292,62 @@ export const publicaciones: Publicacion[] = [
     ],
   },
   {
+    id: "casa-altos-del-jardin",
+    nombre: "Casa Altos del Jardín",
+    ciudad: "Floridablanca, Santander",
+    precio: 620_000_000,
+    tone: 3,
+    tipo: "inmueble",
+    estado: "Apartada",
+    texto: "El comprador pagó el 1 %. Falta la promesa.",
+    contratoDias: 96,
+    vistas: 860,
+    visitas: 5,
+    ofertas: [
+      {
+        id: "a1",
+        comprador: "Ricardo Salas",
+        iniciales: "RS",
+        monto: 605_000_000,
+        precioRef: 620_000_000,
+        pago: "mixto",
+        financia: 280_000_000,
+        escrituras: "En 60 días",
+        estado: "aceptada",
+        plazo: "Apartado pagado · falta la promesa",
+        etapa: 3,
+      },
+    ],
+  },
+  {
+    id: "apartamento-parque-san-pio",
+    nombre: "Apartamento Parque San Pío",
+    ciudad: "Bucaramanga, Santander",
+    precio: 590_000_000,
+    tone: 5,
+    tipo: "inmueble",
+    estado: "Apartada",
+    texto: "Promesa firmada y 10 % pagado. Faltan los costos y la notaría.",
+    contratoDias: 74,
+    vistas: 1105,
+    visitas: 6,
+    ofertas: [
+      {
+        id: "s1",
+        comprador: "Paula Serna",
+        iniciales: "PS",
+        monto: 585_000_000,
+        precioRef: 590_000_000,
+        pago: "credito",
+        financia: 380_000_000,
+        escrituras: "En 45 días",
+        estado: "aceptada",
+        plazo: "Promesa firmada · faltan escrituras",
+        etapa: 4,
+      },
+    ],
+  },
+  {
     id: "reserva-de-piedecuesta",
     nombre: "Reserva de Piedecuesta",
     ciudad: "Piedecuesta, Santander",
@@ -254,8 +364,8 @@ export const publicaciones: Publicacion[] = [
         id: "p1",
         comprador: "Laura Gómez",
         iniciales: "LG",
-        monto: 440_000_000,
-        precioRef: 450_000_000,
+        monto: 460_000_000,
+        precioRef: 472_000_000,
         pago: "credito",
         financia: 300_000_000,
         escrituras: "En 60 días",
@@ -273,7 +383,7 @@ export const publicaciones: Publicacion[] = [
         escrituras: "En 45 días",
         estado: "nueva",
         plazo: "Vence en 3 días",
-        unidad: "Tipo A · Torre 2, apto 512",
+        unidad: "Tipo A · Torre 2, apto 502",
       },
       {
         id: "p3",
@@ -286,7 +396,7 @@ export const publicaciones: Publicacion[] = [
         escrituras: "En 90 días",
         estado: "contraoferta",
         plazo: "Vence en 2 días",
-        unidad: "Tipo C · Torre 1, apto 1101",
+        unidad: "Tipo C · Torre 1, apto 1105",
       },
       {
         id: "p4",
@@ -299,47 +409,47 @@ export const publicaciones: Publicacion[] = [
         escrituras: "En 60 días",
         estado: "rechazada",
         plazo: "Rechazada el 5 de nov.",
-        unidad: "Tipo A · Torre 1, apto 306",
+        unidad: "Tipo A · Torre 1, apto 302",
       },
       {
         id: "p5",
         comprador: "Natalia Cruz",
         iniciales: "NC",
-        monto: 430_000_000,
-        precioRef: 450_000_000,
+        monto: 450_000_000,
+        precioRef: 472_000_000,
         pago: "mixto",
         financia: 200_000_000,
         escrituras: "En 90 días",
         estado: "vencida",
         plazo: "Venció el 3 de nov.",
-        unidad: "Tipo B · Torre 2, apto 702",
+        unidad: "Tipo B · Torre 2, apto 703",
       },
       {
         id: "p6",
         comprador: "Camila Duarte",
         iniciales: "CD",
-        monto: 352_000_000,
-        precioRef: 360_000_000,
+        monto: 340_000_000,
+        precioRef: 345_000_000,
         pago: "credito",
         financia: 250_000_000,
         escrituras: "En 60 días",
         estado: "aceptada",
-        plazo: "Esperando el apartado (1 %)",
-        unidad: "Tipo A · Torre 2, apto 408",
+        plazo: "Falta que pague la separación",
+        unidad: "Tipo A · Torre 2, apto 402",
         etapa: 2,
       },
       {
         id: "p7",
         comprador: "Felipe Ortiz",
         iniciales: "FO",
-        monto: 448_000_000,
-        precioRef: 450_000_000,
+        monto: 468_000_000,
+        precioRef: 472_000_000,
         pago: "mixto",
         financia: 220_000_000,
         escrituras: "En 60 días",
         estado: "aceptada",
-        plazo: "Apartado pagado · falta la promesa",
-        unidad: "Tipo B · Torre 1, apto 902",
+        plazo: "Separación pagada · falta el contrato",
+        unidad: "Tipo B · Torre 1, apto 903",
         etapa: 3,
       },
       {
@@ -352,9 +462,10 @@ export const publicaciones: Publicacion[] = [
         financia: 380_000_000,
         escrituras: "En 45 días",
         estado: "aceptada",
-        plazo: "Promesa firmada · faltan escrituras",
-        unidad: "Tipo C · Torre 2, apto 1204",
+        plazo: "Contrato firmado · paga las cuotas",
+        unidad: "Tipo C · Torre 2, apto 1205",
         etapa: 4,
+        cuotasPagadas: 8,
       },
     ],
   },

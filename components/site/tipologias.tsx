@@ -8,12 +8,10 @@ import { PlanViewer, Plano } from "@/components/site/project-media"
 import { buttonVariants } from "@/components/ui/button"
 import { Label, Select } from "@/components/ui/input"
 import { Slider } from "@/components/ui/slider"
-import type { Typology } from "@/lib/data"
+import type { PlanPagos, Typology } from "@/lib/data"
 import { formatCOP } from "@/lib/format"
 import { useNombre } from "@/lib/session"
 import { cn } from "@/lib/utils"
-
-const CUOTAS = [12, 24, 36, 48, 60]
 
 /** Una cifra del simulador: etiqueta, valor grande, control y mínimo/máximo. */
 function Control({
@@ -64,9 +62,12 @@ function Control({
 export function Tipologias({
   project,
   typologies,
+  plan,
 }: {
   project: string
   typologies: Typology[]
+  /** El que configuró el proyecto: el mismo que se cobra en la compra. */
+  plan: PlanPagos
 }) {
   const sesion = useNombre()
   const [i, setI] = useState(0)
@@ -74,16 +75,12 @@ export function Tipologias({
   const t = typologies[i]
   const precio = t.price
 
-  const minIni = Math.round(precio * 0.3)
+  const minIni = Math.round(precio * plan.cuotaInicial)
   const maxIni = Math.round(precio * 0.5)
-  const minSep = Math.round(precio * 0.01)
   const [ini, setIni] = useState<number | null>(null)
-  const [sep, setSep] = useState<number | null>(null)
-  const [cuotas, setCuotas] = useState(36)
 
-  /* Al cambiar de tipología los valores vuelven al mínimo; si no, se ajustan a sus límites. */
   const cuotaInicial = Math.min(Math.max(ini ?? minIni, minIni), maxIni)
-  const separacion = Math.min(Math.max(sep ?? minSep, minSep), cuotaInicial)
+  const { separacion, cuotas } = plan
   const mensual = Math.max(0, cuotaInicial - separacion) / cuotas
   const saldo = precio - cuotaInicial
 
@@ -100,7 +97,6 @@ export function Tipologias({
             onChange={(e) => {
               setI(Number(e.target.value))
               setIni(null)
-              setSep(null)
             }}
           >
             {typologies.map((x, k) => (
@@ -146,35 +142,23 @@ export function Tipologias({
             paso={1000}
             onChange={setIni}
           />
-          <Control
-            label="Separación"
-            valor={separacion}
-            min={minSep}
-            max={cuotaInicial}
-            paso={1000}
-            onChange={setSep}
-          />
-          <div className="flex flex-wrap items-center justify-between gap-4">
-            <label className="flex min-w-48 flex-1 flex-col gap-2">
-              <Label>Cuotas mensuales</Label>
-              <Select
-                value={String(cuotas)}
-                onChange={(e) => setCuotas(Number(e.target.value))}
-              >
-                {CUOTAS.map((n) => (
-                  <option key={n} value={n}>
-                    {n}
-                  </option>
-                ))}
-              </Select>
-            </label>
-            <b className="text-xl whitespace-nowrap">{formatCOP(mensual)}</b>
-          </div>
           <dl className="flex flex-col">
+            {[
+              ["Separación", formatCOP(separacion)],
+              [`${cuotas} cuotas mensuales de`, formatCOP(mensual)],
+            ].map(([k, x]) => (
+              <div
+                key={k}
+                className="flex items-baseline justify-between gap-4 border-b border-border py-3"
+              >
+                <dt>{k}</dt>
+                <dd className="text-xl font-bold whitespace-nowrap">{x}</dd>
+              </div>
+            ))}
             <div className="flex items-baseline justify-between gap-4 py-2">
               <dt>
                 <span className="text-muted-foreground">Saldo final · </span>
-                <b>Mes {cuotas + 1}</b>
+                <b>Al recibir</b>
               </dt>
               <dd className="text-xl font-bold whitespace-nowrap">
                 {formatCOP(saldo)}
@@ -198,7 +182,8 @@ export function Tipologias({
             Solicita crédito
           </Link>
           <p className="text-sm text-muted-foreground">
-            *Valores de referencia, pueden cambiar.
+            La separación y las cuotas las define el proyecto. Valores de
+            referencia, pueden cambiar.
             {!sesion &&
               " Crea tu cuenta o inicia sesión para iniciar el proceso y conocer más opciones de financiación."}
           </p>

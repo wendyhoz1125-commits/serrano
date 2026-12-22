@@ -27,8 +27,19 @@ function migas(pathname: string): Crumb[] {
     case "oferta":
       return [
         inicio,
-        { label: "Hacer una oferta" },
+        {
+          label:
+            getOfertable(b)?.kind === "proyecto"
+              ? "Elegir unidad"
+              : "Hacer una oferta",
+        },
         { label: getOfertable(b)?.name ?? "Inmueble" },
+      ]
+    case "compra-proyecto":
+      return [
+        inicio,
+        { label: "Mis ofertas", href: "/plataforma/mis-ofertas" },
+        { label: getOfertable(b)?.name ?? "Proyecto" },
       ]
     case "visita":
       return [

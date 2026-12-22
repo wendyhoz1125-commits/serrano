@@ -9,6 +9,7 @@ import { ConfirmDialog } from "@/components/platform/confirm-dialog"
 import {
   FirmaVendedor,
   marcaFirmaVendedor,
+  marcaUnidadEntregada,
 } from "@/components/platform/firma-vendedor"
 import { FlujoOferta } from "@/components/platform/flujo-oferta"
 import { NotariaVendedor } from "@/components/platform/notaria"
@@ -37,10 +38,13 @@ import {
   avanceCierre,
   claveVenta,
   estadoDesistimiento,
+  guardarMarca,
   useMarcas,
 } from "@/lib/avance"
-import { NOMBRES_ETAPAS, etapaVendedor } from "@/lib/etapas"
+import { etapaVendedor, textoEtapa } from "@/lib/etapas"
+import { getProject } from "@/lib/data"
 import { formatCOP } from "@/lib/format"
+import { montos } from "@/lib/proyecto-compra"
 import {
   diferenciaPct,
   formaPagoLabel,
@@ -72,31 +76,36 @@ export function OwnerOffer({ p, o }: { p: Publicacion; o: Oferta }) {
     hecho === "aceptada" && o.estado !== "aceptada" ? 2 : etapaVendedor(o)
   const abierta = o.estado === "nueva" || o.estado === "contraoferta"
 
-  const etapaFirma = etapa === 3 || etapa === 4 ? etapa : null
+  /* En proyectos solo se firma el contrato de la unidad: no hay promesa ni notaría por aquí. */
+  const etapaFirma = etapa === 3 || (etapa === 4 && !proyecto) ? etapa : null
   const marcas = useMarcas()
   const firmado =
     etapaFirma !== null && marcas.includes(marcaFirmaVendedor(o.id, etapaFirma))
   const firmoEscrituras = etapa === 4 && firmado
-  const vendida =
-    firmoEscrituras &&
-    !avanceCierre(o.id, !!o.financia && o.pago !== "contado", marcas).actual
+  const marcaEntrega = marcaUnidadEntregada(o.id)
+  const vendida = proyecto
+    ? etapa === 4 && marcas.includes(marcaEntrega)
+    : firmoEscrituras &&
+      !avanceCierre(o.id, !!o.financia && o.pago !== "contado", marcas).actual
   const hrefDesistir = `/plataforma/desistir/vendedor/${p.id}/${o.id}`
   const desiste =
-    o.estado === "aceptada" && !firmoEscrituras
+    o.estado === "aceptada" && !proyecto && !firmoEscrituras
       ? estadoDesistimiento(claveVenta(p.id, o.id), marcas, (o.etapa ?? 2) >= 3)
       : null
   const firma = desiste ? null : etapaFirma === 3 ? (
-    <FirmaVendedor ofertaId={o.id} />
+    <FirmaVendedor ofertaId={o.id} proyecto={proyecto} />
   ) : etapaFirma === 4 ? (
     <NotariaVendedor p={p} o={o} />
   ) : null
+
+  const plan = proyecto ? getProject(p.id)?.plan : undefined
+  const cobros = plan ? montos(o.monto, plan) : null
 
   /* Las otras ofertas que siguen vivas; al aceptar se cierran las del mismo inmueble o unidad. */
   const activas = p.ofertas.filter(
     (x) => x.id !== o.id && ["nueva", "contraoferta"].includes(x.estado)
   )
   const seCierran = activas.filter((x) => !proyecto || x.unidad === o.unidad)
-  const bien = proyecto ? "la unidad" : "el inmueble"
   const nombre = o.comprador.split(" ")[0]
 
   /* El aviso cuenta en qué va la oferta; si ya firmaste, lo reemplaza el de la firma. */
@@ -122,19 +131,29 @@ export function OwnerOffer({ p, o }: { p: Publicacion; o: Oferta }) {
           : etapa === 3
             ? {
                 tone: "ok",
-                title: "Apartado recibido",
-                text: `${o.comprador} pagó el 1 % (${formatCOP(Math.round(o.monto * 0.01))}). ${proyecto ? "La unidad" : "El inmueble"} ya no está en venta.`,
+                title: proyecto ? "Separación pagada" : "Apartado recibido",
+                text: proyecto
+                  ? `${o.comprador} pagó ${formatCOP(cobros!.separacion)} a la fiducia. La unidad quedó bloqueada; el proyecto sigue publicado.`
+                  : `${o.comprador} pagó el 1 % (${formatCOP(Math.round(o.monto * 0.01))}). El inmueble ya no está en venta.`,
               }
             : etapa === 4
               ? {
                   tone: "ok",
-                  title: "Promesa firmada y 10 % pagado",
-                  text: `${o.comprador} pagó ${formatCOP(Math.round(o.monto * 0.1))}. Siguen los costos del cierre y la firma en la notaría.`,
+                  title: proyecto
+                    ? vendida
+                      ? "Entregaste la unidad"
+                      : "Contrato firmado"
+                    : "Promesa firmada y 10 % pagado",
+                  text: proyecto
+                    ? vendida
+                      ? "Quedó escriturada, registrada y con acta de entrega."
+                      : `${o.comprador} paga la cuota inicial a la fiducia. Te avisamos si se atrasa.`
+                    : `${o.comprador} pagó ${formatCOP(Math.round(o.monto * 0.1))}. Siguen los costos del cierre y la firma en la notaría.`,
                 }
               : {
                   tone: "ok",
                   title: "Aceptaste la oferta",
-                  text: `${o.comprador} ya recibió la confirmación. Falta que pague el apartado (1 %). Te avisamos cuando llegue.`,
+                  text: `${o.comprador} ya recibió la confirmación. ${proyecto ? `Tiene 3 días hábiles para pagar la separación (${formatCOP(cobros!.separacion)}). Hasta entonces la unidad sigue disponible.` : "Falta que pague el apartado (1 %). Te avisamos cuando llegue."}`,
                 }
 
   return (
@@ -155,9 +174,10 @@ export function OwnerOffer({ p, o }: { p: Publicacion; o: Oferta }) {
                     : (hecho ?? o.estado)
               }
             />
-            {o.estado === "aceptada" && !firmoEscrituras && !desiste && (
-              <EnlaceDesistir href={hrefDesistir} />
-            )}
+            {o.estado === "aceptada" &&
+              !proyecto &&
+              !firmoEscrituras &&
+              !desiste && <EnlaceDesistir href={hrefDesistir} />}
             <BackLink href={volver}>
               {proyecto ? "Ofertas del proyecto" : "Ofertas del inmueble"}
             </BackLink>
@@ -179,6 +199,34 @@ export function OwnerOffer({ p, o }: { p: Publicacion; o: Oferta }) {
         <div className="flex flex-col gap-5">
           {!firmado && firma}
 
+          {proyecto && etapa === 4 && cobros && plan && (
+            <Card className="gap-4">
+              <h2 className="text-2xl">Pagos de la unidad</h2>
+              <Rows
+                items={[
+                  ["Separación", `${formatCOP(cobros.separacion)} · pagada`],
+                  [
+                    `Cuotas de ${formatCOP(cobros.cuota)}`,
+                    `${vendida ? plan.cuotas : (o.cuotasPagadas ?? 0)} de ${plan.cuotas} pagadas`,
+                  ],
+                  [
+                    "Saldo al recibir",
+                    `${formatCOP(cobros.entrega)}${vendida ? " · pagado" : ""}`,
+                  ],
+                ]}
+              />
+              {!vendida && (
+                <button
+                  type="button"
+                  onClick={() => guardarMarca(marcaEntrega)}
+                  className="w-fit cursor-pointer text-left text-sm text-muted-foreground underline"
+                >
+                  Demostración: simular que terminó la obra y se entregó
+                </button>
+              )}
+            </Card>
+          )}
+
           <Card className="gap-4">
             <div className="flex items-center gap-4">
               <Avatar initials={o.iniciales} size={52} />
@@ -199,14 +247,19 @@ export function OwnerOffer({ p, o }: { p: Publicacion; o: Oferta }) {
                 ...(o.unidad
                   ? ([["Unidad", o.unidad]] as [string, string][])
                   : []),
-                ["Forma de pago", formaPagoLabel[o.pago]],
+                [
+                  proyecto ? "Saldo al recibir" : "Forma de pago",
+                  formaPagoLabel[o.pago],
+                ],
                 ...(o.financia
                   ? ([["Financia", formatCOP(o.financia)]] as [
                       string,
                       string,
                     ][])
                   : []),
-                ["Escrituras", o.escrituras],
+                ...(proyecto
+                  ? []
+                  : ([["Escrituras", o.escrituras]] as [string, string][])),
               ]}
             />
             {o.mensaje && (
@@ -267,20 +320,22 @@ export function OwnerOffer({ p, o }: { p: Publicacion; o: Oferta }) {
                       <MoneyInput id={id} value={contra} onChange={setContra} />
                     )}
                   </Field>
-                  <Field label="Escrituras">
-                    {(id) => (
-                      <Select
-                        id={id}
-                        value={plazo}
-                        onChange={(e) => setPlazo(e.target.value)}
-                      >
-                        <option>En 30 días</option>
-                        <option>En 45 días</option>
-                        <option>En 60 días</option>
-                        <option>En 90 días</option>
-                      </Select>
-                    )}
-                  </Field>
+                  {!proyecto && (
+                    <Field label="Escrituras">
+                      {(id) => (
+                        <Select
+                          id={id}
+                          value={plazo}
+                          onChange={(e) => setPlazo(e.target.value)}
+                        >
+                          <option>En 30 días</option>
+                          <option>En 45 días</option>
+                          <option>En 60 días</option>
+                          <option>En 90 días</option>
+                        </Select>
+                      )}
+                    </Field>
+                  )}
                 </div>
               )}
               <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-5">
@@ -310,14 +365,16 @@ export function OwnerOffer({ p, o }: { p: Publicacion; o: Oferta }) {
           {etapa !== null && !desiste && (
             <Card className="gap-4">
               <div>
-                <h2 className="text-2xl">
-                  Etapa {etapa + 1} de 5 · {NOMBRES_ETAPAS[etapa]}
-                </h2>
+                <h2 className="text-2xl">{textoEtapa(etapa, proyecto)}</h2>
                 <p className="text-[14px]">
                   Abre una etapa para ver qué hace cada parte.
                 </p>
               </div>
-              <FlujoOferta actual={etapa} rol="vendedor" />
+              <FlujoOferta
+                actual={vendida ? 5 : etapa}
+                rol="vendedor"
+                proyecto={proyecto}
+              />
             </Card>
           )}
         </div>
@@ -363,9 +420,9 @@ export function OwnerOffer({ p, o }: { p: Publicacion; o: Oferta }) {
                 seCierran.length === 0
                   ? ""
                   : seCierran.length === 1
-                    ? `La otra oferta activa, de ${seCierran[0].comprador}, queda en espera: si ${nombre} paga el apartado se rechaza sola. `
-                    : `Las otras ${seCierran.length} ofertas activas quedan en espera: si ${nombre} paga el apartado se rechazan solas. `
-              }${nombre} debe pagar el apartado (1 %) para reservar ${bien}.`
+                    ? `La otra oferta activa, de ${seCierran[0].comprador}, queda en espera: si ${nombre} paga ${proyecto ? "la separación" : "el apartado"} se rechaza sola. `
+                    : `Las otras ${seCierran.length} ofertas activas quedan en espera: si ${nombre} paga ${proyecto ? "la separación" : "el apartado"} se rechazan solas. `
+              }${proyecto ? `La unidad se bloquea cuando ${nombre} pague la separación (${formatCOP(cobros!.separacion)}); el resto del proyecto sigue en venta.` : `${nombre} debe pagar el apartado (1 %) para reservar el inmueble.`}`
         }
         filas={[
           ["Oferta", formatCOP(o.monto)],
@@ -377,7 +434,9 @@ export function OwnerOffer({ p, o }: { p: Publicacion; o: Oferta }) {
                   ""
                 ),
               ]
-            : ["Escrituras", o.escrituras],
+            : proyecto
+              ? ["Unidad", o.unidad ?? ""]
+              : ["Escrituras", o.escrituras],
         ]}
         cancelar="Seguir revisando"
         confirmar={resp === "rechazar" ? "Rechazar oferta" : "Aceptar oferta"}

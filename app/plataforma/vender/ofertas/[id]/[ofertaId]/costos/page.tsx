@@ -6,11 +6,11 @@ import { getPublicacion, publicaciones } from "@/lib/ofertas"
 
 export const metadata: Metadata = { title: "Liquidación de costos" }
 
-/** Solo se abre con la promesa firmada y el 10 % pagado. */
+/** Solo en inmuebles usados y con la promesa firmada y el 10 % pagado. */
 export function generateStaticParams() {
   return publicaciones.flatMap((p) =>
     p.ofertas
-      .filter((o) => o.etapa === 4)
+      .filter((o) => p.tipo === "inmueble" && o.etapa === 4)
       .map((o) => ({ id: p.id, ofertaId: o.id }))
   )
 }
@@ -23,6 +23,6 @@ export default async function Page({
   const { id, ofertaId } = await params
   const p = getPublicacion(id)
   const o = p?.ofertas.find((x) => x.id === ofertaId)
-  if (!p || !o || o.etapa !== 4) notFound()
+  if (!p || !o || o.etapa !== 4 || p.tipo !== "inmueble") notFound()
   return <LiquidacionVendedor p={p} o={o} />
 }

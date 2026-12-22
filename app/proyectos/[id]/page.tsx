@@ -111,7 +111,11 @@ export default async function ProjectPage({
             <CheckList items={p.amenities} cols={2} />
           </section>
 
-          <Tipologias project={p.name} typologies={p.typologies} />
+          <Tipologias
+            project={p.name}
+            typologies={p.typologies}
+            plan={p.plan}
+          />
 
           <section className="flex flex-col gap-4">
             <h2 className="text-[28px]">Ubicación y sala de ventas</h2>
@@ -131,6 +135,7 @@ export default async function ProjectPage({
         <AccountAside
           priceLabel="Desde"
           price={formatCOP(p.priceFrom)}
+          offerLabel="Elegir unidad"
           offerHref={`/plataforma/oferta/${p.id}`}
           visitHref={`/plataforma/visita/${p.id}`}
           agendaId={p.id}

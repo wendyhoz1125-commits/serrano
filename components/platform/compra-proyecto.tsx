@@ -1,153 +1,236 @@
 "use client"
 
-import Link from "@/components/site/link"
+import { useState } from "react"
 
+import { ConfirmDialog } from "@/components/platform/confirm-dialog"
 import { ContactAdvisorButton } from "@/components/platform/contact-advisor-button"
+import { FlujoOferta } from "@/components/platform/flujo-oferta"
 import {
   BackLink,
   Banner,
+  EstadoBadge,
+  Field,
+  MoneyInput,
   Note,
   OfertableCard,
   PageHead,
   Rows,
-  Timeline,
 } from "@/components/platform/parts"
 import { conIdentidad } from "@/components/site/access-modal"
-import { Badge } from "@/components/ui/badge"
+import Link from "@/components/site/link"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { guardarMarca, useMarcas } from "@/lib/avance"
 import { formatCOP } from "@/lib/format"
-import type { Ofertable } from "@/lib/ofertas"
 import {
-  PLAN,
-  leerUnidad,
+  MAX_CONTRAOFERTAS,
+  avisarSiSeLibera,
+  quiereAvisoLibera,
+} from "@/lib/negociacion"
+import {
+  diferenciaPct,
+  formaPagoLabel,
+  nombreUnidad,
+  type Ofertable,
+} from "@/lib/ofertas"
+import {
+  avanceCompra,
+  guardarCompra,
+  marcaCompra,
   montos,
-  type EstadoUnidad,
+  pct,
+  useCompras,
+  type Compra,
 } from "@/lib/proyecto-compra"
 
-const demo =
-  "w-fit cursor-pointer text-left text-sm text-muted-foreground underline"
+function Demo({
+  children,
+  onClick,
+}: {
+  children: React.ReactNode
+  onClick: () => void
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="w-fit cursor-pointer text-left text-sm text-muted-foreground underline"
+    >
+      Demostración: {children}
+    </button>
+  )
+}
 
-/** Compra de una unidad de proyecto: separación → contrato → cuotas → costos → entrega. */
+const volver = <BackLink href="/plataforma/mis-ofertas">Mis ofertas</BackLink>
+
+/** Compra de una unidad de proyecto: oferta → separación → contrato → cuotas → entrega. */
 export function CompraProyecto({ o }: { o: Ofertable }) {
+  const c = useCompras()[o.id]
+  if (!c)
+    return (
+      <>
+        <PageHead title="Tu compra" subtitle={o.name} actions={volver} />
+        <Banner tone="info" title="Todavía no has elegido una unidad">
+          Elige el apartamento, sepáralo al precio publicado u ofrece otro.
+        </Banner>
+        <Link
+          href={`/plataforma/oferta/${o.id}`}
+          className={buttonVariants({ className: "w-fit max-sm:w-full" })}
+        >
+          Elegir unidad
+        </Link>
+      </>
+    )
+  return <Detalle o={o} c={c} />
+}
+
+function Detalle({ o, c }: { o: Ofertable; c: Compra }) {
+  const plan = o.plan!
   const marcas = useMarcas()
-  const m = (k: string) => `pr:${o.id}:${k}`
-  const tiene = (k: string) => marcas.includes(m(k))
-  const unidadGuardada = leerUnidad(o.id)
-  const t0 = o.tipologias?.[0]
-  const unidad = unidadGuardada ?? {
-    nombre: t0?.name ?? "Unidad",
-    precio: t0?.price ?? o.price,
-  }
-  const v = montos(unidad.precio)
+  const a = avanceCompra(c, plan, marcas)
+  const v = montos(c.monto, plan, c.cuotaInicial)
+  const marcar = (k: string) => guardarMarca(marcaCompra(o.id, k))
+  const cambiar = (x: Partial<Compra>) => guardarCompra({ ...c, ...x })
+  const unidad = nombreUnidad(c.unidad)
 
-  const ocupada = tiene("ocupada")
-  const separacionVencida = tiene("sep-vence")
-  const separada = tiene("sep") && !separacionVencida
-  const contratoVencido = tiene("contrato-vence")
-  const firmado = tiene("contrato") && separada && !contratoVencido
-  const pagadas = Array.from({ length: PLAN.cuotas }, (_, k) => k + 1).filter(
-    (k) => tiene(`cuota-${k}`)
-  ).length
-  const cuotasListas = pagadas >= PLAN.cuotas
-  const mora = tiene(`mora30-${pagadas}`)
-    ? 30
-    : tiene(`mora15-${pagadas}`)
-      ? 15
-      : tiene(`mora5-${pagadas}`)
-        ? 5
-        : 0
-  const costos = tiene("costos")
-  const entregada = tiene("entregada")
+  const [retirar, setRetirar] = useState(false)
+  const [respondiendo, setRespondiendo] = useState(false)
+  const [nueva, setNueva] = useState(0)
+  const [avisado, setAvisado] = useState(false)
 
-  const estado: EstadoUnidad = entregada
-    ? "Entregada"
-    : costos
-      ? "Costos validados"
-      : firmado
-        ? mora > 0
-          ? "En mora"
-          : "Al día"
-        : separada
-          ? "Separada"
-          : "Disponible"
+  const elegirOtra = (
+    <Link href={`/plataforma/oferta/${o.id}`} className={buttonVariants()}>
+      Elegir otra unidad
+    </Link>
+  )
 
-  /* La compra se cerró: no se separó a tiempo, no se firmó o la mora llegó a 30 días. */
-  const detenida = separacionVencida
-    ? {
-        titulo: "La unidad volvió a estar disponible",
-        texto:
-          "No pagaste la separación en 3 días hábiles. No se te cobró nada y puedes separar otra unidad.",
-      }
-    : contratoVencido
-      ? {
-          titulo: "Se devuelve tu separación",
-          texto: `No firmaste el contrato en 5 días hábiles. La separación de ${formatCOP(v.separacion)} se devuelve según el contrato del proyecto.`,
-        }
-      : null
-
-  if (detenida)
+  if (a.cerrada) {
+    const [titulo, texto] = a.ocupada
+      ? [
+          "Esta unidad ya está separada",
+          "Otra persona pagó la separación antes. No se te cobró nada: puedes elegir otra unidad o pedir que te avisemos si se libera.",
+        ]
+      : a.separacionVencida
+        ? [
+            "La unidad volvió a estar disponible",
+            "No pagaste la separación en 3 días hábiles. No se te cobró nada.",
+          ]
+        : a.contratoVencido
+          ? [
+              "Venció el plazo del contrato",
+              `No firmaste en 5 días hábiles y la unidad se liberó. La separación de ${formatCOP(v.separacion)} se devuelve según el contrato del proyecto.`,
+            ]
+          : c.estado === "rechazada"
+            ? [
+                "La constructora no aceptó tu oferta",
+                "La unidad sigue disponible: puedes ofrecer otro precio o separarla al precio publicado.",
+              ]
+            : c.estado === "vencida"
+              ? [
+                  "Tu oferta venció",
+                  `La constructora no respondió en ${c.vigencia}. Puedes hacer otra.`,
+                ]
+              : [
+                  "Retiraste tu oferta",
+                  "La constructora ya fue avisada. Puedes volver cuando quieras.",
+                ]
     return (
       <>
         <PageHead
-          title={detenida.titulo}
-          subtitle={`${o.name} · ${unidad.nombre}`}
+          title={titulo}
+          subtitle={`${o.name} · ${unidad}`}
           actions={
-            <BackLink href="/plataforma/mis-ofertas">Mis ofertas</BackLink>
+            <>
+              <EstadoBadge estado={a.insignia} />
+              {volver}
+            </>
           }
         />
-        <Banner tone="warn" title={detenida.titulo}>
-          {detenida.texto}
+        <Banner tone="info" title={titulo}>
+          {texto}
         </Banner>
         <div className="flex flex-wrap gap-3 max-sm:flex-col">
-          <Link href={`/proyectos/${o.id}`} className={buttonVariants()}>
-            Ver otras unidades
-          </Link>
+          {elegirOtra}
+          {a.ocupada &&
+            (avisado || quiereAvisoLibera(o.id) ? (
+              <b role="status" className="self-center text-success">
+                Listo: te avisamos si se libera.
+              </b>
+            ) : (
+              <Button
+                variant="outline"
+                onClick={() => {
+                  avisarSiSeLibera(o.id)
+                  setAvisado(true)
+                }}
+              >
+                Avisarme si se libera
+              </Button>
+            ))}
           <ContactAdvisorButton />
         </div>
       </>
     )
+  }
+
+  const negociando = c.estado === "enviada" || c.estado === "contraoferta"
+  const restan = MAX_CONTRAOFERTAS - c.contras.comprador
+
+  const planFilas: [string, string][] = [
+    ["Separación", formatCOP(v.separacion)],
+    [
+      `Resto de la cuota inicial (${pct(c.cuotaInicial)})`,
+      `${plan.cuotas} cuotas de ${formatCOP(v.cuota)}`,
+    ],
+    [
+      "Saldo al recibir",
+      `${formatCOP(v.entrega)} · ${formaPagoLabel[c.pago].toLowerCase()}`,
+    ],
+  ]
 
   return (
     <>
       <PageHead
-        title={`Comprar en ${o.name}`}
-        subtitle={`${unidad.nombre} · ${formatCOP(unidad.precio)}`}
+        title={negociando ? "Tu oferta por la unidad" : "Tu compra en proyecto"}
+        subtitle={`${o.name} · ${unidad}`}
         actions={
           <>
-            <Badge variant={estado === "En mora" ? "info" : "success"}>
-              {estado}
-            </Badge>
-            <BackLink href="/plataforma/mis-ofertas">Mis ofertas</BackLink>
+            <EstadoBadge estado={a.insignia} />
+            {volver}
           </>
         }
       />
 
-      {ocupada && (
-        <Banner tone="warn" title="Esta unidad ya está separada">
-          Otra persona la separó antes. Puedes elegir otra unidad del proyecto o
-          pedir que te avisemos si se libera.
+      {c.estado === "enviada" && (
+        <Banner tone="info" title="Enviaste tu oferta">
+          La constructora tiene {c.vigencia} para responder. Mientras tanto la
+          unidad sigue disponible para otras personas.
         </Banner>
       )}
-      {mora >= 30 ? (
+      {c.estado === "contraoferta" && (
+        <Banner tone="info" title="La constructora te hizo una contraoferta">
+          Tienes 3 días para responder. Si la aceptas, separas la unidad con ese
+          precio.
+        </Banner>
+      )}
+      {a.mora >= 30 ? (
         <Banner tone="warn" title="30 días en mora">
           Con tu asesor armas un nuevo plan de pagos o se cierra la compra según
           el contrato del proyecto.
         </Banner>
-      ) : mora > 0 ? (
-        <Banner tone="warn" title={`Cuota en mora hace ${mora} días`}>
+      ) : a.mora > 0 ? (
+        <Banner tone="warn" title={`Cuota en mora hace ${a.mora} días`}>
           Te avisamos al vencer, a los 5 y a los 15 días. Si llega a 30, armas
           un nuevo plan con tu asesor o se cierra la compra.
         </Banner>
       ) : null}
-      {tiene("retraso") && !entregada && (
+      {a.tiene("retraso") && !a.entregada && (
         <Banner tone="info" title="La constructora cambió la fecha de entrega">
           La obra tiene un retraso. Te avisamos y se aplica lo que dice el
           contrato del proyecto.
         </Banner>
       )}
-      {entregada && (
+      {a.entregada && (
         <Banner tone="ok" title="Recibiste tu unidad">
           Se firmó la escritura, quedó el registro a tu nombre y la entrega con
           acta firmada.
@@ -156,208 +239,309 @@ export function CompraProyecto({ o }: { o: Ofertable }) {
 
       <div className="grid items-start gap-7 lg:grid-cols-[minmax(0,1fr)_340px]">
         <div className="flex flex-col gap-5">
-          <Card className="gap-4">
-            <h2 className="text-[24px]">
-              {!separada
-                ? "1. Separa tu unidad"
-                : !firmado
-                  ? "2. Firma el contrato"
-                  : !cuotasListas && !costos
-                    ? "3. Cuota inicial"
-                    : !costos
-                      ? "4. Costos y cobros"
-                      : "5. Entrega"}
-            </h2>
-
-            {!separada && (
-              <>
-                <p>
-                  Tienes 3 días hábiles para pagar la separación. El dinero va a
-                  la fiducia del proyecto y solo bloquea esta unidad; el
-                  proyecto sigue publicado.
-                </p>
-                <Rows
-                  items={[
-                    ["Unidad", unidad.nombre],
-                    ["Separación (2 %)", formatCOP(v.separacion)],
-                    [
-                      `Cuota inicial (${Math.round(PLAN.cuotaInicial * 100)} % menos la separación)`,
-                      `${PLAN.cuotas} cuotas de ${formatCOP(v.cuota)}`,
-                    ],
-                    ["Al entregar (70 %)", formatCOP(v.entrega)],
-                  ]}
-                />
-                <div className="flex flex-wrap gap-3 max-sm:flex-col">
-                  <Button
-                    disabled={ocupada}
-                    onClick={() => conIdentidad(() => guardarMarca(m("sep")))}
-                  >
-                    Pagar la separación
-                  </Button>
-                  <ContactAdvisorButton />
+          {negociando && (
+            <Card className="gap-4">
+              <h2 className="text-[24px]">
+                {c.estado === "enviada"
+                  ? "Esperas la respuesta"
+                  : "Responde la contraoferta"}
+              </h2>
+              <Rows
+                items={[
+                  ["Precio publicado", formatCOP(c.unidad.precio)],
+                  [
+                    "Tu oferta",
+                    `${formatCOP(c.monto)} · ${diferenciaPct(c.monto, c.unidad.precio)}`,
+                  ],
+                  ...(c.estado === "contraoferta" && c.contra
+                    ? ([
+                        ["Contraoferta", <b key="c">{formatCOP(c.contra)}</b>],
+                      ] as [string, React.ReactNode][])
+                    : []),
+                ]}
+              />
+              {c.estado === "contraoferta" && respondiendo && (
+                <Field
+                  label="Tu nueva oferta"
+                  hint={`Te ${restan === 1 ? "queda" : "quedan"} ${restan} de ${MAX_CONTRAOFERTAS}. ${nueva > 0 ? `${diferenciaPct(nueva, c.unidad.precio)}.` : ""}`}
+                >
+                  {(id) => (
+                    <MoneyInput id={id} value={nueva} onChange={setNueva} />
+                  )}
+                </Field>
+              )}
+              <div className="flex flex-wrap gap-3 max-sm:flex-col">
+                {c.estado === "contraoferta" &&
+                  (respondiendo ? (
+                    <Button
+                      disabled={nueva <= plan.separacion}
+                      onClick={() =>
+                        conIdentidad(() => {
+                          cambiar({
+                            estado: "enviada",
+                            monto: nueva,
+                            contras: {
+                              ...c.contras,
+                              comprador: c.contras.comprador + 1,
+                            },
+                          })
+                          setRespondiendo(false)
+                        })
+                      }
+                    >
+                      Enviar oferta
+                    </Button>
+                  ) : (
+                    <>
+                      <Button
+                        onClick={() =>
+                          conIdentidad(() =>
+                            cambiar({ estado: "acordada", monto: c.contra })
+                          )
+                        }
+                      >
+                        Aceptar contraoferta
+                      </Button>
+                      {restan > 0 && (
+                        <Button
+                          variant="outline"
+                          onClick={() => {
+                            setNueva(
+                              Math.round(
+                                (c.monto + (c.contra ?? c.monto)) / 2_000_000
+                              ) * 1_000_000
+                            )
+                            setRespondiendo(true)
+                          }}
+                        >
+                          Ofrecer otro precio
+                        </Button>
+                      )}
+                    </>
+                  ))}
+                <Button variant="ghost" onClick={() => setRetirar(true)}>
+                  Retirar mi oferta
+                </Button>
+              </div>
+              {c.estado === "enviada" && (
+                <div className="flex flex-col gap-1">
+                  <Demo onClick={() => cambiar({ estado: "acordada" })}>
+                    simular que la constructora acepta
+                  </Demo>
+                  {c.contras.vendedor < MAX_CONTRAOFERTAS && (
+                    <Demo
+                      onClick={() =>
+                        cambiar({
+                          estado: "contraoferta",
+                          contra:
+                            Math.round(
+                              (c.monto + c.unidad.precio) / 2_000_000
+                            ) * 1_000_000,
+                          contras: {
+                            ...c.contras,
+                            vendedor: c.contras.vendedor + 1,
+                          },
+                        })
+                      }
+                    >
+                      simular una contraoferta
+                    </Demo>
+                  )}
+                  <Demo onClick={() => cambiar({ estado: "rechazada" })}>
+                    simular que la rechaza
+                  </Demo>
+                  <Demo onClick={() => cambiar({ estado: "vencida" })}>
+                    simular que venció el plazo
+                  </Demo>
                 </div>
-                <button
-                  type="button"
-                  className={demo}
-                  onClick={() => guardarMarca(m("ocupada"))}
-                >
-                  Demostración: simular que otra persona separó la unidad
-                </button>
-                <button
-                  type="button"
-                  className={demo}
-                  onClick={() => guardarMarca(m("sep-vence"))}
-                >
-                  Demostración: simular que venció el plazo
-                </button>
-              </>
-            )}
+              )}
+            </Card>
+          )}
 
-            {separada && !firmado && (
-              <>
-                <p>
-                  La unidad quedó separada con {formatCOP(v.separacion)}. Firma
-                  el contrato de la constructora con firma digital: tienes 5
-                  días hábiles.
-                </p>
-                <div className="flex flex-wrap gap-3 max-sm:flex-col">
-                  <Button
-                    onClick={() =>
-                      conIdentidad(() => guardarMarca(m("contrato")))
-                    }
-                  >
-                    Firmar el contrato
-                  </Button>
-                  <ContactAdvisorButton />
-                </div>
-                <button
-                  type="button"
-                  className={demo}
-                  onClick={() => guardarMarca(m("contrato-vence"))}
-                >
-                  Demostración: simular que venció el plazo
-                </button>
-              </>
-            )}
+          {!negociando && !a.entregada && (
+            <Card className="gap-4">
+              <h2 className="text-[24px]">
+                {!a.separada
+                  ? "Separa tu unidad"
+                  : !a.firmado
+                    ? "Firma el contrato"
+                    : !a.cuotasListas
+                      ? "Paga la cuota inicial"
+                      : !a.costos
+                        ? "Costos y cobros"
+                        : "Escritura y entrega"}
+              </h2>
 
-            {firmado && !costos && (
-              <>
-                <p>
-                  Pagas la cuota inicial en {PLAN.cuotas} cuotas de{" "}
-                  {formatCOP(v.cuota)}. Cada una se cobra y se recuerda
-                  automáticamente. Llevas <b>{pagadas}</b> de {PLAN.cuotas}.
-                </p>
-                {!cuotasListas && (
+              {!a.separada && (
+                <>
+                  <p>
+                    Tienes 3 días hábiles para pagar {formatCOP(v.separacion)} a
+                    la fiducia del proyecto.{" "}
+                    <b>La unidad se bloquea cuando llega el pago:</b> hasta
+                    entonces otra persona puede separarla.
+                  </p>
+                  <Rows
+                    items={[
+                      ["Precio acordado", formatCOP(c.monto)],
+                      ...planFilas,
+                    ]}
+                  />
+                  <div className="flex flex-wrap gap-3 max-sm:flex-col">
+                    <Button onClick={() => conIdentidad(() => marcar("sep"))}>
+                      Pagar la separación
+                    </Button>
+                    <ContactAdvisorButton />
+                    <Button variant="ghost" onClick={() => setRetirar(true)}>
+                      Ya no la quiero
+                    </Button>
+                  </div>
+                  <div className="flex flex-col gap-1">
+                    <Demo onClick={() => marcar("ocupada")}>
+                      simular que otra persona separó la unidad
+                    </Demo>
+                    <Demo onClick={() => marcar("sep-vence")}>
+                      simular que venció el plazo
+                    </Demo>
+                  </div>
+                </>
+              )}
+
+              {a.separada && !a.firmado && (
+                <>
+                  <p>
+                    La unidad quedó bloqueada a tu nombre con{" "}
+                    {formatCOP(v.separacion)}. Firma el contrato de la
+                    constructora de forma digital: tienes 5 días hábiles.
+                  </p>
                   <div className="flex flex-wrap gap-3 max-sm:flex-col">
                     <Button
+                      onClick={() => conIdentidad(() => marcar("contrato"))}
+                    >
+                      Firmar el contrato
+                    </Button>
+                    <ContactAdvisorButton />
+                  </div>
+                  <Demo onClick={() => marcar("contrato-vence")}>
+                    simular que venció el plazo
+                  </Demo>
+                </>
+              )}
+
+              {a.firmado && !a.cuotasListas && (
+                <>
+                  <p>
+                    Cada cuota es de {formatCOP(v.cuota)} y te la recordamos
+                    antes de que venza. Llevas <b>{a.pagadas}</b> de{" "}
+                    {plan.cuotas}.
+                  </p>
+                  <div className="flex flex-wrap gap-3 max-sm:flex-col">
+                    <Button onClick={() => marcar(`cuota-${a.pagadas + 1}`)}>
+                      Pagar la cuota {a.pagadas + 1}
+                    </Button>
+                    {c.pago !== "contado" && (
+                      <Link
+                        href="/financiacion"
+                        className={buttonVariants({ variant: "outline" })}
+                      >
+                        Pedir mi crédito
+                      </Link>
+                    )}
+                  </div>
+                  <div className="flex flex-col gap-1">
+                    {[5, 15, 30].map((d) => (
+                      <Demo
+                        key={d}
+                        onClick={() => marcar(`mora${d}-${a.pagadas}`)}
+                      >
+                        simular {d} días en mora
+                      </Demo>
+                    ))}
+                    <Demo
                       onClick={() => {
-                        guardarMarca(m(`cuota-${pagadas + 1}`))
+                        for (let k = 1; k <= plan.cuotas; k++)
+                          marcar(`cuota-${k}`)
                       }}
                     >
-                      Pagar la cuota {pagadas + 1}
-                    </Button>
-                    <Link
-                      href="/financiacion"
-                      className={buttonVariants({ variant: "outline" })}
-                    >
-                      Pedir mi crédito
-                    </Link>
+                      pagar las cuotas que faltan
+                    </Demo>
                   </div>
-                )}
-                <div className="flex flex-col gap-1">
-                  {[5, 15, 30].map((d) => (
-                    <button
-                      key={d}
-                      type="button"
-                      className={demo}
-                      onClick={() => guardarMarca(m(`mora${d}-${pagadas}`))}
-                    >
-                      Demostración: simular {d} días en mora
-                    </button>
-                  ))}
-                  <button
-                    type="button"
-                    className={demo}
-                    onClick={() => guardarMarca(m("costos"))}
-                  >
-                    Demostración: simular que el asesor validó los costos
-                  </button>
-                </div>
-              </>
-            )}
+                </>
+              )}
 
-            {costos && !entregada && (
-              <>
-                <p>
-                  El asesor validó los costos y cobros (es obligatorio). La
-                  escritura, el registro y la entrega llegan cuando la obra
-                  termine; la constructora te informa el avance.
-                </p>
-                <button
-                  type="button"
-                  className={demo}
-                  onClick={() => guardarMarca(m("retraso"))}
-                >
-                  Demostración: simular un retraso de obra
-                </button>
-                <button
-                  type="button"
-                  className={demo}
-                  onClick={() => guardarMarca(m("entregada"))}
-                >
-                  Demostración: simular la entrega
-                </button>
-              </>
-            )}
-          </Card>
+              {a.cuotasListas && !a.costos && (
+                <>
+                  <p>
+                    Terminaste la cuota inicial. Antes de la escritura, tu
+                    asesor valida los costos y cobros: es obligatorio.
+                  </p>
+                  <ContactAdvisorButton />
+                  <Demo onClick={() => marcar("costos")}>
+                    simular que el asesor validó los costos
+                  </Demo>
+                </>
+              )}
+
+              {a.costos && (
+                <>
+                  <p>
+                    Los costos ya están validados. Falta pagar el saldo de{" "}
+                    {formatCOP(v.entrega)}, firmar la escritura y recibir la
+                    unidad. La constructora te informa la fecha.
+                  </p>
+                  <div className="flex flex-col gap-1">
+                    <Demo onClick={() => marcar("retraso")}>
+                      simular un retraso de obra
+                    </Demo>
+                    <Demo onClick={() => marcar("entregada")}>
+                      simular la entrega
+                    </Demo>
+                  </div>
+                </>
+              )}
+            </Card>
+          )}
 
           <Card className="gap-3">
             <h3 className="text-2xl">Tu avance</h3>
-            <Timeline
-              items={[
-                {
-                  state: separada ? "done" : "now",
-                  title: "Unidad separada",
-                  text: separada
-                    ? "Con la fiducia del proyecto"
-                    : "Pagas la separación",
-                },
-                {
-                  state: firmado ? "done" : separada ? "now" : "todo",
-                  title: "Contrato firmado",
-                  text: "Contrato de la constructora",
-                },
-                {
-                  state:
-                    costos || cuotasListas ? "done" : firmado ? "now" : "todo",
-                  title:
-                    mora > 0
-                      ? "Cuota inicial · en mora"
-                      : "Cuota inicial al día",
-                  text: `${pagadas} de ${PLAN.cuotas} cuotas pagadas`,
-                },
-                {
-                  state: costos ? "done" : "todo",
-                  title: "Costos validados",
-                  text: "Obligatorio, con tu asesor",
-                },
-                {
-                  state: entregada ? "done" : "todo",
-                  title: "Entregada",
-                  text: "Cuando la obra termina",
-                },
-              ]}
-            />
+            <FlujoOferta actual={a.etapa} rol="comprador" proyecto />
           </Card>
         </div>
+
         <aside className="flex flex-col gap-5">
-          <OfertableCard o={o} extra={[["Tu unidad", unidad.nombre]]} />
-          <Note title="Si necesitas crédito">
-            Se pide antes de la entrega. Si te lo niegan, buscas otra entidad o
-            se cierra según el contrato del proyecto.
-          </Note>
+          <OfertableCard
+            o={o}
+            extra={[
+              ["Tu unidad", unidad],
+              [
+                negociando ? "Tu oferta" : "Precio acordado",
+                formatCOP(c.monto),
+              ],
+              ...(negociando || a.separada ? planFilas : []),
+            ]}
+          />
+          {c.pago !== "contado" && (
+            <Note title="Tu crédito">
+              Se pide antes de la entrega. Si te lo niegan, buscas otra entidad
+              o se cierra según el contrato del proyecto.
+            </Note>
+          )}
         </aside>
       </div>
+
+      <ConfirmDialog
+        open={retirar}
+        onOpenChange={setRetirar}
+        titulo={negociando ? "¿Retirar tu oferta?" : "¿Dejar esta unidad?"}
+        texto="No se te cobra nada y puedes elegir otra unidad cuando quieras."
+        filas={[
+          ["Proyecto", o.name],
+          ["Unidad", unidad],
+        ]}
+        cancelar="Seguir con ella"
+        confirmar={negociando ? "Retirar oferta" : "Dejar la unidad"}
+        destructiva
+        onConfirm={() => cambiar({ estado: "retirada" })}
+      />
     </>
   )
 }

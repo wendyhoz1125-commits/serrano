@@ -29,7 +29,7 @@ Base para pasar a código. Cada flujo dice quién actúa, qué se valida, qué p
 
 ### Decididas el 21 de diciembre de 2026
 
-Salen de `docs/auditoria-flujos.md`. Código y láminas ya reflejan dinero y cierre, publicación, tipos, fotos y exclusividad (bloques 1 y 2). Faltan los demás bloques.
+Salen de `docs/auditoria-flujos.md`. Código y láminas ya reflejan dinero y cierre, publicación, tipos, fotos, exclusividad y compra en proyecto (bloques 1 a 3). Faltan los demás bloques.
 
 | Tema | Decisión |
 | --- | --- |
@@ -152,7 +152,7 @@ No se preguntaron uno por uno: se completaron para que los flujos no tengan huec
 
 | # | Quién | Paso | Reglas y validaciones | Si no pasa o alternativa | Estado y aviso | Pendiente |
 | --- | --- | --- | --- | --- | --- | --- |
-| 1 | Persona | Elige unidad y plan | Unidad disponible y plan de cuotas que configuró el proyecto. Puede ofertar otro precio: la constructora acepta, contraoferta o rechaza, con los plazos del flujo 5. | Unidad separada: ofrece otras o avisarle si se libera. | — |  |
+| 1 | Persona | Elige unidad y plan | Unidad numerada y disponible, con el plan de cuotas que configuró el proyecto. Al precio publicado pasa directo a la separación. Puede ofertar otro precio: la constructora acepta, contraoferta o rechaza, con los plazos del flujo 5. | Unidad separada: ofrece otras o avisarle si se libera. | — |  |
 | 2 | Persona | ¿Paga la separación en 3 días hábiles? | Va a la fiducia del proyecto. Bloquea solo esa unidad; el proyecto sigue publicado. | No: la unidad vuelve a estar disponible. | Unidad separada | P2 |
 | 3 | Persona | ¿Firma el contrato de la unidad? | Contrato de la constructora, firma digital, 5 días hábiles. | No: se devuelve la separación según el contrato del proyecto. | Contrato firmado | P4 |
 | 4 | Persona | ¿Cuota inicial al día? | Cobro y recordatorio automático de cada cuota. | Avisos al vencer y a los 5 y 15 días. A los 30, nuevo plan con el asesor o cierre. | Al día / En mora |  |

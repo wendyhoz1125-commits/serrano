@@ -1,6 +1,9 @@
 "use client"
 
-import { marcaFirmaVendedor } from "@/components/platform/firma-vendedor"
+import {
+  marcaFirmaVendedor,
+  marcaUnidadEntregada,
+} from "@/components/platform/firma-vendedor"
 import { OfertaCard } from "@/components/platform/oferta-card"
 import { Avatar } from "@/components/platform/parts"
 import {
@@ -19,23 +22,27 @@ import { formaPagoLabel, type Publicacion } from "@/lib/ofertas"
     (responder, firmar la promesa, aceptar los costos o ir a la notaría). */
 export function OfertasRecibidas({ p }: { p: Publicacion }) {
   const marcas = useMarcas()
+  const proyecto = p.tipo === "proyecto"
   return (
     <section aria-label="Ofertas" className="flex flex-col gap-3.5">
       {p.ofertas.map((o) => {
         const etapa = etapaVendedor(o)
-        const firma = etapa === 3 || etapa === 4 ? etapa : null
+        const firma = etapa === 3 || (etapa === 4 && !proyecto) ? etapa : null
         const firmo =
           firma !== null && marcas.includes(marcaFirmaVendedor(o.id, firma))
         const cierre =
           etapa === 4 && firmo
             ? avanceCierre(o.id, !!o.financia && o.pago !== "contado", marcas)
             : null
-        const vendida = cierre !== null && !cierre.actual
+        const vendida = proyecto
+          ? etapa === 4 && marcas.includes(marcaUnidadEntregada(o.id))
+          : cierre !== null && !cierre.actual
         const costos = estadoLiquidacion(o.id, marcas)
         /* Ya aceptó los costos y falta el comprador: no le toca nada. */
-        const espera = etapa === 4 && costos.vendedor && !costos.lista
+        const espera =
+          !proyecto && etapa === 4 && costos.vendedor && !costos.lista
         const desiste =
-          o.estado === "aceptada" && cierre === null
+          o.estado === "aceptada" && !proyecto && cierre === null
             ? estadoDesistimiento(
                 claveVenta(p.id, o.id),
                 marcas,
@@ -77,8 +84,8 @@ export function OfertasRecibidas({ p }: { p: Publicacion }) {
                       : espera
                         ? "Aceptaste los costos · falta el comprador"
                         : etapa < 2
-                          ? `${textoEtapa(etapa)} · ${o.plazo}`
-                          : textoEtapa(etapa)
+                          ? `${textoEtapa(etapa, proyecto)} · ${o.plazo}`
+                          : textoEtapa(etapa, proyecto)
             }
             href={`/plataforma/vender/ofertas/${p.id}/${o.id}`}
             continuar={

@@ -35,11 +35,45 @@ export const ETAPAS = [
   },
 ] as const
 
+/** Las 5 etapas al comprar una unidad de proyecto: sin 1 %, 10 % ni promesa. */
+export const ETAPAS_PROYECTO = [
+  {
+    titulo: "Oferta por la unidad",
+    comprador:
+      "Elige la unidad y la toma al precio publicado u ofrece otro precio.",
+    vendedor: "Recibe la oferta con la unidad y la forma de pago.",
+  },
+  {
+    titulo: "Revisión",
+    comprador:
+      "Espera la respuesta. Si hay contraoferta, la acepta, responde con otra o se retira.",
+    vendedor: "La constructora acepta, contraoferta o rechaza.",
+  },
+  {
+    titulo: "Separación",
+    comprador:
+      "Paga la separación en 3 días hábiles a la fiducia del proyecto. Ahí se bloquea la unidad.",
+    vendedor: "Espera el pago. Hasta que llegue, la unidad sigue disponible.",
+  },
+  {
+    titulo: "Contrato de la unidad",
+    comprador: "Firma el contrato de forma digital en 5 días hábiles.",
+    vendedor: "La constructora firma el contrato de forma digital.",
+  },
+  {
+    titulo: "Cuotas y entrega",
+    comprador:
+      "Paga la cuota inicial en cuotas y el saldo al recibir, con recursos propios o crédito.",
+    vendedor:
+      "Informa el avance de la obra. Al terminar escritura, registra y entrega.",
+  },
+] as const
+
 export const NOMBRES_ETAPAS = ETAPAS.map((e) => e.titulo)
 
 /** "Etapa 2 de 5 · Revisión" (la etapa se cuenta desde 0). */
-export const textoEtapa = (etapa: number) =>
-  `Etapa ${etapa + 1} de 5 · ${NOMBRES_ETAPAS[etapa]}`
+export const textoEtapa = (etapa: number, proyecto = false) =>
+  `Etapa ${etapa + 1} de 5 · ${(proyecto ? ETAPAS_PROYECTO : ETAPAS)[etapa].titulo}`
 
 /** Etapa en la que va una oferta del comprador (0 a 4); 5 si la compra terminó. */
 export function etapaComprador(o: MiOferta) {

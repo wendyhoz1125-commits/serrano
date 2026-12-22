@@ -1,6 +1,7 @@
 import type { Metadata } from "next"
 import Link from "@/components/site/link"
 
+import { ComprasProyecto } from "@/components/platform/compras-proyecto"
 import { MisOfertasLista } from "@/components/platform/mis-ofertas-lista"
 import { ComoFunciona, PageHead } from "@/components/platform/parts"
 import { buttonVariants } from "@/components/ui/button"
@@ -23,6 +24,9 @@ export default function Page() {
           </Link>
         }
       />
+      <ComprasProyecto />
+
+      <h2 className="text-2xl">Mis ofertas por usados</h2>
       <ComoFunciona pasos={NOMBRES_ETAPAS} />
 
       <MisOfertasLista />

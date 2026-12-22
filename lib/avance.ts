@@ -34,6 +34,20 @@ export function guardarMarca(marca: string) {
   window.dispatchEvent(new Event(KEY))
 }
 
+/** Quita las marcas que empiezan así: la compra vuelve a empezar. */
+export function borrarMarcas(prefijo: string) {
+  try {
+    localStorage.setItem(
+      KEY,
+      read()
+        .split(",")
+        .filter((m) => m && !m.startsWith(prefijo))
+        .join(",")
+    )
+  } catch {}
+  window.dispatchEvent(new Event(KEY))
+}
+
 export function useMarcas() {
   return useSyncExternalStore(subscribe, read, () => "").split(",")
 }

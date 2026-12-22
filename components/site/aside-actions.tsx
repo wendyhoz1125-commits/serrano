@@ -13,8 +13,10 @@ export function AsideActions({
   offerHref,
   visitHref,
   agendaId,
+  offerLabel = "Hacer una oferta",
 }: {
   offerHref?: string
+  offerLabel?: string
   visitHref?: string
   /** Sin sesión, en lugar de pedir la cuenta se muestra el formulario corto para agendar la visita. */
   agendaId?: string
@@ -32,7 +34,7 @@ export function AsideActions({
             "w-full"
           )}
         >
-          Hacer una oferta
+          {offerLabel}
         </Link>
       </>
     )

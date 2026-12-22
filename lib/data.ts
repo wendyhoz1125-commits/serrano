@@ -31,6 +31,16 @@ export type Typology = {
 
 export type Stage = "Sobre planos" | "En construcción" | "Entrega inmediata"
 
+/** Plan de pago que configura cada proyecto al publicarse. */
+export type PlanPagos = {
+  /** Valor fijo con el que se separa una unidad; hace parte de la cuota inicial. */
+  separacion: number
+  /** Cuota inicial mínima, como parte del precio. */
+  cuotaInicial: number
+  /** Cuotas mensuales en que se paga el resto de la cuota inicial. */
+  cuotas: number
+}
+
 export type Project = {
   id: string
   name: string
@@ -47,6 +57,7 @@ export type Project = {
   description: string
   amenities: string[]
   typologies: Typology[]
+  plan: PlanPagos
   mapPin: { left: number; top: number }
 }
 
@@ -327,7 +338,36 @@ export const projects: Project[] = [
     description:
       "Proyecto de dos torres en Piedecuesta, a pocos minutos del casco urbano y de las principales vías. Apartamentos de dos y tres alcobas, con balcón y zonas comunes pensadas para el día a día de la familia. Hoy está en etapa de planos.",
     amenities: commonAmenities,
-    typologies: typologiesFor(345_000_000),
+    typologies: [
+      {
+        name: "Tipo A",
+        area: 62,
+        beds: 2,
+        baths: 2,
+        price: 345_000_000,
+        description:
+          "Sala-comedor, cocina abierta, zona de ropas, dos alcobas, dos baños y balcón.",
+      },
+      {
+        name: "Tipo B",
+        area: 85,
+        beds: 3,
+        baths: 2,
+        price: 450_000_000,
+        description:
+          "Sala-comedor amplia, cocina independiente, tres alcobas, depósito y balcón.",
+      },
+      {
+        name: "Tipo C",
+        area: 108,
+        beds: 3,
+        baths: 3,
+        price: 590_000_000,
+        description:
+          "Sala-comedor, cocina independiente, tres alcobas, cuarto de servicio y terraza propia.",
+      },
+    ],
+    plan: { separacion: 5_000_000, cuotaInicial: 0.3, cuotas: 24 },
     mapPin: { left: 28, top: 50 },
   },
   {
@@ -347,6 +387,7 @@ export const projects: Project[] = [
       "Torre residencial en Bucaramanga con vista panorámica, apartamentos de dos y tres alcobas y zonas comunes en terraza. La obra avanza según el cronograma.",
     amenities: commonAmenities,
     typologies: typologiesFor(410_000_000),
+    plan: { separacion: 6_000_000, cuotaInicial: 0.3, cuotas: 24 },
     mapPin: { left: 66, top: 24 },
   },
   {
@@ -366,6 +407,7 @@ export const projects: Project[] = [
       "Conjunto terminado en Floridablanca, con apartamentos de tres alcobas listos para habitar y zonas comunes completas.",
     amenities: commonAmenities,
     typologies: typologiesFor(520_000_000),
+    plan: { separacion: 8_000_000, cuotaInicial: 0.3, cuotas: 12 },
     mapPin: { left: 42, top: 34 },
   },
   {
@@ -385,6 +427,7 @@ export const projects: Project[] = [
       "Proyecto de apartamentos compactos en Girón, ideal para primera vivienda, con zonas comunes y buena conexión vial.",
     amenities: commonAmenities,
     typologies: typologiesFor(265_000_000),
+    plan: { separacion: 4_000_000, cuotaInicial: 0.3, cuotas: 36 },
     mapPin: { left: 80, top: 44 },
   },
   {
@@ -404,6 +447,7 @@ export const projects: Project[] = [
       "Torre en construcción cerca de la entrega, con apartamentos de dos y tres alcobas y excelente ubicación.",
     amenities: commonAmenities,
     typologies: typologiesFor(380_000_000),
+    plan: { separacion: 6_000_000, cuotaInicial: 0.3, cuotas: 12 },
     mapPin: { left: 22, top: 68 },
   },
   {
@@ -423,6 +467,7 @@ export const projects: Project[] = [
       "Edificio terminado en el centro de Bucaramanga, con apartamentos de una y dos alcobas listos para habitar.",
     amenities: commonAmenities,
     typologies: typologiesFor(295_000_000),
+    plan: { separacion: 4_000_000, cuotaInicial: 0.3, cuotas: 12 },
     mapPin: { left: 58, top: 72 },
   },
 ]

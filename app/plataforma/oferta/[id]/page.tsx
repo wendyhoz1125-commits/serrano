@@ -2,6 +2,7 @@ import type { Metadata } from "next"
 import { notFound } from "next/navigation"
 
 import { OfferWizard } from "@/components/platform/offer-wizard"
+import { OfertaUnidad } from "@/components/platform/oferta-unidad"
 import { projects, properties } from "@/lib/data"
 import { getOfertable } from "@/lib/ofertas"
 
@@ -16,7 +17,8 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { id } = await params
   const o = getOfertable(id)
-  return { title: o ? `Hacer una oferta · ${o.name}` : "Hacer una oferta" }
+  const accion = o?.kind === "proyecto" ? "Elegir unidad" : "Hacer una oferta"
+  return { title: o ? `${accion} · ${o.name}` : accion }
 }
 
 export default async function Page({
@@ -27,5 +29,5 @@ export default async function Page({
   const { id } = await params
   const o = getOfertable(id)
   if (!o) notFound()
-  return <OfferWizard o={o} />
+  return o.kind === "proyecto" ? <OfertaUnidad o={o} /> : <OfferWizard o={o} />
 }

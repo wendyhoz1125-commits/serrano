@@ -9,7 +9,7 @@ export const metadata: Metadata = { title: "Desistir de la venta" }
 export function generateStaticParams() {
   return publicaciones.flatMap((p) =>
     p.ofertas
-      .filter((o) => o.estado === "aceptada")
+      .filter((o) => p.tipo === "inmueble" && o.estado === "aceptada")
       .map((o) => ({ id: p.id, ofertaId: o.id }))
   )
 }
@@ -22,7 +22,7 @@ export default async function Page({
   const { id, ofertaId } = await params
   const p = getPublicacion(id)
   const o = p?.ofertas.find((x) => x.id === ofertaId)
-  if (!p || !o) notFound()
+  if (!p || !o || p.tipo !== "inmueble") notFound()
   return (
     <Desistimiento
       d={{

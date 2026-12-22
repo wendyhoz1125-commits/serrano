@@ -45,6 +45,7 @@ export function AccountAside({
   title,
   subtitle,
   offerHref,
+  offerLabel,
   visitHref,
   agendaId,
   children,
@@ -57,6 +58,7 @@ export function AccountAside({
   subtitle?: string
   /** Si hay sesión, el botón principal lleva a hacer una oferta. */
   offerHref?: string
+  offerLabel?: string
   /** Si hay sesión, el botón secundario lleva a agendar una visita. */
   visitHref?: string
   children?: React.ReactNode
@@ -76,6 +78,7 @@ export function AccountAside({
       {children}
       <AsideActions
         offerHref={offerHref}
+        offerLabel={offerLabel}
         visitHref={visitHref}
         agendaId={agendaId}
       />

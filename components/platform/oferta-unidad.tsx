@@ -1,0 +1,500 @@
+"use client"
+
+import { Banknote, Landmark, Layers, Tag, Wallet } from "lucide-react"
+import { useRouter } from "next/navigation"
+import { useState } from "react"
+
+import {
+  BackLink,
+  Banner,
+  Field,
+  MoneyInput,
+  Note,
+  OfertableCard,
+  PageHead,
+  RadioTiles,
+  Rows,
+  Stepper,
+} from "@/components/platform/parts"
+import { conIdentidad } from "@/components/site/access-modal"
+import Link from "@/components/site/link"
+import { Button, buttonVariants } from "@/components/ui/button"
+import { Card } from "@/components/ui/card"
+import { Checkbox } from "@/components/ui/checkbox"
+import { Select } from "@/components/ui/input"
+import { borrarMarcas, useMarcas } from "@/lib/avance"
+import { formatCOP } from "@/lib/format"
+import { bloqueoOferta } from "@/lib/negociacion"
+import {
+  diferenciaPct,
+  formaPagoLabel,
+  nombreUnidad,
+  type FormaPago,
+  type Ofertable,
+} from "@/lib/ofertas"
+import {
+  avanceCompra,
+  disponibles,
+  guardarCompra,
+  marcaCompra,
+  montos,
+  opcionesInicial,
+  pct,
+  useCompras,
+} from "@/lib/proyecto-compra"
+
+const pasos = ["Unidad y precio", "Confirmar"]
+const grid =
+  "grid grid-cols-[repeat(auto-fit,minmax(min(100%,max(220px,calc(33%_-_14px))),1fr))] gap-5"
+
+type Modo = "precio" | "oferta"
+
+/** Elegir una unidad del proyecto y separarla al precio publicado u ofrecer otro. */
+export function OfertaUnidad({ o }: { o: Ofertable }) {
+  const router = useRouter()
+  const plan = o.plan!
+  const libres = disponibles(o)
+  const tipologias = o.tipologias ?? []
+  const compra = useCompras()[o.id]
+  const marcas = useMarcas()
+  const abierta = !!compra && !avanceCompra(compra, plan, marcas).cerrada
+  const propio = bloqueoOferta(o.id) === "propio"
+
+  const [paso, setPaso] = useState(0)
+  const [tipo, setTipo] = useState(tipologias[0]?.name ?? "")
+  const [torre, setTorre] = useState(1)
+  const [apto, setApto] = useState("")
+  const [modo, setModo] = useState<Modo>("precio")
+  const [montoEditado, setMonto] = useState<number | null>(null)
+  const [inicial, setInicial] = useState(plan.cuotaInicial)
+  const [pago, setPago] = useState<FormaPago>("credito")
+  const [vigencia, setVigencia] = useState("5 días")
+  const [mensaje, setMensaje] = useState("")
+  const [acepta, setAcepta] = useState(false)
+  const [intento, setIntento] = useState(false)
+
+  const deTorre = libres.filter(
+    (u) => u.tipologia === tipo && u.torre === torre
+  )
+  const unidad = deTorre.find((u) => u.apto === apto) ?? deTorre[0]
+  const ficha = `/proyectos/${o.id}`
+  const ir = `/plataforma/compra-proyecto/${o.id}`
+
+  if (propio || abierta || !unidad)
+    return (
+      <>
+        <PageHead
+          title="Elegir unidad"
+          subtitle={o.name}
+          actions={<BackLink href={ficha}>Volver a la ficha</BackLink>}
+        />
+        <Banner
+          tone="info"
+          title={
+            propio
+              ? "No puedes comprar en tu propio proyecto"
+              : abierta
+                ? "Ya tienes una compra abierta en este proyecto"
+                : "No quedan unidades disponibles"
+          }
+        >
+          {propio
+            ? "Puedes ver las ofertas que recibiste en Mis inmuebles y proyectos."
+            : abierta
+              ? `${nombreUnidad(compra.unidad)}. Termínala o retírate para elegir otra unidad.`
+              : "Mira otros proyectos parecidos."}
+        </Banner>
+        <Link
+          href={
+            propio
+              ? "/plataforma/vender"
+              : abierta
+                ? ir
+                : "/plataforma/proyectos"
+          }
+          className={buttonVariants({ className: "w-fit max-sm:w-full" })}
+        >
+          {propio
+            ? "Ver mis proyectos"
+            : abierta
+              ? "Ver mi compra"
+              : "Ver otros proyectos"}
+        </Link>
+      </>
+    )
+
+  const monto =
+    modo === "precio"
+      ? unidad.precio
+      : (montoEditado ??
+        Math.round((unidad.precio * 0.97) / 1_000_000) * 1_000_000)
+  const errorMonto =
+    monto <= plan.separacion
+      ? "Escribe un valor mayor que la separación."
+      : undefined
+  const v = montos(monto, plan, inicial)
+  const nombre = nombreUnidad(unidad)
+
+  function confirmar() {
+    borrarMarcas(marcaCompra(o.id))
+    guardarCompra({
+      proyecto: o.id,
+      unidad,
+      monto,
+      cuotaInicial: inicial,
+      pago,
+      estado: modo === "precio" ? "acordada" : "enviada",
+      vigencia,
+      contras: { comprador: 0, vendedor: 0 },
+    })
+    router.push(ir)
+  }
+
+  return (
+    <>
+      <PageHead
+        title="Elegir unidad"
+        subtitle={`Paso ${paso + 1} de 2 · ${o.name}`}
+        actions={<BackLink href={ficha}>Volver a la ficha</BackLink>}
+      />
+      <Stepper steps={pasos} now={paso} />
+
+      <div className="grid items-start gap-7 lg:grid-cols-[minmax(0,1fr)_340px]">
+        {paso === 0 ? (
+          <Card key="p0" className="step-in gap-6">
+            <div className="flex flex-col gap-5">
+              <div>
+                <h2 className="text-[24px]">¿Qué unidad quieres?</h2>
+                <p className="mt-1 text-[14px]">
+                  Solo aparecen las que están disponibles: {libres.length} de{" "}
+                  {o.unidades?.length}.
+                </p>
+              </div>
+              <div className={grid}>
+                <Field label="Tipología">
+                  {(id) => (
+                    <Select
+                      id={id}
+                      value={tipo}
+                      onChange={(e) => {
+                        setTipo(e.target.value)
+                        setMonto(null)
+                      }}
+                    >
+                      {tipologias.map((t) => (
+                        <option key={t.name} value={t.name}>
+                          {t.name} · {t.area} m² · {t.beds} hab.
+                        </option>
+                      ))}
+                    </Select>
+                  )}
+                </Field>
+                <Field label="Torre">
+                  {(id) => (
+                    <Select
+                      id={id}
+                      value={String(torre)}
+                      onChange={(e) => {
+                        setTorre(Number(e.target.value))
+                        setMonto(null)
+                      }}
+                    >
+                      {Array.from(
+                        { length: o.torres ?? 1 },
+                        (_, k) => k + 1
+                      ).map((t) => (
+                        <option key={t} value={t}>
+                          Torre {t}
+                        </option>
+                      ))}
+                    </Select>
+                  )}
+                </Field>
+                <Field label="Apartamento">
+                  {(id) => (
+                    <Select
+                      id={id}
+                      value={unidad.apto}
+                      onChange={(e) => {
+                        setApto(e.target.value)
+                        setMonto(null)
+                      }}
+                    >
+                      {deTorre.map((u) => (
+                        <option key={u.apto} value={u.apto}>
+                          {u.apto} · piso {u.piso}
+                        </option>
+                      ))}
+                    </Select>
+                  )}
+                </Field>
+              </div>
+              <Rows
+                items={[
+                  ["Unidad", nombre],
+                  ["Precio publicado", formatCOP(unidad.precio)],
+                ]}
+              />
+            </div>
+
+            <div className="flex flex-col gap-2.5">
+              <b>¿A qué precio?</b>
+              <RadioTiles<Modo>
+                label="Precio"
+                cols={2}
+                value={modo}
+                onChange={setModo}
+                options={[
+                  {
+                    value: "precio",
+                    title: "Precio publicado",
+                    text: "La separas de una vez.",
+                    icon: <Wallet aria-hidden />,
+                  },
+                  {
+                    value: "oferta",
+                    title: "Ofrecer otro",
+                    text: "La constructora responde.",
+                    icon: <Tag aria-hidden />,
+                  },
+                ]}
+              />
+            </div>
+
+            {modo === "oferta" && (
+              <div className={grid}>
+                <Field
+                  label="Tu oferta"
+                  error={intento ? errorMonto : undefined}
+                  hint={`${diferenciaPct(monto, unidad.precio)}.`}
+                >
+                  {(id) => (
+                    <MoneyInput
+                      id={id}
+                      value={monto}
+                      onChange={setMonto}
+                      invalid={intento && !!errorMonto}
+                    />
+                  )}
+                </Field>
+                <Field
+                  label="Tu oferta vale por"
+                  hint="Después de ese plazo se vence sola."
+                >
+                  {(id) => (
+                    <Select
+                      id={id}
+                      value={vigencia}
+                      onChange={(e) => setVigencia(e.target.value)}
+                    >
+                      {["3 días", "5 días", "7 días", "10 días"].map((p) => (
+                        <option key={p}>{p}</option>
+                      ))}
+                    </Select>
+                  )}
+                </Field>
+              </div>
+            )}
+
+            <Field
+              label="Cuota inicial"
+              hint={`El proyecto pide mínimo el ${pct(plan.cuotaInicial)}, en ${plan.cuotas} cuotas.`}
+            >
+              {(id) => (
+                <Select
+                  id={id}
+                  value={String(inicial)}
+                  onChange={(e) => setInicial(Number(e.target.value))}
+                >
+                  {opcionesInicial(plan).map((x) => (
+                    <option key={x} value={String(x)}>
+                      {pct(x)} del precio
+                    </option>
+                  ))}
+                </Select>
+              )}
+            </Field>
+
+            <div className="flex flex-col gap-2.5">
+              <b>¿Cómo pagas el saldo al recibir?</b>
+              <RadioTiles<FormaPago>
+                label="Pago del saldo"
+                value={pago}
+                onChange={setPago}
+                options={[
+                  {
+                    value: "contado",
+                    title: "De contado",
+                    text: "Con recursos propios.",
+                    icon: <Banknote aria-hidden />,
+                  },
+                  {
+                    value: "credito",
+                    title: "Con crédito",
+                    text: "Lo pides antes de la entrega.",
+                    icon: <Landmark aria-hidden />,
+                  },
+                  {
+                    value: "mixto",
+                    title: "Mixto",
+                    text: "Parte propia y parte crédito.",
+                    icon: <Layers aria-hidden />,
+                  },
+                ]}
+              />
+            </div>
+
+            {modo === "oferta" && (
+              <Field label="Mensaje para la constructora (opcional)">
+                {(id) => (
+                  <textarea
+                    id={id}
+                    value={mensaje}
+                    onChange={(e) => setMensaje(e.target.value)}
+                    rows={3}
+                    className="w-full resize-y rounded-lg border border-input bg-background px-3 py-2 text-base outline-none hover:border-primary focus:border-primary focus:ring-[3px] focus:ring-ring/40"
+                  />
+                )}
+              </Field>
+            )}
+
+            <div className="flex items-center justify-between gap-3 border-t border-border pt-5 max-sm:flex-col-reverse max-sm:items-stretch">
+              <Link
+                href={ficha}
+                className={buttonVariants({ variant: "outline" })}
+              >
+                Cancelar
+              </Link>
+              <Button
+                onClick={() => {
+                  setIntento(true)
+                  if (!errorMonto) setPaso(1)
+                }}
+              >
+                Continuar
+              </Button>
+            </div>
+          </Card>
+        ) : (
+          <Card key="p1" className="step-in gap-6">
+            <div>
+              <h2 className="text-[24px]">
+                {modo === "precio" ? "Revisa tu compra" : "Revisa tu oferta"}
+              </h2>
+              <p className="mt-1 text-[14px]">
+                {modo === "precio"
+                  ? "Después pagas la separación. La unidad se bloquea cuando llega el pago."
+                  : "La constructora puede aceptarla, contraofertar o rechazarla."}
+              </p>
+            </div>
+            {(
+              [
+                [
+                  "Unidad",
+                  [
+                    ["Proyecto", o.name],
+                    ["Unidad", nombre],
+                    ["Entrega", o.entrega ?? ""],
+                  ],
+                ],
+                [
+                  "Precio",
+                  modo === "precio"
+                    ? [["Precio publicado", formatCOP(monto)]]
+                    : [
+                        ["Tu oferta", formatCOP(monto)],
+                        ["Precio publicado", formatCOP(unidad.precio)],
+                        ["Vigencia", vigencia],
+                        [
+                          "Mensaje",
+                          mensaje.trim() ? "Incluido" : "Sin mensaje",
+                        ],
+                      ],
+                ],
+                [
+                  "Plan de pago",
+                  [
+                    ["Separación", formatCOP(v.separacion)],
+                    [
+                      `Resto de la cuota inicial (${pct(inicial)})`,
+                      `${plan.cuotas} cuotas de ${formatCOP(v.cuota)}`,
+                    ],
+                    [
+                      "Saldo al recibir",
+                      `${formatCOP(v.entrega)} · ${formaPagoLabel[pago].toLowerCase()}`,
+                    ],
+                  ],
+                ],
+              ] as [string, [string, string][]][]
+            ).map(([titulo, filas]) => (
+              <section
+                key={titulo}
+                className="rounded-xl border border-border p-5"
+              >
+                <div className="mb-1 flex items-center justify-between">
+                  <b className="text-lg">{titulo}</b>
+                  <button
+                    type="button"
+                    onClick={() => setPaso(0)}
+                    className="cursor-pointer font-semibold underline"
+                  >
+                    Cambiar
+                  </button>
+                </div>
+                <Rows items={filas} />
+              </section>
+            ))}
+
+            <label className="flex items-start gap-3">
+              <Checkbox
+                checked={acepta}
+                onCheckedChange={(x) => setAcepta(x === true)}
+                aria-label="Acepto las condiciones"
+              />
+              <span>
+                Entiendo que la unidad sigue disponible para otras personas
+                hasta que pague la separación. Al continuar aceptas los{" "}
+                <a
+                  href="/terminos-de-uso/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-semibold underline"
+                >
+                  términos de uso
+                </a>
+                .
+              </span>
+            </label>
+
+            <div className="flex items-center justify-between gap-3 border-t border-border pt-5 max-sm:flex-col-reverse max-sm:items-stretch">
+              <Button variant="outline" onClick={() => setPaso(0)}>
+                ← Atrás
+              </Button>
+              <Button
+                disabled={!acepta}
+                onClick={() => conIdentidad(confirmar)}
+              >
+                {modo === "precio" ? "Ir a la separación" : "Enviar oferta"}
+              </Button>
+            </div>
+          </Card>
+        )}
+
+        <aside className="flex flex-col gap-5 lg:sticky lg:top-6">
+          <OfertableCard
+            o={o}
+            extra={[
+              ["Tu unidad", nombre],
+              ["Separación", formatCOP(v.separacion)],
+              [`${plan.cuotas} cuotas de`, formatCOP(v.cuota)],
+              ["Saldo al recibir", formatCOP(v.entrega)],
+            ]}
+          />
+          <Note title="La separación hace parte del precio">
+            Se descuenta de la cuota inicial y va a la fiducia del proyecto.
+          </Note>
+        </aside>
+      </div>
+    </>
+  )
+}

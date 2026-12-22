@@ -192,4 +192,17 @@ El cliente quedó en código y en diseño. El administrador, solo en diseño (no
 - **Estados:** una sola lista en ambos lados: Borrador, Validación, Ajustes, Contrato, Publicado, Oculta, Apartada, Vendida, Vencida, Retirada y Rechazado. Ya no hay arriendos.
 - **Láminas del administrador retiradas por repetidas:** 2.9, 10.6, 12.1, 12.2, 12.3, 12.7, 12.8 y 16.8. Los números de láminas de este informe son los de antes del bloque.
 
-Sigue el bloque 3.
+### Bloque 3: cómo quedó
+
+El cliente quedó en código y en diseño. El administrador, solo en diseño.
+
+- **Un solo proceso por unidad:** oferta por la unidad, revisión, separación, contrato de la unidad, cuotas y entrega. En proyectos ya no hay 1 %, 10 % ni promesa.
+- **Un solo plan de pagos:** cada proyecto define separación, cuota inicial y cuotas (`plan` en `lib/data.ts`). Lo leen la ficha, el simulador, la compra, el contrato y la constructora. Los valores actuales son de ejemplo.
+- **Precio:** al precio publicado la persona pasa directo a la separación. Si ofrece otro, la constructora acepta, contraoferta (hasta 3) o rechaza.
+- **Bloqueo:** la unidad se bloquea solo cuando se paga la separación. El proyecto sigue publicado.
+- **Unidades:** se elige un apartamento numerado del inventario y se nombra igual en todas partes: «Tipo B · Torre 1, apto 804».
+- **Compras en proyecto:** salen en Mis ofertas y en el inicio del comprador. Hay una compra abierta por proyecto.
+- **Administrador:** ficha con el plan y el comprador de cada unidad (11.10), oferta (11.14a), contrato (11.14b) y cuotas (11.14). La 7.6 quedó solo para usados.
+- **Inventario de ejemplo:** la numeración y el mayor precio desde el piso 7 son una regla de la demostración (`inventario()` en `lib/ofertas.ts`).
+
+Sigue el bloque 4.

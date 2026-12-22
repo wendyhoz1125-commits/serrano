@@ -133,6 +133,7 @@ const hechas: Record<Publicacion["estado"], number> = {
   "Cambios solicitados": 1,
   Oculta: 3,
   Publicado: 3,
+  Apartada: 3,
   Retirada: 3,
   Vencida: 3,
 }

@@ -66,6 +66,7 @@ const estados: Estado[] = [
   "Firma de contrato",
   "Cambios solicitados",
   "Publicado",
+  "Apartada",
   "Oculta",
   "Vencida",
   "Retirada",
@@ -84,6 +85,7 @@ const etapaPublicacion: Record<Estado, string> = {
   Rechazado: validacion,
   "Firma de contrato": firma,
   Publicado: firma,
+  Apartada: "Venta en curso.",
   Oculta: firma,
   Vencida: "Contrato terminado.",
   Retirada: "Contrato terminado.",
@@ -114,9 +116,10 @@ type Cambios = {
   sesiones: Record<string, SesionFotos>
 }
 
-/** Con una oferta aceptada no se puede editar, ocultar ni retirar: hay que desistir. */
+/** Con una oferta aceptada no se puede editar, ocultar ni retirar: hay que desistir.
+    En un proyecto la oferta es por una unidad: el resto sigue igual. */
 const conOfertaAceptada = (p: Publicacion) =>
-  p.ofertas.some((o) => o.estado === "aceptada")
+  p.tipo === "inmueble" && p.ofertas.some((o) => o.estado === "aceptada")
 
 function acciones(
   p: Publicacion,
@@ -245,6 +248,17 @@ function acciones(
           icon: <Pencil aria-hidden className={ic} />,
         },
         asesor,
+      ]
+    case "Apartada":
+      return [
+        {
+          label: "Ver la venta",
+          href: ofertas,
+          icon: <Tag aria-hidden className={ic} />,
+          principal: true,
+        },
+        asesor,
+        historial,
       ]
     case "Vencida":
       return [{ ...renovar, principal: true }, historial]
@@ -441,9 +455,11 @@ function Tarjeta({ p, cambios }: { p: Publicacion; cambios: Cambios }) {
               href={
                 p.estado === "Rechazado"
                   ? `/plataforma/vender/no-aprobada/${p.id}`
-                  : p.estado === "Vencida" || p.estado === "Retirada"
-                    ? `/plataforma/vender/estado/${p.id}`
-                    : `/plataforma/${p.tipo === "proyecto" ? "proyectos" : "ventas"}/${p.id}`
+                  : p.estado === "Apartada"
+                    ? `/plataforma/vender/ofertas/${p.id}`
+                    : p.estado === "Vencida" || p.estado === "Retirada"
+                      ? `/plataforma/vender/estado/${p.id}`
+                      : `/plataforma/${p.tipo === "proyecto" ? "proyectos" : "ventas"}/${p.id}`
               }
               className="after:absolute after:inset-0 after:rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
             >
@@ -472,7 +488,9 @@ function Tarjeta({ p, cambios }: { p: Publicacion; cambios: Cambios }) {
           </span>
         )}
         {conOfertaAceptada(p) &&
-          (p.estado === "Publicado" || p.estado === "Oculta") && (
+          (p.estado === "Publicado" ||
+            p.estado === "Oculta" ||
+            p.estado === "Apartada") && (
             <span className="text-[14px] text-muted-foreground">
               Tiene una oferta aceptada: no puedes editar, ocultar ni retirar.
               Para salir del negocio debes desistir.

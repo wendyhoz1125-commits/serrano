@@ -2,6 +2,7 @@
 
 import Link from "@/components/site/link"
 import { ContactAdvisorButton } from "@/components/platform/contact-advisor-button"
+import { ComprasProyecto } from "@/components/platform/compras-proyecto"
 import { GraficaOfertas } from "@/components/platform/grafica-ofertas"
 import {
   Calculator,
@@ -210,7 +211,12 @@ export function HomeNew({ conOfertas }: { conOfertas?: boolean }) {
         </svg>
       </header>
 
-      {conOfertas && <GraficaOfertas />}
+      {conOfertas && (
+        <>
+          <GraficaOfertas />
+          <ComprasProyecto />
+        </>
+      )}
 
       <div className="grid gap-6 md:grid-cols-2">
         <Eleccion
