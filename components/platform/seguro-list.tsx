@@ -35,9 +35,24 @@ const NUEVA = "/plataforma/proteccion/cotizar"
 const detalle = (id: string) => `/plataforma/proteccion/solicitud?id=${id}`
 
 const tipos = [
-  { seguro: "hogar", Icon: Home, title: "Seguro de hogar", text: "Tu casa o apartamento y lo de dentro." },
-  { seguro: "vida", Icon: HeartHandshake, title: "Vida deudor", text: "Protege a tu familia de tu crédito." },
-  { seguro: "incendio", Icon: Flame, title: "Incendio y terremoto", text: "La estructura del inmueble." },
+  {
+    seguro: "hogar",
+    Icon: Home,
+    title: "Seguro de hogar",
+    text: "Tu casa o apartamento y lo de dentro.",
+  },
+  {
+    seguro: "vida",
+    Icon: HeartHandshake,
+    title: "Vida deudor",
+    text: "Protege a tu familia de tu crédito.",
+  },
+  {
+    seguro: "incendio",
+    Icon: Flame,
+    title: "Incendio y terremoto",
+    text: "La estructura del inmueble.",
+  },
 ]
 
 function Encabezado({ s, numero }: { s: SolicitudSeguro; numero: string }) {
@@ -55,13 +70,26 @@ function Encabezado({ s, numero }: { s: SolicitudSeguro; numero: string }) {
 }
 
 /** Solicitud en proceso: lo que falta, avance y su acción. */
-function Activa({ s, onDesistir }: { s: SolicitudSeguro; onDesistir: () => void }) {
+function Activa({
+  s,
+  onDesistir,
+}: {
+  s: SolicitudSeguro
+  onDesistir: () => void
+}) {
   const etapa = etapaSeguro(s.estado)
   const accion =
-    s.estado === "falta" ? "Completar ahora" : s.estado === "lista" ? "Ver opciones" : "Ver estado"
+    s.estado === "falta"
+      ? "Completar ahora"
+      : s.estado === "lista"
+        ? "Ver opciones"
+        : "Ver estado"
   return (
     <Card className="lift gap-4 p-5">
-      <Encabezado s={s} numero={`${s.id} · enviada ${s.enviada === "hoy" ? "hoy" : `el ${s.enviada}`}`} />
+      <Encabezado
+        s={s}
+        numero={`${s.id} · enviada ${s.enviada === "hoy" ? "hoy" : `el ${s.enviada}`}`}
+      />
       {s.estado === "falta" && s.falta && (
         <div className="flex items-start gap-3 rounded-xl border-2 border-primary px-4 py-3">
           <CircleAlert aria-hidden className="mt-0.5 size-5 shrink-0" />
@@ -79,7 +107,10 @@ function Activa({ s, onDesistir }: { s: SolicitudSeguro; onDesistir: () => void 
           ["Valor a asegurar", formatCOP(s.valor)],
           ["Protección", s.proteccion],
         ].map(([k, v]) => (
-          <div key={k} className="flex items-baseline justify-between gap-4 py-1">
+          <div
+            key={k}
+            className="flex items-baseline justify-between gap-4 py-1"
+          >
             <dt className="text-muted-foreground">{k}</dt>
             <dd className="text-right font-semibold">{v}</dd>
           </div>
@@ -115,7 +146,10 @@ function Activa({ s, onDesistir }: { s: SolicitudSeguro; onDesistir: () => void 
         <Link href={detalle(s.id)} className={buttonVariants()}>
           {accion}
         </Link>
-        <Link href={detalle(s.id)} className={buttonVariants({ variant: "outline" })}>
+        <Link
+          href={detalle(s.id)}
+          className={buttonVariants({ variant: "outline" })}
+        >
           Ver detalle
         </Link>
         <Button variant="outline" onClick={onDesistir}>
@@ -140,7 +174,10 @@ function Aprobada({ s }: { s: SolicitudSeguro }) {
             ["Pago", p.pago],
             ["Próximo pago", p.proximo],
           ].map(([k, v]) => (
-            <div key={k} className="flex items-baseline justify-between gap-4 py-1">
+            <div
+              key={k}
+              className="flex items-baseline justify-between gap-4 py-1"
+            >
               <dt className="text-muted-foreground">{k}</dt>
               <dd className="text-right font-semibold">{v}</dd>
             </div>
@@ -152,7 +189,10 @@ function Aprobada({ s }: { s: SolicitudSeguro }) {
           <FileText aria-hidden />
           Descargar póliza
         </Button>
-        <Link href={detalle(s.id)} className={buttonVariants({ variant: "outline" })}>
+        <Link
+          href={detalle(s.id)}
+          className={buttonVariants({ variant: "outline" })}
+        >
           Ver detalle
         </Link>
       </div>
@@ -207,9 +247,18 @@ function Vacia() {
             <h3 className="text-xl">Cómo funciona</h3>
             <ol className="grid gap-5 sm:grid-cols-3">
               {[
-                ["Cuéntanos de tu inmueble", "Tus datos, el inmueble y lo que quieres proteger."],
-                ["Un asesor cotiza", "Compara opciones de varias aseguradoras y te llama."],
-                ["Eliges y contratas", "Pagas y descargas tu póliza desde tu cuenta."],
+                [
+                  "Cuéntanos de tu inmueble",
+                  "Tus datos, el inmueble y lo que quieres proteger.",
+                ],
+                [
+                  "Un asesor cotiza",
+                  "Compara opciones de varias aseguradoras y te llama.",
+                ],
+                [
+                  "Eliges y contratas",
+                  "Pagas y descargas tu póliza desde tu cuenta.",
+                ],
               ].map(([t, d], k) => (
                 <li key={t} className="flex items-start gap-3">
                   <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary text-sm font-bold text-primary-foreground">
@@ -233,7 +282,10 @@ function Vacia() {
             <h3 className="text-lg">Ten a la mano</h3>
             <ul className="flex flex-col">
               {tenAMano.map((t) => (
-                <li key={t} className="border-t border-border py-2 first:border-t-0">
+                <li
+                  key={t}
+                  className="border-t border-border py-2 first:border-t-0"
+                >
                   {t}
                 </li>
               ))}
@@ -256,17 +308,26 @@ const filtros: [Filtro, string][] = [
 
 function Cerrada({ s }: { s: SolicitudSeguro }) {
   const seguro =
-    s.titulo === "Vida deudor" ? "vida" : s.titulo === "Incendio y terremoto" ? "incendio" : "hogar"
+    s.titulo === "Vida deudor"
+      ? "vida"
+      : s.titulo === "Incendio y terremoto"
+        ? "incendio"
+        : "hogar"
   return (
     <Card className="lift gap-4 p-5">
       <Encabezado s={s} numero={`${s.id} · enviada el ${s.enviada}`} />
       {s.cierre && (
-        <Motivo titulo={`Motivo: desististe ${s.cierre.fecha === "hoy" ? "hoy" : `el ${s.cierre.fecha}`}`}>
+        <Motivo
+          titulo={`Motivo: desististe ${s.cierre.fecha === "hoy" ? "hoy" : `el ${s.cierre.fecha}`}`}
+        >
           «{s.cierre.motivo}».
         </Motivo>
       )}
       <div className="flex flex-wrap gap-3 max-sm:flex-col">
-        <Link href={`${NUEVA}?seguro=${seguro}`} className={buttonVariants({ variant: "outline" })}>
+        <Link
+          href={`${NUEVA}?seguro=${seguro}`}
+          className={buttonVariants({ variant: "outline" })}
+        >
           Cotizar otra vez
         </Link>
       </div>
@@ -284,7 +345,9 @@ function Contenido() {
   if (vacia || todas.length === 0) return <Vacia />
 
   const activas = todas.filter((s) => esActiva(s.estado))
-  const aprobadas = todas.filter((s) => s.estado === "activa")
+  const aprobadas = todas.filter(
+    (s) => s.estado === "activa" || s.estado === "vencida"
+  )
   const cerradas = todas.filter((s) => s.estado === "cerrada")
   const faltan = activas.filter((s) => s.estado === "falta")
   const kpis: [string, number][] = [
@@ -334,20 +397,27 @@ function Contenido() {
                 onClick={() => setF(v)}
                 className={cn(
                   "h-7 shrink-0 cursor-pointer rounded-md px-3 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground",
-                  f === v && "bg-background text-foreground shadow-[0_0_0_1px_var(--border)]"
+                  f === v &&
+                    "bg-background text-foreground shadow-[0_0_0_1px_var(--border)]"
                 )}
               >
                 {t}
               </button>
             ))}
           </div>
-          {ver("activas") && activas.map((s) => <Activa key={s.id} s={s} onDesistir={() => setDesistir(s)} />)}
-          {ver("aprobadas") && aprobadas.map((s) => <Aprobada key={s.id} s={s} />)}
+          {ver("activas") &&
+            activas.map((s) => (
+              <Activa key={s.id} s={s} onDesistir={() => setDesistir(s)} />
+            ))}
+          {ver("aprobadas") &&
+            aprobadas.map((s) => <Aprobada key={s.id} s={s} />)}
           {ver("cerradas") && cerradas.map((s) => <Cerrada key={s.id} s={s} />)}
           {vacio && (
             <Card className="items-center gap-2 p-8 text-center">
               <h2 className="text-xl">No hay seguros aquí</h2>
-              <p className="text-muted-foreground">Cambia el filtro o cotiza un seguro nuevo.</p>
+              <p className="text-muted-foreground">
+                Cambia el filtro o cotiza un seguro nuevo.
+              </p>
             </Card>
           )}
         </div>
@@ -363,7 +433,10 @@ function Contenido() {
             </Link>
             <ul className="flex flex-col">
               {tipos.map(({ seguro, Icon, title }) => (
-                <li key={seguro} className="border-t border-border first:border-t-0">
+                <li
+                  key={seguro}
+                  className="border-t border-border first:border-t-0"
+                >
                   <Link
                     href={`${NUEVA}?seguro=${seguro}`}
                     className="flex items-center gap-2.5 py-2 font-semibold hover:underline"
@@ -380,8 +453,10 @@ function Contenido() {
               <div className="flex flex-col">
                 <b>Te falta un paso</b>
                 <span className="text-[14px] text-muted-foreground">
-                  {faltan[0].falta.que[0].toUpperCase() + faltan[0].falta.que.slice(1)} para
-                  tu {faltan[0].titulo.toLowerCase()} · {faltan[0].inmueble}.
+                  {faltan[0].falta.que[0].toUpperCase() +
+                    faltan[0].falta.que.slice(1)}{" "}
+                  para tu {faltan[0].titulo.toLowerCase()} ·{" "}
+                  {faltan[0].inmueble}.
                 </span>
               </div>
               <Link href={detalle(faltan[0].id)} className={buttonVariants()}>

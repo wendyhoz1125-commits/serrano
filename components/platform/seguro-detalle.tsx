@@ -18,6 +18,7 @@ import {
 import { Badge } from "@/components/ui/badge"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
+import { guardarMarca, useMarcas } from "@/lib/avance"
 import { formatCOP } from "@/lib/format"
 import {
   cambiarEstadoSeguro,
@@ -38,7 +39,12 @@ const opciones = [
     nombre: "Aseguradora A",
     prima: "$ 96.000",
     deducible: "10 % de la pérdida",
-    coberturas: ["Incendio y terremoto", "Daños por agua", "Robo", "Responsabilidad civil"],
+    coberturas: [
+      "Incendio y terremoto",
+      "Daños por agua",
+      "Robo",
+      "Responsabilidad civil",
+    ],
     recomendada: true,
   },
   {
@@ -52,7 +58,13 @@ const opciones = [
     nombre: "Aseguradora C",
     prima: "$ 112.000",
     deducible: "5 % de la pérdida",
-    coberturas: ["Incendio y terremoto", "Daños por agua", "Robo", "Responsabilidad civil", "Asistencia en el hogar"],
+    coberturas: [
+      "Incendio y terremoto",
+      "Daños por agua",
+      "Robo",
+      "Responsabilidad civil",
+      "Asistencia en el hogar",
+    ],
     recomendada: false,
   },
 ]
@@ -104,7 +116,13 @@ function Requisitos({ falta }: { falta?: string }) {
             className="flex items-baseline justify-between gap-3 border-t border-border py-2 first:border-t-0"
           >
             {pendiente ? <b>{t} (fachada y cocina)</b> : t}
-            <span className={pendiente ? "font-semibold text-foreground" : "text-muted-foreground"}>
+            <span
+              className={
+                pendiente
+                  ? "font-semibold text-foreground"
+                  : "text-muted-foreground"
+              }
+            >
               {pendiente ? "Falta" : "✓ Completo"}
             </span>
           </li>
@@ -116,10 +134,22 @@ function Requisitos({ falta }: { falta?: string }) {
 
 function Estado({ s }: { s: SolicitudSeguro }) {
   const e = s.estado
+  const marcas = useMarcas()
+  const eligio = opcionElegida(marcas, s.id)
+  const pago = marcas.includes(`sg:${s.id}:pago`)
   const items: React.ComponentProps<typeof Timeline>["items"] = [
-    { state: "done", title: "Solicitud enviada", text: s.enviada === "hoy" ? "Hoy" : s.enviada },
     {
-      state: e === "falta" ? "alert" : e === "cotizacion" && s.nueva ? "now" : "done",
+      state: "done",
+      title: "Solicitud enviada",
+      text: s.enviada === "hoy" ? "Hoy" : s.enviada,
+    },
+    {
+      state:
+        e === "falta"
+          ? "alert"
+          : e === "cotizacion" && s.nueva
+            ? "now"
+            : "done",
       title: "Revisión de tus datos",
       text:
         e === "falta"
@@ -129,7 +159,12 @@ function Estado({ s }: { s: SolicitudSeguro }) {
             : "Completa",
     },
     {
-      state: e === "falta" || (e === "cotizacion" && s.nueva) ? "todo" : e === "cotizacion" ? "now" : "done",
+      state:
+        e === "falta" || (e === "cotizacion" && s.nueva)
+          ? "todo"
+          : e === "cotizacion"
+            ? "now"
+            : "done",
       title: "Cotización con aseguradoras",
       text:
         e === "cotizacion" && !s.nueva
@@ -139,14 +174,40 @@ function Estado({ s }: { s: SolicitudSeguro }) {
             : "Pedimos opciones a 3 aseguradoras",
     },
     {
-      state: e === "lista" ? "now" : e === "activa" ? "done" : "todo",
+      state:
+        e === "lista" && eligio === null
+          ? "now"
+          : e === "lista" || e === "activa"
+            ? "done"
+            : "todo",
       title: "Eliges una opción",
-      text: e === "lista" ? "En curso: elige antes del 5 de diciembre" : "Comparas precios y coberturas",
+      text:
+        eligio !== null
+          ? `Elegiste ${opciones[eligio].nombre}`
+          : e === "lista"
+            ? "En curso: elige antes del 5 de diciembre"
+            : "Comparas precios y coberturas",
     },
     {
-      state: e === "activa" ? "done" : "todo",
-      title: "Pagas y se activa tu póliza",
-      text: e === "activa" ? "Tu póliza está activa" : "La descargas desde tu cuenta",
+      state:
+        e === "activa"
+          ? "done"
+          : e === "lista" && eligio !== null
+            ? "now"
+            : "todo",
+      title: "Pagas a la aseguradora",
+      text:
+        pago || e === "activa"
+          ? "Pago recibido por la aseguradora"
+          : "El pago va directo a la aseguradora",
+    },
+    {
+      state: e === "activa" ? "done" : e === "lista" && pago ? "now" : "todo",
+      title: "Tu asesora activa la póliza",
+      text:
+        e === "activa"
+          ? "Tu póliza está activa"
+          : "Carga el número, la vigencia y el documento",
     },
   ]
   return (
@@ -176,7 +237,10 @@ function Falta({ s }: { s: SolicitudSeguro }) {
           ? `Debes ${s.falta.que}. Apenas lo hagas, tu asesora pide las opciones a las aseguradoras.`
           : "Tu asesora necesita un dato más para cotizar."}
       </Banner>
-      <Bloque titulo="Lo que falta" texto="Esto es lo único que necesitamos de ti por ahora.">
+      <Bloque
+        titulo="Lo que falta"
+        texto="Esto es lo único que necesitamos de ti por ahora."
+      >
         {s.falta && (
           <Note title={`Mensaje de Laura, tu asesora · ${s.falta.pedido}`}>
             {s.falta.mensaje}
@@ -192,7 +256,8 @@ function Falta({ s }: { s: SolicitudSeguro }) {
           </span>
           <b>Elige o arrastra tus fotos aquí</b>
           <span className="text-[14px] text-muted-foreground">
-            JPG o PNG, hasta 10 MB cada una. Necesitamos 2: la fachada y la cocina.
+            JPG o PNG, hasta 10 MB cada una. Necesitamos 2: la fachada y la
+            cocina.
           </span>
           <input
             type="file"
@@ -216,7 +281,10 @@ function Falta({ s }: { s: SolicitudSeguro }) {
           </ul>
         )}
         {intento && !listo && (
-          <span role="alert" className="text-[14px] font-semibold text-destructive">
+          <span
+            role="alert"
+            className="text-[14px] font-semibold text-destructive"
+          >
             Sube las 2 fotos para enviarlas.
           </span>
         )}
@@ -235,19 +303,101 @@ function Falta({ s }: { s: SolicitudSeguro }) {
   )
 }
 
+/** Cuál de las opciones eligió la persona (la última marca), o null. */
+function opcionElegida(marcas: string[], id: string) {
+  const ms = marcas.filter((m) => m.startsWith(`sg:${id}:opcion:`))
+  if (!ms.length) return null
+  return Number(ms[ms.length - 1].split(":")[3])
+}
+
 function Lista({ s }: { s: SolicitudSeguro }) {
+  const marcas = useMarcas()
+  const m = (k: string) => `sg:${s.id}:${k}`
+  const eligio = opcionElegida(marcas, s.id)
+  const pago = marcas.includes(m("pago"))
+  const vencen = marcas.includes(m("ovence")) && !marcas.includes(m("recot"))
+  if (vencen)
+    return (
+      <Banner
+        tone="warn"
+        title="Las opciones vencieron"
+        action={
+          <Button
+            onClick={() => {
+              guardarMarca(m("recot"))
+              cambiarEstadoSeguro(s.id, "cotizacion")
+            }}
+          >
+            Cotizar de nuevo
+          </Button>
+        }
+      >
+        No elegiste a tiempo. Tu asesora vuelve a pedir las opciones a las
+        aseguradoras: te responde en 2 días hábiles.
+      </Banner>
+    )
+  if (eligio !== null) {
+    const o = opciones[eligio]
+    return (
+      <>
+        <Banner
+          tone={pago ? "ok" : "info"}
+          title={pago ? "Pago recibido" : `Elegiste ${o.nombre}`}
+        >
+          {pago
+            ? "Tu asesora activa la póliza en máximo 2 días hábiles: carga el número, la vigencia y el documento."
+            : "Falta pagar a la aseguradora. Sin pago no hay cobertura y la solicitud sigue Pendiente."}
+        </Banner>
+        <Bloque
+          titulo="Tu opción"
+          texto="El pago va directo a la aseguradora, no pasa por Serrano."
+        >
+          <Rows
+            items={[
+              ["Aseguradora", o.nombre],
+              ["Prima", `${o.prima} al mes · IVA incluido`],
+              ["Deducible", o.deducible],
+              ["Valor asegurado", formatCOP(s.valor)],
+            ]}
+          />
+          {!pago ? (
+            <div className="flex flex-wrap gap-3 max-sm:flex-col">
+              <Button onClick={() => guardarMarca(m("pago"))}>
+                Pagar a la aseguradora
+              </Button>
+              <Button
+                variant="outline"
+                onClick={() => guardarMarca(m("ovence"))}
+              >
+                Demostración: simular que las opciones vencieron
+              </Button>
+            </div>
+          ) : (
+            <Button
+              variant="outline"
+              className="w-fit max-sm:w-full"
+              onClick={() => cambiarEstadoSeguro(s.id, "activa")}
+            >
+              Demostración: simular que la asesora activó la póliza
+            </Button>
+          )}
+        </Bloque>
+      </>
+    )
+  }
   return (
     <>
       <Banner tone="ok" title="Tu cotización está lista">
         Tienes 3 opciones. Elige la que prefieras; si tienes dudas, llama a tu
-        asesora. Las opciones valen hasta el 5 de diciembre.
+        asesora. Las opciones valen hasta el 5 de diciembre: te recordamos antes
+        y, si vencen, se cotiza de nuevo.
       </Banner>
       <Bloque
         titulo="Elige tu opción"
         texto={`Todas cubren ${s.proteccion.toLowerCase()} por ${formatCOP(s.valor)}.`}
       >
-        <div className="grid gap-4 grid-cols-[repeat(auto-fit,minmax(220px,1fr))]">
-          {opciones.map((o) => (
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(220px,1fr))] gap-4">
+          {opciones.map((o, i) => (
             <article
               key={o.nombre}
               className={cn(
@@ -260,7 +410,9 @@ function Lista({ s }: { s: SolicitudSeguro }) {
                 {o.recomendada && <Badge variant="info">Recomendada</Badge>}
               </div>
               <div>
-                <b className="font-heading text-[28px] leading-tight">{o.prima}</b>
+                <b className="font-heading text-[28px] leading-tight">
+                  {o.prima}
+                </b>
                 <span className="block text-[14px] text-muted-foreground">
                   al mes · IVA incluido
                 </span>
@@ -273,14 +425,17 @@ function Lista({ s }: { s: SolicitudSeguro }) {
                     className="flex items-baseline justify-between gap-3 border-t border-border py-1.5 text-[14px] first:border-t-0"
                   >
                     {c}
-                    <Check aria-hidden className="size-4 shrink-0 text-success" />
+                    <Check
+                      aria-hidden
+                      className="size-4 shrink-0 text-success"
+                    />
                   </li>
                 ))}
               </ul>
               <Button
                 className="mt-auto"
                 variant={o.recomendada ? "default" : "outline"}
-                onClick={() => cambiarEstadoSeguro(s.id, "activa")}
+                onClick={() => guardarMarca(m(`opcion:${i}`))}
               >
                 Elegir esta opción
               </Button>
@@ -297,18 +452,71 @@ function Lista({ s }: { s: SolicitudSeguro }) {
         <span className="text-[14px] text-muted-foreground">
           Valores de ejemplo. El precio final lo confirma la aseguradora.
         </span>
+        <button
+          type="button"
+          className="w-fit cursor-pointer text-left text-sm text-muted-foreground underline"
+          onClick={() => guardarMarca(m("ovence"))}
+        >
+          Demostración: simular que las opciones vencieron
+        </button>
       </Bloque>
     </>
   )
 }
 
 function Activa({ s }: { s: SolicitudSeguro }) {
-  const p = s.poliza ?? polizaPorDefecto
+  const marcas = useMarcas()
+  const eligio = opcionElegida(marcas, s.id)
+  const p =
+    s.poliza ??
+    (eligio !== null
+      ? {
+          ...polizaPorDefecto,
+          aseguradora: opciones[eligio].nombre,
+          pago: `${opciones[eligio].prima} al mes`,
+        }
+      : polizaPorDefecto)
+  const pronto = marcas.includes(`sg:${s.id}:vence-pronto`)
+  const vencida = s.estado === "vencida"
   return (
     <>
-      <Banner tone="ok" title="Tu póliza está activa">
-        {s.inmueble} está protegido desde el inicio de la vigencia.
-      </Banner>
+      {vencida ? (
+        <Banner
+          tone="warn"
+          title="Tu póliza venció"
+          action={
+            <Link
+              href="/plataforma/proteccion/cotizar"
+              className={buttonVariants()}
+            >
+              Cotizar de nuevo
+            </Link>
+          }
+        >
+          {s.inmueble} ya no tiene cobertura con esta póliza. Cotiza otra para
+          volver a estar protegido.
+        </Banner>
+      ) : (
+        <Banner tone="ok" title="Tu póliza está activa">
+          {s.inmueble} está protegido desde el inicio de la vigencia.
+        </Banner>
+      )}
+      {pronto && !vencida && (
+        <Banner
+          tone="warn"
+          title="Tu póliza vence en 30 días"
+          action={
+            <Link
+              href="/plataforma/proteccion/cotizar"
+              className={buttonVariants()}
+            >
+              Renovar
+            </Link>
+          }
+        >
+          Te avisamos con 30 días para que renueves sin quedarte sin cobertura.
+        </Banner>
+      )}
       <Bloque titulo="Tu póliza">
         <Rows
           items={[
@@ -326,6 +534,26 @@ function Activa({ s }: { s: SolicitudSeguro }) {
           </Button>
           <Button variant="outline">Ver mis pagos</Button>
         </div>
+        {!vencida && (
+          <div className="flex flex-col gap-1">
+            {!pronto && (
+              <button
+                type="button"
+                className="w-fit cursor-pointer text-left text-sm text-muted-foreground underline"
+                onClick={() => guardarMarca(`sg:${s.id}:vence-pronto`)}
+              >
+                Demostración: simular el aviso a 30 días del vencimiento
+              </button>
+            )}
+            <button
+              type="button"
+              className="w-fit cursor-pointer text-left text-sm text-muted-foreground underline"
+              onClick={() => guardarMarca(`sg:${s.id}:vencida`)}
+            >
+              Demostración: simular que la póliza venció
+            </button>
+          </div>
+        )}
       </Bloque>
       <Bloque
         titulo="¿Tuviste un daño o un robo?"
@@ -347,10 +575,15 @@ function Detalle() {
   if (!s) {
     return (
       <>
-        <PageHead title="Solicitud de seguro" actions={<BackLink href={LISTA}>Mis seguros</BackLink>} />
+        <PageHead
+          title="Solicitud de seguro"
+          actions={<BackLink href={LISTA}>Mis seguros</BackLink>}
+        />
         <Card className="items-center gap-2 p-8 text-center">
           <h2 className="text-xl">No encontramos esta solicitud</h2>
-          <p className="text-muted-foreground">Revisa el enlace o vuelve a Mis seguros.</p>
+          <p className="text-muted-foreground">
+            Revisa el enlace o vuelve a Mis seguros.
+          </p>
           <Link href={LISTA} className={buttonVariants()}>
             Ir a Mis seguros
           </Link>
@@ -380,20 +613,29 @@ function Detalle() {
               <Banner tone="info" title="Estamos cotizando tu seguro">
                 Pedimos opciones a 3 aseguradoras. Tu asesora te llama en máximo
                 2 días hábiles{s.horario ? `, ${s.horario.toLowerCase()}` : ""}.
+                Si no responde, la reasignamos.
               </Banner>
-              <Bloque titulo="Lo que falta" texto="No te falta nada. Tu solicitud está completa.">
+              <Bloque
+                titulo="Lo que falta"
+                texto="No te falta nada. Tu solicitud está completa."
+              >
                 <Requisitos />
               </Bloque>
             </>
           )}
           {s.estado === "lista" && <Lista s={s} />}
-          {s.estado === "activa" && <Activa s={s} />}
+          {(s.estado === "activa" || s.estado === "vencida") && (
+            <Activa s={s} />
+          )}
           {s.estado === "cerrada" && (
             <Banner
               tone="info"
               title="Esta solicitud se cerró"
               action={
-                <Link href="/plataforma/proteccion/cotizar" className={buttonVariants()}>
+                <Link
+                  href="/plataforma/proteccion/cotizar"
+                  className={buttonVariants()}
+                >
                   Cotizar otra vez
                 </Link>
               }
@@ -418,7 +660,9 @@ function Detalle() {
 
         <aside className="flex flex-col gap-4">
           <Card className="gap-3 p-5">
-            <span className="text-[14px] text-muted-foreground">Tu asesora</span>
+            <span className="text-[14px] text-muted-foreground">
+              Tu asesora
+            </span>
             <div className="flex items-center gap-3">
               <Avatar initials="LG" />
               <div className="flex flex-col">
@@ -444,7 +688,9 @@ function Detalle() {
                 ["Inmueble", s.inmueble],
                 ["Valor a asegurar", formatCOP(s.valor)],
                 ["Protección", s.proteccion],
-                ...(s.horario ? ([["Te llamamos", s.horario]] as [string, string][]) : []),
+                ...(s.horario
+                  ? ([["Te llamamos", s.horario]] as [string, string][])
+                  : []),
               ]}
             />
             {esActiva(s.estado) && (

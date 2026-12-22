@@ -2,13 +2,16 @@
 
 import { useSyncExternalStore } from "react"
 
+import { useMarcas } from "@/lib/avance"
+
 /* Solicitudes de seguro y pólizas de demostración (las mismas de las láminas de Claude Design).
    Las nuevas y los cambios de estado se guardan solo en este navegador; se reemplazan por la API real
    cuando exista el servidor. */
 
 /** falta: espera algo de la persona · cotizacion: la asesora cotiza · lista: hay opciones para elegir ·
  *  activa: póliza vigente · cerrada: terminó sin póliza. */
-export type EstadoSeguro = "falta" | "cotizacion" | "lista" | "activa" | "cerrada"
+export type EstadoSeguro =
+  "falta" | "cotizacion" | "lista" | "activa" | "vencida" | "cerrada"
 
 export type Poliza = {
   numero: string
@@ -118,7 +121,10 @@ export const segurosBase: SolicitudSeguro[] = [
     proteccion: "Saldo del crédito",
     estado: "cerrada",
     enviada: "2 de septiembre",
-    cierre: { fecha: "10 de septiembre", motivo: "Ya tenía una póliza con otra entidad" },
+    cierre: {
+      fecha: "10 de septiembre",
+      motivo: "Ya tenía una póliza con otra entidad",
+    },
   },
 ]
 
@@ -130,6 +136,7 @@ export const estadoSeguro: Record<
   cotizacion: { texto: "Cotizando", variante: "info" },
   lista: { texto: "Pendiente", variante: "warning" },
   activa: { texto: "Activa", variante: "success" },
+  vencida: { texto: "Vencida", variante: "secondary" },
   cerrada: { texto: "Cerrada", variante: "secondary" },
 }
 
@@ -153,12 +160,17 @@ type Guardado = {
   estados: Record<string, EstadoSeguro>
   cierres: Record<string, Cierre>
 }
-let cache: { raw: string; valor: Guardado } = { raw: "", valor: { nuevas: [], estados: {}, cierres: {} } }
+let cache: { raw: string; valor: Guardado } = {
+  raw: "",
+  valor: { nuevas: [], estados: {}, cierres: {} },
+}
 const vacio: Guardado = { nuevas: [], estados: {}, cierres: {} }
 
 function leer(): Guardado {
   try {
-    const raw = [KEY, KEY_ESTADOS, KEY_CIERRES].map((k) => localStorage.getItem(k) ?? "").join("|")
+    const raw = [KEY, KEY_ESTADOS, KEY_CIERRES]
+      .map((k) => localStorage.getItem(k) ?? "")
+      .join("|")
     if (raw !== cache.raw) {
       const n = localStorage.getItem(KEY)
       const e = localStorage.getItem(KEY_ESTADOS)
@@ -187,9 +199,13 @@ function subscribe(cb: () => void) {
   }
 }
 
-function aplicar(lista: SolicitudSeguro[], g: Guardado) {
+function aplicar(lista: SolicitudSeguro[], g: Guardado, marcas: string[] = []) {
   return lista.map((s) => {
-    if (g.cierres[s.id]) return { ...s, estado: "cerrada" as const, cierre: g.cierres[s.id] }
+    if (g.cierres[s.id])
+      return { ...s, estado: "cerrada" as const, cierre: g.cierres[s.id] }
+    const est = g.estados[s.id] ?? s.estado
+    if (est === "activa" && marcas.includes(`sg:${s.id}:vencida`))
+      return { ...s, estado: "vencida" as const }
     return g.estados[s.id] ? { ...s, estado: g.estados[s.id] } : s
   })
 }
@@ -200,14 +216,16 @@ function aplicar(lista: SolicitudSeguro[], g: Guardado) {
  */
 export function useSolicitudesSeguro() {
   const g = useSyncExternalStore(subscribe, leer, () => vacio)
-  return aplicar([...g.nuevas, ...segurosBase], g)
+  const marcas = useMarcas()
+  return aplicar([...g.nuevas, ...segurosBase], g, marcas)
 }
 
 /** Una solicitud por su número (incluye las de ejemplo aunque no se haya enviado ninguna). */
 export function useSolicitudSeguro(id: string | null) {
   const g = useSyncExternalStore(subscribe, leer, () => vacio)
+  const marcas = useMarcas()
   const s = [...g.nuevas, ...segurosBase].find((x) => x.id === id)
-  return s ? aplicar([s], g)[0] : undefined
+  return s ? aplicar([s], g, marcas)[0] : undefined
 }
 
 export function numeroSeguro() {
@@ -229,7 +247,10 @@ export function guardarSeguro(s: SolicitudSeguro) {
 /** Cambia el estado de una solicitud (demostración: subir lo que faltaba, elegir una opción). */
 export function cambiarEstadoSeguro(id: string, estado: EstadoSeguro) {
   try {
-    localStorage.setItem(KEY_ESTADOS, JSON.stringify({ ...leer().estados, [id]: estado }))
+    localStorage.setItem(
+      KEY_ESTADOS,
+      JSON.stringify({ ...leer().estados, [id]: estado })
+    )
   } catch {}
   window.dispatchEvent(new Event(EVENTO))
 }
