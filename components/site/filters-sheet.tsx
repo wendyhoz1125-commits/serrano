@@ -169,6 +169,7 @@ export function FiltersSheet({
                   <option>Apartamento</option>
                   <option>Lote</option>
                   <option>Local comercial</option>
+                  <option>Oficina</option>
                 </Select>
               </Field>
               <Field>

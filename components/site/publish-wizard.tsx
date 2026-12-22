@@ -10,7 +10,7 @@ import { buttonVariants } from "@/components/ui/button"
 import { Field, Input, Label, Select } from "@/components/ui/input"
 import { cn } from "@/lib/utils"
 
-const pasos = ["Datos", "Fotos", "Revisión", "Publicado"]
+const pasos = ["Datos", "Fotos", "Resumen", "Listo"]
 const MIN_FOTOS = 5
 
 type Datos = {
@@ -131,6 +131,7 @@ export function PublishWizard() {
               <option>Apartamento</option>
               <option>Lote</option>
               <option>Local comercial</option>
+              <option>Oficina</option>
             </Select>
           </Campo>
           <Campo label="Ciudad" error={errores.ciudad} id="ciudad">
@@ -277,10 +278,10 @@ export function PublishWizard() {
           <span className="flex size-12 items-center justify-center rounded-full bg-success text-background">
             <Check aria-hidden className="size-6" strokeWidth={3} />
           </span>
-          <h2 className="text-2xl">Tu inmueble quedó en revisión</h2>
+          <h2 className="text-2xl">Recibimos tu inmueble</h2>
           <p>
-            Revisamos los datos y las fotos. Te avisamos por correo cuando
-            esté publicado.
+            Lo validamos de forma automática. Si todo está en orden, firmas el
+            contrato de corretaje y queda publicado.
           </p>
           <Link href="/cuenta?modo=vender" className={buttonVariants()}>
             Ir a mis publicaciones

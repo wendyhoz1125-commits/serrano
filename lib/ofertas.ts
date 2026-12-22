@@ -96,7 +96,7 @@ export type Publicacion = {
   estado:
     | "Publicado"
     | "Oculta"
-    | "En revisión"
+    | "En validación"
     | "Firma de contrato"
     | "Cambios solicitados"
     | "Borrador"
@@ -104,9 +104,12 @@ export type Publicacion = {
     | "Retirada"
     | "Vencida"
   texto: string
-  /** Ajustes que pidió Serrano (solo en «Cambios solicitados»): paso del asistente (0-4, igual en inmuebles y proyectos) y qué corregir. */
+  /** Ajustes que encontró la validación automática (solo en «Cambios solicitados»): paso del asistente (0-4, igual en inmuebles y proyectos) y qué corregir. */
   observaciones?: { paso: number; texto: string }[]
-  revisadoPor?: string
+  /** Cuándo terminó la validación automática. */
+  validadoEl?: string
+  /** Contrato con exclusividad: sale destacado y no se vende por fuera. */
+  exclusiva?: boolean
   /** Días que le quedan al contrato de corretaje (6 meses desde la firma). */
   contratoDias?: number
   vistas?: number
@@ -120,7 +123,7 @@ export const estadoPublicacion: Record<
   { texto: string; variante: "success" | "secondary" | "brand" | "info" }
 > = {
   Borrador: { texto: "Borrador", variante: "secondary" },
-  "En revisión": { texto: "Revisión", variante: "brand" },
+  "En validación": { texto: "Validación", variante: "brand" },
   "Cambios solicitados": { texto: "Ajustes", variante: "info" },
   "Firma de contrato": { texto: "Contrato", variante: "info" },
   Publicado: { texto: "Publicado", variante: "success" },
@@ -139,13 +142,14 @@ export const publicaciones: Publicacion[] = [
     tone: 2,
     tipo: "inmueble",
     estado: "Cambios solicitados",
-    texto: "Serrano pidió 2 ajustes antes de publicar.",
-    revisadoPor: "Laura Gómez, asesora de Serrano · 8 de noviembre",
+    texto:
+      "La validación encontró 2 ajustes. Corrígelos y se publica al firmar.",
+    validadoEl: "8 de noviembre",
     observaciones: [
       {
         paso: 3,
         texto:
-          "Las fotos de la fachada y la sala salen oscuras. Sube fotos con luz de día y la fachada completa.",
+          "La cédula del propietario no se lee bien. Sube una copia más clara.",
       },
       {
         paso: 3,
@@ -162,8 +166,9 @@ export const publicaciones: Publicacion[] = [
     precio: 480_000_000,
     tone: 4,
     tipo: "inmueble",
-    estado: "En revisión",
-    texto: "Enviado el 8 de nov. Estamos validando los documentos.",
+    estado: "En validación",
+    texto:
+      "Enviado hoy. Estamos validando los documentos: suele tardar unos minutos.",
     ofertas: [],
   },
   {
@@ -175,7 +180,7 @@ export const publicaciones: Publicacion[] = [
     tipo: "inmueble",
     estado: "Firma de contrato",
     texto:
-      "Serrano aprobó tu publicación. Firma el contrato de corretaje para que salga en la web.",
+      "Pasó la validación. Firma el contrato de corretaje y queda publicado.",
     ofertas: [],
   },
   {
@@ -187,6 +192,7 @@ export const publicaciones: Publicacion[] = [
     tipo: "inmueble",
     estado: "Publicado",
     texto: "En línea desde el 2 de nov.",
+    exclusiva: true,
     contratoDias: 12,
     vistas: 1240,
     visitas: 4,
@@ -360,8 +366,9 @@ export const publicaciones: Publicacion[] = [
     precioDesde: true,
     tone: 2,
     tipo: "proyecto",
-    estado: "En revisión",
-    texto: "Enviado el 12 de nov. Estamos validando los documentos.",
+    estado: "En validación",
+    texto:
+      "Enviado hoy. Estamos validando los documentos: suele tardar unos minutos.",
     ofertas: [],
   },
   {
@@ -373,7 +380,7 @@ export const publicaciones: Publicacion[] = [
     tone: 3,
     tipo: "proyecto",
     estado: "Borrador",
-    texto: "Llevas 2 de 5 pasos. Faltan contacto, documentos y revisión.",
+    texto: "Llevas 2 de 5 pasos. Faltan contacto, documentos y el envío.",
     ofertas: [],
   },
   {
@@ -385,7 +392,7 @@ export const publicaciones: Publicacion[] = [
     tipo: "inmueble",
     estado: "Rechazado",
     texto:
-      "No se publicó: documentos no válidos. Puedes enviar una publicación nueva.",
+      "No se publicó: el certificado muestra un embargo. Puedes publicarla cuando se levante.",
     ofertas: [],
   },
   {
@@ -570,9 +577,9 @@ export const publicacionesNoAprobadas = [
     precio: 980_000_000,
     enviada: "8 de noviembre",
     cerrada: "9 de noviembre",
-    motivo: "documentos no válidos",
+    motivo: "el certificado de tradición muestra un embargo",
     mensaje:
-      "El certificado de tradición no corresponde al inmueble publicado.",
+      "Con embargo, demanda o extinción de dominio no se puede publicar. Cuando se levante, sube un certificado nuevo.",
   },
 ]
 

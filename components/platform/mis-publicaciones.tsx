@@ -3,6 +3,7 @@
 import Link from "@/components/site/link"
 import { abrirChat } from "@/lib/conversaciones"
 import {
+  Camera,
   ChartColumn,
   CircleAlert,
   Eye,
@@ -17,15 +18,19 @@ import {
 import { useMemo, useState } from "react"
 
 import { ConfirmDialog } from "@/components/platform/confirm-dialog"
+import { DialogoFotos } from "@/components/platform/sesion-fotos"
 import { conIdentidad } from "@/components/site/access-modal"
 import {
   AVISO_DIAS,
+  cancelarFotos,
   fechaCambio,
   mostrarPub,
   ocultarPub,
+  pedirFotos,
   renovarPub,
   retirarPub,
   usePubCambios,
+  volverABorrador,
 } from "@/lib/publicaciones"
 
 import { Photo } from "@/components/photo"
@@ -43,6 +48,7 @@ import {
 } from "@/components/ui/dialog"
 import { Input, Select } from "@/components/ui/input"
 import { formatCOP } from "@/lib/format"
+import { hayFotografo, textoSesion, type SesionFotos } from "@/lib/fotos"
 import {
   estadoPublicacion,
   publicaciones,
@@ -56,7 +62,7 @@ const POR_PAGINA = 10
 
 const estados: Estado[] = [
   "Borrador",
-  "En revisión",
+  "En validación",
   "Firma de contrato",
   "Cambios solicitados",
   "Publicado",
@@ -67,15 +73,15 @@ const estados: Estado[] = [
 ]
 
 const creacion = "Etapa 1 de 3 · Creación."
-const revision = "Etapa 2 de 3 · Revisión."
+const validacion = "Etapa 2 de 3 · Validación."
 const firma = "Etapa 3 de 3 · Firma y publicación."
 
 /** En qué etapa de la publicación va cada estado. */
 const etapaPublicacion: Record<Estado, string> = {
   Borrador: creacion,
-  "En revisión": revision,
-  "Cambios solicitados": revision,
-  Rechazado: revision,
+  "En validación": validacion,
+  "Cambios solicitados": validacion,
+  Rechazado: validacion,
   "Firma de contrato": firma,
   Publicado: firma,
   Oculta: firma,
@@ -104,6 +110,8 @@ type Cambios = {
   pedirRetirar: (p: Publicacion) => void
   pedirRenovar: (p: Publicacion) => void
   verHistorial: (p: Publicacion) => void
+  sesionFotos: (p: Publicacion) => void
+  sesiones: Record<string, SesionFotos>
 }
 
 /** Con una oferta aceptada no se puede editar, ocultar ni retirar: hay que desistir. */
@@ -119,6 +127,8 @@ function acciones(
     pedirRetirar,
     pedirRenovar,
     verHistorial,
+    sesionFotos,
+    sesiones,
   }: Cambios
 ): Accion[] {
   const historial: Accion = {
@@ -137,6 +147,19 @@ function acciones(
     icon: <TriangleAlert aria-hidden className={ic} />,
     peligro: true,
   }
+  /* Solo inmuebles, y solo donde el administrador habilitó el servicio. */
+  const fotos: Accion[] =
+    p.tipo === "inmueble" && hayFotografo(p.ciudad)
+      ? [
+          {
+            label: sesiones[p.id]
+              ? "Cambiar sesión de fotos"
+              : "Pedir sesión de fotos",
+            onClick: () => sesionFotos(p),
+            icon: <Camera aria-hidden className={ic} />,
+          },
+        ]
+      : []
   const bloqueada = conOfertaAceptada(p)
   const porVencer = p.contratoDias !== undefined && p.contratoDias <= AVISO_DIAS
   const ofertas = `/plataforma/vender/ofertas/${p.id}`
@@ -154,6 +177,7 @@ function acciones(
           icon: <TriangleAlert aria-hidden className={ic} />,
           principal: true,
         },
+        ...fotos,
         asesor,
       ]
     case "Borrador":
@@ -167,6 +191,7 @@ function acciones(
           icon: <Pencil aria-hidden className={ic} />,
           principal: true,
         },
+        ...fotos,
         {
           label: "Eliminar borrador",
           onClick: () => pedirEliminar(p),
@@ -174,7 +199,7 @@ function acciones(
           peligro: true,
         },
       ]
-    case "En revisión":
+    case "En validación":
       return [
         {
           label: "Ver estado",
@@ -182,12 +207,12 @@ function acciones(
           icon: <Eye aria-hidden className={ic} />,
           principal: true,
         },
+        ...fotos,
         asesor,
         {
-          label: "Retirar de revisión",
-          href: "#",
-          icon: <TriangleAlert aria-hidden className={ic} />,
-          peligro: true,
+          label: "Volver a borrador",
+          onClick: () => volverABorrador(p.id),
+          icon: <Pencil aria-hidden className={ic} />,
         },
       ]
     case "Firma de contrato":
@@ -203,6 +228,7 @@ function acciones(
           href: `/plataforma/vender/estado/${p.id}`,
           icon: <Eye aria-hidden className={ic} />,
         },
+        ...fotos,
         asesor,
       ]
     case "Rechazado":
@@ -264,6 +290,7 @@ function acciones(
                 href: `/plataforma/publicar/editar-${p.tipo === "proyecto" ? "proyecto" : "inmueble"}`,
                 icon: <Pencil aria-hidden className={ic} />,
               },
+              ...fotos,
               retirar,
             ]),
         historial,
@@ -294,6 +321,7 @@ function acciones(
                 href: `/plataforma/publicar/editar-${p.tipo === "proyecto" ? "proyecto" : "inmueble"}`,
                 icon: <Pencil aria-hidden className={ic} />,
               },
+              ...fotos,
               {
                 label: "Ocultar publicación",
                 onClick: () => ocultar(p.id),
@@ -395,8 +423,13 @@ function resumen(p: Publicacion) {
 function Tarjeta({ p, cambios }: { p: Publicacion; cambios: Cambios }) {
   const nuevas = p.ofertas.filter((o) => o.estado === "nueva").length
   const prog = p.estado === "Borrador" ? progreso(p) : null
+  const sesion = cambios.sesiones[p.id]
+  const terminada =
+    p.estado === "Rechazado" ||
+    p.estado === "Vencida" ||
+    p.estado === "Retirada"
   return (
-    <Card className="relative cursor-pointer flex-row items-center gap-5 p-5 transition-[background-color,box-shadow,transform] duration-150 hover:bg-accent/50 hover:shadow-md hover:ring-foreground/30 active:translate-y-px active:bg-accent active:shadow-none max-sm:flex-col max-sm:items-stretch">
+    <Card className="relative cursor-pointer flex-row items-center gap-5 p-5 transition-[background-color,box-shadow,transform] duration-150 hover:bg-accent/50 hover:shadow-md hover:ring-foreground/30 active:translate-y-px active:bg-accent active:shadow-none has-[details[open]]:z-30 max-sm:flex-col max-sm:items-stretch">
       <div className="relative h-[88px] w-[112px] shrink-0 overflow-hidden rounded-xl max-sm:h-40 max-sm:w-full">
         <Photo tone={p.tone} label={p.nombre} />
       </div>
@@ -420,6 +453,9 @@ function Tarjeta({ p, cambios }: { p: Publicacion; cambios: Cambios }) {
           <Badge variant={estadoPublicacion[p.estado].variante}>
             {estadoPublicacion[p.estado].texto}
           </Badge>
+          {p.exclusiva && p.estado === "Publicado" && (
+            <Badge variant="info">Destacado</Badge>
+          )}
         </div>
         <span className="text-muted-foreground">
           {p.ciudad}
@@ -428,6 +464,13 @@ function Tarjeta({ p, cambios }: { p: Publicacion; cambios: Cambios }) {
           {formatCOP(p.precio)}
         </span>
         <span>{detalle(p)}</span>
+        {sesion && !terminada && (
+          <span className="flex items-center gap-2 text-[14px] text-muted-foreground">
+            <Camera aria-hidden className="size-4 shrink-0" />
+            Sesión de fotos pedida, {textoSesion(sesion)}. Te escribimos para
+            acordar el día.
+          </span>
+        )}
         {conOfertaAceptada(p) &&
           (p.estado === "Publicado" || p.estado === "Oculta") && (
             <span className="text-[14px] text-muted-foreground">
@@ -508,6 +551,7 @@ export function MisPublicaciones() {
   const [aRetirar, setARetirar] = useState<Publicacion | null>(null)
   const [aRenovar, setARenovar] = useState<Publicacion | null>(null)
   const [conHistorial, setConHistorial] = useState<Publicacion | null>(null)
+  const [conFotos, setConFotos] = useState<Publicacion | null>(null)
   const datos = usePubCambios()
   const lista = useMemo<Publicacion[]>(
     () =>
@@ -520,7 +564,14 @@ export function MisPublicaciones() {
             p.estado === "Vencida" &&
             (datos.estados[p.id] ?? p.estado) !== "Vencida"
               ? "Contrato renovado: vuelve a estar en línea."
-              : p.texto,
+              : p.estado === "Firma de contrato" &&
+                  datos.estados[p.id] === "Publicado"
+                ? "En línea desde hoy."
+                : p.estado === "En validación" &&
+                    datos.estados[p.id] === "Borrador"
+                  ? "Volvió a borrador. Tus datos siguen guardados."
+                  : p.texto,
+          exclusiva: datos.exclusivas[p.id] ?? p.exclusiva,
           contratoDias: datos.dias[p.id] ?? p.contratoDias,
         })),
     [datos, eliminadas]
@@ -535,6 +586,8 @@ export function MisPublicaciones() {
     pedirRetirar: setARetirar,
     pedirRenovar: setARenovar,
     verHistorial: setConHistorial,
+    sesionFotos: setConFotos,
+    sesiones: datos.fotos,
   }
 
   const publicadas = lista.filter((p) => p.estado === "Publicado")
@@ -676,6 +729,17 @@ export function MisPublicaciones() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {conFotos && (
+        <DialogoFotos
+          key={conFotos.id}
+          nombre={conFotos.nombre}
+          sesion={datos.fotos[conFotos.id]}
+          onClose={() => setConFotos(null)}
+          onPedir={(s) => pedirFotos(conFotos.id, s)}
+          onCancelar={() => cancelarFotos(conFotos.id)}
+        />
+      )}
 
       <ComoFunciona
         pasos={[

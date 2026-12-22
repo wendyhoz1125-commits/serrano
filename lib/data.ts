@@ -12,6 +12,7 @@ export type Property = {
   parking: number
   tone: number
   code: string
+  /** Contrato con exclusividad: sale de primero en la búsqueda. */
   featured?: boolean
   address: string
   description: string
@@ -183,6 +184,7 @@ export const properties: Property[] = [
     parking: 3,
     tone: 1,
     code: "SR-1051",
+    featured: true,
     address: "Terrazas de Ruitoque, Floridablanca, Santander",
     description:
       "Casa campestre en Terrazas de Ruitoque, con vista a la montaña, piscina privada y zona social. Cuatro alcobas con baño y garaje para tres vehículos.",

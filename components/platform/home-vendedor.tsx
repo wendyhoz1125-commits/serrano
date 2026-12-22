@@ -46,7 +46,7 @@ function Contar({ valor, retraso = 600 }: { valor: number; retraso?: number }) {
 
 /* Las dos publicaciones que muestra el inicio; sus cifras salen de `lib/ofertas.ts`. */
 const publicada = getPublicacion("casa-terrazas-de-ruitoque")!
-const enRevision = getPublicacion("apartamento-cabecera")!
+const enValidacion = getPublicacion("apartamento-cabecera")!
 const vigentes = publicada.ofertas.filter(
   (o) => o.estado !== "vencida" && o.estado !== "rechazada"
 )
@@ -309,29 +309,29 @@ export function HomeVendedor() {
             <div className="flex items-start justify-between gap-3">
               <div className="flex min-w-0 items-center gap-4">
                 <div className="relative size-[84px] shrink-0 overflow-hidden rounded-xl">
-                  <Photo tone={enRevision.tone} label={enRevision.nombre} />
+                  <Photo tone={enValidacion.tone} label={enValidacion.nombre} />
                 </div>
                 <div className="min-w-0">
-                  <h3 className="text-[19px]">Venta: {enRevision.nombre}</h3>
+                  <h3 className="text-[19px]">Venta: {enValidacion.nombre}</h3>
                   <span className="text-muted-foreground">
-                    {enRevision.ciudad}
+                    {enValidacion.ciudad}
                   </span>
                 </div>
               </div>
-              <Badge variant="info">Revisión</Badge>
+              <Badge variant="brand">Validación</Badge>
             </div>
             <Etapas
               items={[
                 { t: "Datos", s: "Listos", estado: "done" },
-                { t: "Fotos", s: "Listas", estado: "done" },
-                { t: "Revisión", estado: "now" },
+                { t: "Documentos", s: "Listos", estado: "done" },
+                { t: "Validación", estado: "now" },
+                { t: "Contrato", estado: "todo" },
                 { t: "Publicado", estado: "todo" },
                 { t: "Ofertas", estado: "todo" },
-                { t: "Cierre", estado: "todo" },
               ]}
             />
             <div className="flex flex-col gap-2">
-              <b>Paso 3 de 6: Revisión</b>
+              <b>Paso 3 de 6: Validación</b>
               <div
                 role="progressbar"
                 aria-valuenow={3}
@@ -345,10 +345,10 @@ export function HomeVendedor() {
             </div>
             <Siguiente
               etiqueta="Siguiente paso"
-              titulo="Estamos revisando tu inmueble"
-              texto="Te avisamos cuando esté publicado. Suele tardar de 1 a 2 días hábiles."
-              accion="Ver mi inmueble"
-              href="/plataforma/vender"
+              titulo="Estamos validando tu inmueble"
+              texto="Es automático y suele tardar unos minutos. Al terminar, firmas el contrato y queda publicado."
+              accion="Ver el estado"
+              href={`/plataforma/vender/estado/${enValidacion.id}`}
             />
           </Card>
         </div>

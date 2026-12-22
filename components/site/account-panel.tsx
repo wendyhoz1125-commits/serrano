@@ -38,7 +38,7 @@ const vender = {
     titulo: "Mis publicaciones",
     cols: ["Inmueble", "Fotos", "Estado"],
     filas: [
-      ["Casa Lagos del Cacique · Bucaramanga", "Fotos subidas", "En revisión"],
+      ["Casa Lagos del Cacique · Bucaramanga", "Fotos subidas", "Validación"],
       ["Casa Terrazas de Ruitoque · Floridablanca", "8 fotos subidas", "Publicado"],
     ],
   },

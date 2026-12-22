@@ -1,5 +1,5 @@
 import type { Metadata } from "next"
-import { BotonFirma } from "@/components/platform/boton-firma"
+import { FirmarYPublicar } from "@/components/platform/exclusividad"
 import { notFound } from "next/navigation"
 import { FileText, ShieldCheck } from "lucide-react"
 
@@ -38,9 +38,9 @@ const firmantes = [
     ini: "SI",
     nombre: "Serrano Inmobiliaria",
     rol: "Corredor",
-    cuando: "Firma después de ti",
+    cuando: "Firma al instante después de ti",
     variante: "secondary",
-    texto: "En espera",
+    texto: "Automática",
   },
 ] as const
 
@@ -69,9 +69,9 @@ export default async function Page({
         }
       />
 
-      <Banner tone="info" title="La publicamos después de tu firma">
-        Serrano ya revisó {proyecto ? "tu proyecto" : "tu inmueble"}. Firma el
-        contrato; después lo publicamos y te avisamos.
+      <Banner tone="info" title="Con tu firma queda publicado">
+        {proyecto ? "Tu proyecto" : "Tu inmueble"} pasó la validación. Firma el
+        contrato y sale en la web de inmediato.
       </Banner>
 
       <div className="grid grid-cols-1 items-start gap-7 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
@@ -92,7 +92,7 @@ export default async function Page({
             <div className="flex min-w-40 flex-1 flex-col">
               <b>Contrato de corretaje.pdf</b>
               <span className="text-[14px] text-muted-foreground">
-                6 páginas · preparado por el asesor de Serrano
+                6 páginas · con tus datos y tu comisión
               </span>
             </div>
             <Button variant="outline" size="sm">
@@ -139,9 +139,8 @@ export default async function Page({
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-5">
-            <ContactAdvisorButton />
-            <BotonFirma href="/plataforma/vender">Firmar contrato</BotonFirma>
+          <div className="flex flex-col gap-5 border-t border-border pt-5">
+            <FirmarYPublicar id={p.id} />
           </div>
         </Card>
 
@@ -170,12 +169,13 @@ export default async function Page({
                 },
                 {
                   state: "todo",
-                  title: "La publicamos",
-                  text: "Después de tu firma; te avisamos",
+                  title: "Publicado",
+                  text: "Al instante, con tu firma",
                 },
               ]}
             />
           </Card>
+          <ContactAdvisorButton />
         </aside>
       </div>
     </>

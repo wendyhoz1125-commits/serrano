@@ -78,6 +78,7 @@ export function HomeSearch() {
             <option>Apartamento</option>
             <option>Lote</option>
             <option>Local comercial</option>
+            <option>Oficina</option>
           </Select>
         </Field>
         <Field className="min-w-[260px] flex-[1_1_280px]">

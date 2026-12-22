@@ -93,7 +93,7 @@ El texto sobre fondos oscuros usa los grises ya presentes: `#e4e7ea` (texto), `#
 - **Confirmaciones (decisiones que no se deshacen):** `ConfirmDialog` (`components/platform/confirm-dialog.tsx`): pregunta, consecuencia, datos en `Rows`, primero el botón que no cambia nada; en móvil sale desde abajo.
 - **Etapas de una oferta:** `FlujoOferta`: solo la etapa en curso abierta; las demás en `<details>` "Qué hace cada parte" (44 px en móvil).
 - **Card de oferta (compra y venta):** `OfertaCard` (`components/platform/oferta-card.tsx`): foto o iniciales; estado; nombre con el tipo debajo y el valor al lado; abajo la etapa y el vencimiento (cerradas: fecha de cierre); botón al frente, **Continuar** si a la persona le toca hacer algo y **Ver** si no. En móvil se apila (foto de 160 px, sin iniciales, botón a todo el ancho).
-- **Estados:** siempre **una palabra**. Ofertas con `EstadoBadge` (Enviada, Nueva, Contraoferta, Aceptada, Rechazada, Vencida, Comprada, Vendida); publicaciones con `estadoPublicacion` de `lib/ofertas.ts` (Borrador, Revisión, Ajustes, Contrato, Publicado, Oculta, Rechazado). La etapa va como texto en la tarjeta, no en la insignia.
+- **Estados:** siempre **una palabra**. Ofertas con `EstadoBadge` (Enviada, Nueva, Contraoferta, Aceptada, Rechazada, Vencida, Comprada, Vendida); publicaciones con `estadoPublicacion` de `lib/ofertas.ts` (Borrador, Validación, Ajustes, Contrato, Publicado, Oculta, Rechazado). La etapa va como texto en la tarjeta, no en la insignia.
 - **Bloques del sitio:** `Container`, `Eyebrow`, `SectionHead`, `CheckList`, `StatCard`, `AccountBand`,
   `PropertyCard`, `ProjectCard`, `Meta`.
 

@@ -2,10 +2,11 @@
 
 import { useSyncExternalStore } from "react"
 
+import type { SesionFotos } from "@/lib/fotos"
 import type { Publicacion } from "@/lib/ofertas"
 import { leerSesion } from "@/lib/session"
 
-/* Cambios del flujo 3 (ocultar, retirar, renovar el contrato) y su historial.
+/* Cambios de cada publicación (firmar, ocultar, retirar, renovar, sesión de fotos) y su historial.
    Demostración: se guardan en este navegador; con el servidor se guardan en la cuenta. */
 type Estado = Publicacion["estado"]
 export type Cambio = { que: string; quien: string; cuando: number }
@@ -14,6 +15,10 @@ type Datos = {
   /** Días que le quedan al contrato de corretaje. */
   dias: Record<string, number>
   historial: Record<string, Cambio[]>
+  /** Sesiones de fotos pedidas. */
+  fotos: Record<string, SesionFotos>
+  /** Firmadas con exclusividad: salen destacadas. */
+  exclusivas: Record<string, boolean>
 }
 
 /** El contrato de corretaje dura 6 meses. */
@@ -22,7 +27,13 @@ export const DIAS_CONTRATO = 180
 export const AVISO_DIAS = 30
 
 const KEY = "serrano:publicaciones"
-const VACIO: Datos = { estados: {}, dias: {}, historial: {} }
+const VACIO: Datos = {
+  estados: {},
+  dias: {},
+  historial: {},
+  fotos: {},
+  exclusivas: {},
+}
 let cache: { raw: string | null; datos: Datos } = { raw: null, datos: VACIO }
 
 function leer(): Datos {
@@ -61,6 +72,46 @@ function subscribe(cb: () => void) {
 
 export const usePubCambios = () =>
   useSyncExternalStore(subscribe, leer, () => VACIO)
+
+/** La firma del contrato publica de inmediato. */
+export function firmarPub(id: string, exclusiva: boolean) {
+  cambiar((d) => {
+    d.estados[id] = "Publicado"
+    d.dias[id] = DIAS_CONTRATO
+    d.exclusivas[id] = exclusiva
+    anotar(
+      d,
+      id,
+      `Firmó el contrato ${exclusiva ? "con" : "sin"} exclusividad y quedó publicado`
+    )
+  })
+}
+
+/** Mientras se valida, el dueño puede volver a editar. */
+export function volverABorrador(id: string) {
+  cambiar((d) => {
+    d.estados[id] = "Borrador"
+    anotar(d, id, "Volvió a borrador")
+  })
+}
+
+export function pedirFotos(id: string, s: SesionFotos) {
+  cambiar((d) => {
+    anotar(
+      d,
+      id,
+      d.fotos[id] ? "Cambió la sesión de fotos" : "Pidió una sesión de fotos"
+    )
+    d.fotos[id] = s
+  })
+}
+
+export function cancelarFotos(id: string) {
+  cambiar((d) => {
+    delete d.fotos[id]
+    anotar(d, id, "Canceló la sesión de fotos")
+  })
+}
 
 export function ocultarPub(id: string) {
   cambiar((d) => {

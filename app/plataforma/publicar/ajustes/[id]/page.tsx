@@ -23,13 +23,17 @@ export default async function Page({
   if (!p?.observaciones?.length) notFound()
   if (p.tipo === "proyecto")
     return (
-      <CrearProyecto editar observaciones={p.observaciones} revisadoPor={p.revisadoPor} />
+      <CrearProyecto
+        editar
+        observaciones={p.observaciones}
+        validadoEl={p.validadoEl}
+      />
     )
   return (
     <CrearInmueble
       editar={p.tipo}
       observaciones={p.observaciones}
-      revisadoPor={p.revisadoPor}
+      validadoEl={p.validadoEl}
     />
   )
 }

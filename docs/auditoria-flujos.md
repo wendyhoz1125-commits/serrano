@@ -178,4 +178,18 @@ Tareas humanas que sí quedan: validar la liquidación, responder créditos y se
 - **Desistimiento:** título y motivos según el rol; se ve en listas y detalle, y pausa pagos y firmas.
 - **Demo:** las dos partes no comparten datos; lo que hace la otra se simula con enlaces «Demostración».
 
-Sigue el bloque 2.
+### Bloque 2: cómo quedó
+
+El cliente quedó en código y en diseño. El administrador, solo en diseño (no tiene código).
+
+- **Publicación:** la IA valida, el propietario firma y se publica en ese momento. El estado «En revisión» pasó a llamarse «Validación».
+- **Excepciones:** el equipo las ve en una sola pantalla, el Inicio del administrador (2.1): embargo, documento con 2 rechazos, matrícula repetida, identidad fallida 3 veces, cambio que no pasó y pago fallido. Cada caso pide responsable y motivo. Nadie puede publicar a mano con un embargo.
+- **Inventario:** el inmueble se crea solo al firmar.
+- **Cambios de propietarios:** se validan y se aplican al instante; queda el historial y solo se atienden los que no pasan.
+- **Contrato:** solo existe el general, con variables y exclusividad. No se edita por publicación.
+- **Fotos:** el propietario pide la sesión al crear, al editar o desde su lista (`lib/fotos.ts`). El administrador marca las ciudades en Zonas geográficas (5.2). Las ciudades actuales son de ejemplo: Bucaramanga, Floridablanca y Girón.
+- **Exclusividad:** misma comisión y plazo; el inmueble sale de primero en la búsqueda y no se puede vender por fuera durante el contrato.
+- **Estados:** una sola lista en ambos lados: Borrador, Validación, Ajustes, Contrato, Publicado, Oculta, Apartada, Vendida, Vencida, Retirada y Rechazado. Ya no hay arriendos.
+- **Láminas del administrador retiradas por repetidas:** 2.9, 10.6, 12.1, 12.2, 12.3, 12.7, 12.8 y 16.8. Los números de láminas de este informe son los de antes del bloque.
+
+Sigue el bloque 3.

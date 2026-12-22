@@ -106,9 +106,8 @@ export function Listing({
             ? a.price - b.price
             : sortKey === "precio-desc"
               ? b.price - a.price
-              : sortKey === "popularidad"
-                ? Number(!!b.featured) - Number(!!a.featured)
-                : 0
+              : /* Los de contrato con exclusividad salen de primero. */
+                Number(!!b.featured) - Number(!!a.featured)
         )
   const sorts = sortOptions[isProjects ? "proyectos" : "inmuebles"]
   const sortLabel = sorts.find(([v]) => v === sortKey)?.[1] ?? sorts[0][1]

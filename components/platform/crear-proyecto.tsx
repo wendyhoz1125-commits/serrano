@@ -47,7 +47,7 @@ const pasos = [
   "Tipologías y precios",
   "Contacto y representante",
   "Documentos y fotos",
-  "Revisión",
+  "Resumen",
 ]
 const PODER = "Poder del representante legal"
 
@@ -259,12 +259,12 @@ const grid2 =
 export function CrearProyecto({
   editar,
   observaciones,
-  revisadoPor,
+  validadoEl,
 }: {
   /** Si se edita un proyecto ya creado: cambia el título y se puede cancelar o regresar. */
   editar?: boolean
   observaciones?: { paso: number; texto: string }[]
-  revisadoPor?: string
+  validadoEl?: string
 }) {
   const [paso, setPaso] = useState(0)
   const [enviado, setEnviado] = useState(false)
@@ -356,7 +356,7 @@ export function CrearProyecto({
     URL.revokeObjectURL(url)
   }
 
-  // 5 · Revisión
+  // 5 · Resumen
   const [declaro, setDeclaro] = useState(false)
 
   useEffect(() => {
@@ -537,6 +537,11 @@ export function CrearProyecto({
           return "Escribe el teléfono del representante legal."
       }
     }
+    if (paso === 3) {
+      const falta = todosDocs.filter(([t, , o]) => o && !subidos[t]).length
+      if (falta)
+        return `Para enviar, sube los documentos obligatorios. ${falta === 1 ? "Falta 1" : `Faltan ${falta}`}.`
+    }
     if (paso === 3 && !aPropio && !subidos[PODER])
       return "Sube el poder firmado por el representante legal."
     if (paso === 4 && !declaro) return "Marca la declaración para enviar."
@@ -592,9 +597,8 @@ export function CrearProyecto({
             <ol aria-label="Estado del proyecto" className="flex flex-col">
               {[
                 ["done", "Enviado", "Hoy"],
-                ["now", "Revisión", "Tarda de 1 a 2 días hábiles"],
-                ["todo", "Firma de contrato", "Firmas el contrato con Serrano"],
-                ["todo", "Publicado", "Tu proyecto aparece en la web"],
+                ["now", "Validación", "Automática, en segundos"],
+                ["todo", "Cambios aplicados", "Se actualiza la publicación"],
               ].map(([s, t, d], k, a) => (
                 <li
                   key={t}
@@ -1447,9 +1451,9 @@ export function CrearProyecto({
           ))}
         </div>
       </section>
-      <Note title="Serrano confirma las condiciones">
-        Al aprobar tu proyecto, tu asesor revisa contigo los precios, los
-        beneficios y las comisiones antes de publicarlo.
+      <Note title="Tú defines las condiciones">
+        Los precios y beneficios se publican como los escribes. La comisión
+        queda en el contrato que firmas.
       </Note>
     </div>,
 
@@ -1457,7 +1461,7 @@ export function CrearProyecto({
     <div key="2" className="flex flex-col gap-[22px]">
       {titulo(
         "Contacto y representante",
-        "Con estos datos te contactamos durante la revisión."
+        "Con estos datos te avisamos y te enviamos el contrato."
       )}
 
       <div className="flex flex-col gap-4">
@@ -1612,7 +1616,7 @@ export function CrearProyecto({
     <div key="3" className="flex flex-col gap-[22px]">
       {titulo(
         "Documentos y fotografías",
-        "Los documentos los usa Serrano para comprobar que el proyecto puede venderse; solo Serrano los ve. Las fotografías son opcionales."
+        "Los validamos de forma automática para comprobar que el proyecto puede venderse; no se publican. Las fotografías son opcionales."
       )}
       <div className="flex flex-col gap-1">
         <b className="text-lg">Del proyecto</b>
@@ -1633,9 +1637,8 @@ export function CrearProyecto({
           )}
       </div>
       <Note title="¿No tienes algún documento?">
-        Puedes enviar el proyecto igual: tu asesor te ayuda a completarlo
-        durante la revisión.
-        {!aPropio && " El poder sí es necesario para enviarlo."}
+        Guarda el borrador y sigue cuando lo tengas. Un asesor puede ayudarte a
+        conseguirlo.
       </Note>
 
       <div className="flex flex-col gap-4">
@@ -1706,10 +1709,10 @@ export function CrearProyecto({
       </div>
     </div>,
 
-    /* 5 · Revisión */
+    /* 5 · Resumen */
     <div key="4" className="flex flex-col gap-[22px]">
       {titulo(
-        "Revisa y envía a Serrano",
+        "Revisa y envía",
         "Mira que todo esté bien. Al enviar, lo validamos de forma automática; con tu firma del contrato queda publicado."
       )}
       <Resumen titulo="Proyecto" paso={0} ir={ir}>
@@ -1854,12 +1857,14 @@ export function CrearProyecto({
             </span>
             <div className="flex flex-col">
               <b id="cp-obs" className="text-lg">
-                Serrano pidió {observaciones.length}{" "}
-                {observaciones.length === 1 ? "ajuste" : "ajustes"} antes de
+                Corrige {observaciones.length}{" "}
+                {observaciones.length === 1 ? "ajuste" : "ajustes"} para
                 publicar
               </b>
-              {revisadoPor && (
-                <span className="text-muted-foreground">{revisadoPor}</span>
+              {validadoEl && (
+                <span className="text-muted-foreground">
+                  Validación automática · {validadoEl}
+                </span>
               )}
             </div>
           </div>
@@ -1939,7 +1944,7 @@ export function CrearProyecto({
               >
                 <TriangleAlert aria-hidden className="mt-0.5 size-5 shrink-0" />
                 <div className="flex flex-col gap-0.5">
-                  <b>Lo que pidió Serrano en este paso</b>
+                  <b>Lo que hay que corregir en este paso</b>
                   <span>{o.texto}</span>
                 </div>
               </div>
@@ -2016,8 +2021,7 @@ export function CrearProyecto({
                 ) : (
                   <>
                     Validamos tu proyecto <b>al instante</b>, firmas el contrato
-                    de corretaje y queda publicado. No hay que esperar una
-                    revisión.
+                    de corretaje y queda publicado. No hay que esperar a nadie.
                   </>
                 )}
               </span>
@@ -2026,7 +2030,7 @@ export function CrearProyecto({
             <Note title="Todo es automático">
               {editar
                 ? "Actualizas tu publicación y envías los cambios. Se validan al instante."
-                : "Creas tu proyecto, lo envías y firmas el contrato. Se publica sin esperar una revisión."}
+                : "Creas tu proyecto, lo envías y firmas el contrato. Se publica sin esperar a nadie."}
             </Note>
           )}
 

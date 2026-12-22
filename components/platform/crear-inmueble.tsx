@@ -2,6 +2,7 @@
 
 import Link from "@/components/site/link"
 import {
+  BriefcaseBusiness,
   Building2,
   Check,
   Download,
@@ -35,7 +36,9 @@ import { Field, Input, Label, Select } from "@/components/ui/input"
 import { COMISIONES, NOTARIALES, RETENCION } from "@/lib/gastos"
 import { ContactAdvisorButton } from "@/components/platform/contact-advisor-button"
 import { PublicarFinal } from "@/components/platform/publicar-final"
+import { PedirFotos } from "@/components/platform/sesion-fotos"
 import { formatCOP } from "@/lib/format"
+import { hayFotografo, textoSesion, type SesionFotos } from "@/lib/fotos"
 import {
   comision,
   IVA,
@@ -50,7 +53,7 @@ const pasos = [
   "Precio y disponibilidad",
   "Contacto y propietario",
   "Documentos y fotos",
-  "Revisión",
+  "Resumen",
 ]
 const PODER = "Poder del propietario"
 export const textarea =
@@ -79,6 +82,7 @@ const tipos = [
     ),
   },
   { v: "Local comercial", Icon: Store },
+  { v: "Oficina", Icon: BriefcaseBusiness },
 ] as const
 
 const zonaSocial = [
@@ -261,13 +265,13 @@ const AÑO_ACTUAL = new Date().getFullYear()
 export function CrearInmueble({
   editar,
   observaciones,
-  revisadoPor,
+  validadoEl,
 }: {
   /** Si se edita algo ya creado: cambia el título y se puede cancelar o regresar. */
   editar?: "inmueble" | "proyecto"
-  /** Ajustes que pidió Serrano: se muestran arriba y en el paso al que corresponden. */
+  /** Ajustes que encontró la validación: se muestran arriba y en el paso al que corresponden. */
   observaciones?: { paso: number; texto: string }[]
-  revisadoPor?: string
+  validadoEl?: string
 }) {
   const [paso, setPaso] = useState(0)
   const [enviado, setEnviado] = useState(false)
@@ -336,6 +340,9 @@ export function CrearInmueble({
 
   // 4 · Documentos y fotografías
   const [fotos, setFotos] = useState<string[]>([])
+  const [sesionPedida, setSesion] = useState<SesionFotos | null>(null)
+  /* Si cambia a una ciudad sin fotógrafo, la sesión no aplica. */
+  const sesion = hayFotografo(ciudad) ? sesionPedida : null
   const [subidos, setSubidos] = useState<Record<string, string>>({
     "Certificado de tradición y libertad": "certificado.pdf",
   })
@@ -361,7 +368,7 @@ export function CrearInmueble({
     URL.revokeObjectURL(url)
   }
 
-  // 5 · Revisión
+  // 5 · Resumen
   const [declaro, setDeclaro] = useState(false)
 
   const fileRef = useRef<HTMLInputElement>(null)
@@ -373,7 +380,8 @@ export function CrearInmueble({
   const esApto = tipo === "Apartamento"
   const esCasa = tipo === "Casa"
   const esLocal = tipo === "Local comercial"
-  const conPiso = esApto || esLocal
+  const esOficina = tipo === "Oficina"
+  const conPiso = esApto || esLocal || esOficina
   const nombre = `${tipo} en ${barrio.trim() || "tu barrio"}`
   const ciudadCorta = ciudad.split(",")[0]
   const aPropio = propio === "Sí"
@@ -450,7 +458,7 @@ export function CrearInmueble({
       if (todosLosDocs.some((t) => resultados[t]?.estado === "bloqueado"))
         return "Con embargo, demanda o extinción de dominio no se puede publicar."
       if (todosLosDocs.some((t) => resultados[t]?.estado === "rechazado"))
-        return "Cambia los documentos marcados: no pasaron la revisión."
+        return "Cambia los documentos marcados: no pasaron la validación."
     }
     if (paso === 4 && !declaro) return "Marca la declaración para enviar."
     return ""
@@ -479,6 +487,7 @@ export function CrearInmueble({
         porcentaje={porcentaje}
         otrosDuenos={nombresOtros}
         conAsesor={quiereAsesor === "Sí" || atiendeVisitas === "No"}
+        fotos={sesion}
       />
     )
   if (enviado) {
@@ -581,6 +590,11 @@ export function CrearInmueble({
             <ul className="flex flex-col">
               {[
                 "Te avisamos por correo y WhatsApp",
+                ...(sesion
+                  ? [
+                      `Sesión de fotos ${textoSesion(sesion)}: te escribimos para acordar el día`,
+                    ]
+                  : []),
                 "Puedes ver el estado cuando quieras",
                 "Si falta algo, te pedimos ajustes aquí",
               ].map((t) => (
@@ -643,7 +657,7 @@ export function CrearInmueble({
           <span className="text-muted-foreground">{archivo ?? d}</span>
           {archivo && resultados[id]?.estado === "ok" && (
             <span className="text-[14px] font-semibold text-success">
-              Revisado: cumple
+              Validado: cumple
             </span>
           )}
           {archivo && resultados[id] && resultados[id].estado !== "ok" && (
@@ -772,7 +786,7 @@ export function CrearInmueble({
         <div
           role="radiogroup"
           aria-label="Tipo de inmueble"
-          className="grid grid-cols-1 gap-3 sm:grid-cols-4 sm:gap-3.5"
+          className="grid grid-cols-1 gap-3 sm:grid-cols-5 sm:gap-3.5"
         >
           {tipos.map(({ v, Icon }) => {
             const on = tipo === v
@@ -1067,7 +1081,8 @@ export function CrearInmueble({
           Información financiera y disponibilidad
         </h2>
         <p className="text-muted-foreground">
-          Tú decides el precio. Serrano te confirma las condiciones al aprobar.
+          Tú decides el precio. Las condiciones quedan en el contrato que
+          firmas.
         </p>
       </div>
 
@@ -1279,7 +1294,7 @@ export function CrearInmueble({
       <div className="flex flex-col gap-1">
         <h2 className="text-[26px] leading-tight">Contacto y propietario</h2>
         <p className="text-muted-foreground">
-          Con estos datos te contactamos durante la revisión.
+          Con estos datos te avisamos y te enviamos el contrato.
         </p>
       </div>
 
@@ -1507,8 +1522,8 @@ export function CrearInmueble({
       <div className="flex flex-col gap-1">
         <h2 className="text-[26px] leading-tight">Documentos y fotografías</h2>
         <p className="text-muted-foreground">
-          Los documentos los usa Serrano para comprobar que puedes vender; solo
-          Serrano los ve. Las fotografías son opcionales.
+          Los validamos de forma automática para comprobar que puedes vender; no
+          se publican. Las fotografías son opcionales.
         </p>
       </div>
 
@@ -1524,7 +1539,7 @@ export function CrearInmueble({
             )}
         </div>
       </div>
-      <Note title="Los revisamos al instante">
+      <Note title="Los validamos al instante">
         Necesitas todos los documentos para enviar. Si alguno no sirve, te
         decimos por qué y subes otro. Tras 2 rechazos puedes pedir ayuda a un
         asesor.
@@ -1600,15 +1615,20 @@ export function CrearInmueble({
                 ? "Puedes enviar sin fotos y subirlas después. La primera que subas es la portada."
                 : `${fotos.length} ${fotos.length === 1 ? "foto" : "fotos"}. La primera es la portada.`}
             </p>
+            <PedirFotos
+              ciudad={ciudad}
+              valor={sesionPedida}
+              onChange={setSesion}
+            />
           </>
         }
       </div>
     </div>,
 
-    /* 5 · Revisión */
+    /* 5 · Resumen */
     <div key="4" className="flex flex-col gap-[22px]">
       <div className="flex flex-col gap-1">
-        <h2 className="text-[26px] leading-tight">Revisa y envía a Serrano</h2>
+        <h2 className="text-[26px] leading-tight">Revisa y envía</h2>
         <p className="text-muted-foreground">
           Mira que todo esté bien. Al enviar, lo validamos de forma automática;
           con tu firma del contrato queda publicado.
@@ -1696,6 +1716,7 @@ export function CrearInmueble({
               "Fotografías",
               fotos.length ? `${fotos.length} subidas` : "Sin fotos por ahora",
             ],
+            ["Fotógrafo", sesion ? `Pedido ${textoSesion(sesion)}` : "No"],
           ]}
         />
       </Resumen>
@@ -1743,12 +1764,14 @@ export function CrearInmueble({
             </span>
             <div className="flex flex-col">
               <b id="ci-obs" className="text-lg">
-                Serrano pidió {observaciones.length}{" "}
-                {observaciones.length === 1 ? "ajuste" : "ajustes"} antes de
+                Corrige {observaciones.length}{" "}
+                {observaciones.length === 1 ? "ajuste" : "ajustes"} para
                 publicar
               </b>
-              {revisadoPor && (
-                <span className="text-muted-foreground">{revisadoPor}</span>
+              {validadoEl && (
+                <span className="text-muted-foreground">
+                  Validación automática · {validadoEl}
+                </span>
               )}
             </div>
           </div>
@@ -1828,7 +1851,7 @@ export function CrearInmueble({
               >
                 <TriangleAlert aria-hidden className="mt-0.5 size-5 shrink-0" />
                 <div className="flex flex-col gap-0.5">
-                  <b>Lo que pidió Serrano en este paso</b>
+                  <b>Lo que hay que corregir en este paso</b>
                   <span>{o.texto}</span>
                 </div>
               </div>
@@ -1905,8 +1928,7 @@ export function CrearInmueble({
                 ) : (
                   <>
                     Validamos tu inmueble <b>al instante</b>, firmas el contrato
-                    de corretaje y queda publicado. No hay que esperar una
-                    revisión.
+                    de corretaje y queda publicado. No hay que esperar a nadie.
                   </>
                 )}
               </span>
@@ -1915,7 +1937,7 @@ export function CrearInmueble({
             <Note title="Todo es automático">
               {editar
                 ? "Actualizas tu publicación y envías los cambios. Se validan al instante."
-                : "Creas tu inmueble, lo envías y firmas el contrato. Se publica sin esperar una revisión."}
+                : "Creas tu inmueble, lo envías y firmas el contrato. Se publica sin esperar a nadie."}
             </Note>
           )}
 

@@ -43,7 +43,7 @@ export const contactos: Contacto[] = [
     id: "a-andres",
     nombre: "Andrés Duarte",
     rol: "asesor",
-    detalle: "Fotografía y publicación",
+    detalle: "Publicación y sesiones de fotos",
   },
   {
     id: "a-mariana",

@@ -29,7 +29,7 @@ Base para pasar a código. Cada flujo dice quién actúa, qué se valida, qué p
 
 ### Decididas el 21 de diciembre de 2026
 
-Salen de `docs/auditoria-flujos.md`. Código y láminas todavía no las reflejan.
+Salen de `docs/auditoria-flujos.md`. Código y láminas ya reflejan dinero y cierre, publicación, tipos, fotos y exclusividad (bloques 1 y 2). Faltan los demás bloques.
 
 | Tema | Decisión |
 | --- | --- |

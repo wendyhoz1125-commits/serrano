@@ -119,15 +119,15 @@ function secciones(p: Publicacion): Seccion[] {
 
 const etapas = [
   ["Enviado", "Tu publicación llegó a Serrano"],
-  ["Revisión", "Tarda de 1 a 2 días hábiles"],
-  ["Firma de contrato", "Firmas el contrato con Serrano"],
-  ["Publicado", "La publicamos después de tu firma"],
+  ["Validación", "Automática, en minutos"],
+  ["Firma de contrato", "Firmas el contrato de corretaje"],
+  ["Publicado", "Al instante, con tu firma"],
 ] as const
 
 /** Cuántas etapas están hechas según el estado. */
 const hechas: Record<Publicacion["estado"], number> = {
   Borrador: 0,
-  "En revisión": 1,
+  "En validación": 1,
   Rechazado: 1,
   "Firma de contrato": 2,
   "Cambios solicitados": 1,
@@ -148,14 +148,14 @@ export default async function Page({
 
   const proyecto = p.tipo === "proyecto"
   const n = hechas[p.estado]
-  const enRevision = p.estado === "En revisión"
+  const enValidacion = p.estado === "En validación"
   const enFirma = p.estado === "Firma de contrato"
 
   return (
     <>
       <PageHead
         title={proyecto ? "Estado del proyecto" : "Estado del inmueble"}
-        subtitle="Aquí ves lo que enviaste y en qué va la revisión. No se puede editar desde esta pantalla."
+        subtitle="Aquí ves lo que enviaste y en qué va. No se puede editar desde esta pantalla."
         actions={
           <BackLink href="/plataforma/vender">
             Mis inmuebles y proyectos
@@ -259,10 +259,10 @@ export default async function Page({
             <div className="flex flex-col gap-0.5">
               <b>Solo lectura</b>
               <span className="text-[14px]">
-                {enRevision
-                  ? "Mientras Serrano revisa no se puede cambiar nada. Si necesita ajustes, te los pide aquí."
+                {enValidacion
+                  ? "Mientras validamos no se puede cambiar nada. Si falta algo, te decimos qué corregir."
                   : enFirma
-                    ? "Serrano ya revisó todo. Falta tu firma en el contrato: la publicamos después. Un asesor te acompaña."
+                    ? "Todo pasó la validación. Firma el contrato y queda publicado."
                     : "Para cambiar algo, usa Editar en Mis inmuebles y proyectos."}
               </span>
             </div>

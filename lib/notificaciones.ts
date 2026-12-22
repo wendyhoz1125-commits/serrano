@@ -49,9 +49,9 @@ export const notificaciones: Notificacion[] = [
   {
     id: "n-ajustes",
     categoria: "publicaciones",
-    titulo: "Serrano pidió 2 ajustes",
+    titulo: "Tu inmueble necesita 2 ajustes",
     detalle:
-      "Casa Villa Campestre necesita nuevas fotos y un certificado de tradición reciente antes de publicarse.",
+      "Casa Villa Campestre necesita una cédula más clara y un certificado de tradición reciente.",
     cuando: "Ayer · 4:30 p. m.",
     grupo: "Ayer",
     href: "/plataforma/publicar/ajustes/casa-villa-campestre",
@@ -78,7 +78,7 @@ export const notificaciones: Notificacion[] = [
     id: "n-publicado",
     categoria: "publicaciones",
     titulo: "Tu inmueble ya está publicado",
-    detalle: "Casa Los Cámbulos aprobó la revisión y ya aparece en la web.",
+    detalle: "Casa Los Cámbulos ya aparece en la web.",
     cuando: "2 nov. · 10:00 a. m.",
     grupo: "Antes",
     href: "/plataforma/ventas/casa-los-cambulos",

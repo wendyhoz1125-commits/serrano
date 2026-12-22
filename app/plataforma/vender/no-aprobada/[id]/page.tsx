@@ -16,7 +16,7 @@ import { Card } from "@/components/ui/card"
 import { formatCOP } from "@/lib/format"
 import { publicacionesNoAprobadas } from "@/lib/ofertas"
 
-export const metadata: Metadata = { title: "Publicación no aprobada" }
+export const metadata: Metadata = { title: "Publicación rechazada" }
 
 export function generateStaticParams() {
   return publicacionesNoAprobadas.map((p) => ({ id: p.id }))
@@ -44,17 +44,16 @@ export default async function Page({
         }
       />
       <Banner tone="warn" title="No pudimos publicar tu inmueble">
-        Motivo: {p.motivo}. Esta publicación quedó cerrada.
+        Motivo: {p.motivo}.
       </Banner>
       <div className="grid items-start gap-7 lg:grid-cols-[minmax(0,1fr)_340px]">
         <Card>
           <div className="flex flex-col gap-1.5 rounded-lg border border-border bg-muted px-4 py-3.5">
-            <b>Mensaje de Serrano</b>
-            <p className="text-[14px]">“{p.mensaje}”</p>
+            <b>Qué pasó</b>
+            <p className="text-[14px]">{p.mensaje}</p>
           </div>
-          <Note title="Puedes enviar una publicación nueva">
-            Revisa los 5 documentos antes de enviarla. Si crees que fue un
-            error, escríbenos.
+          <Note title="¿Crees que es un error?">
+            Pide ayuda a un asesor: revisa tu caso y te responde por el chat.
           </Note>
           <div className="flex flex-wrap gap-3 max-sm:w-full max-sm:flex-col">
             <Link href="/plataforma/publicar" className={buttonVariants()}>
@@ -70,10 +69,10 @@ export default async function Page({
               items={[
                 {
                   state: "done",
-                  title: "Enviado a revisión",
+                  title: "Enviado",
                   text: p.enviada,
                 },
-                { state: "alert", title: "Rechazado", text: p.cerrada },
+                { state: "alert", title: "Validación", text: `Rechazado · ${p.cerrada}` },
                 {
                   state: "todo",
                   title: "Firma de contrato",
