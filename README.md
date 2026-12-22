@@ -76,6 +76,8 @@ pnpm build
 
 El inicio de sesión y el registro se abren en una ventana (`components/site/access-modal.tsx`): cualquier enlace a `/acceso` la abre.
 
+`/cuenta` y `/publicar` son direcciones antiguas: llevan a `/plataforma` y a `/plataforma/publicar`.
+
 ### Dónde cambiar cosas frecuentes
 
 | Qué | Archivo |
@@ -237,7 +239,6 @@ Las reglas que se completaron por coherencia, sin preguntarlas una por una, est�
 
 ## Diferencias conocidas
 
-- **`/cuenta` y `/publicar`** son pantallas anteriores a la plataforma. `/publicar` pide mínimo 5 fotos si la persona elige subirlas, y eso no coincide con la regla de fotos opcionales. El proceso vigente es `/plataforma/publicar`.
 - **El administrador y este sitio no comparten datos todavía.** Cambiar un porcentaje, un plazo, una ciudad o un texto en el administrador no cambia nada aquí: hay que esperar al servidor. Mientras tanto, los valores se mantienen iguales a mano en los dos proyectos.
 - Aquí los plazos se muestran como texto y sus vencimientos se simulan. El cálculo con festivos solo está en el administrador (`lib/festivos.ts`).
 

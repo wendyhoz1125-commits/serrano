@@ -16,7 +16,7 @@ De dónde sale cada dato del inicio y qué se espera en la versión real. **Las 
 | --- | --- | --- |
 | Nombre («Hola, Camila») | Primer nombre guardado al entrar (`serrano:nombre`) | Nombre de la cuenta autenticada |
 | Frase «Así van tus ventas» | Texto fijo | Igual |
-| Botón «Publicar» | Sus dos opciones abren `/publicar` | Cada opción abre su formulario: inmueble o proyecto |
+| Botón «Publicar» | Cada opción abre su formulario: inmueble o proyecto. El de proyecto solo lo ve la constructora | Igual |
 
 ## Requiere tu atención
 
