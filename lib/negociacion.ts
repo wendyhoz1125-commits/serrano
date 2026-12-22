@@ -1,4 +1,5 @@
-import { misOfertas, publicaciones } from "@/lib/ofertas"
+import { esDeCuenta, misOfertas, publicaciones } from "@/lib/ofertas"
+import { leerSesion } from "@/lib/session"
 
 /* Reglas de las ofertas (flujo 5). Demostración: se guardan en este navegador. */
 
@@ -54,7 +55,9 @@ export type Bloqueo = "propio" | "apartado" | "abierta" | null
 
 /** ¿Puede ofertar? El dueño no oferta por lo suyo, el apartado pagado cierra el inmueble y solo cabe una oferta abierta por persona. */
 export function bloqueoOferta(inmuebleId: string): Bloqueo {
-  if (publicaciones.some((p) => p.id === inmuebleId)) return "propio"
+  const { tipo } = leerSesion()
+  if (publicaciones.some((p) => p.id === inmuebleId && esDeCuenta(p, tipo)))
+    return "propio"
   if (estaApartado(inmuebleId)) return "apartado"
   if (leer(CLAVE_MIAS).includes(inmuebleId) || conRespuesta(inmuebleId))
     return "abierta"

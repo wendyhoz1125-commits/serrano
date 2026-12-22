@@ -5,42 +5,50 @@ import { Card } from "@/components/ui/card"
 import { getPublicacion } from "@/lib/ofertas"
 import { cn } from "@/lib/utils"
 
-/* Los inmuebles son los de `publicaciones`; el paso de cada uno es de demostración. */
-const PASOS = [
+/* Los inmuebles y proyectos son los de `publicaciones`; el paso de cada uno es de demostración. */
+const pasos = (tercero: string) => [
   { n: 1, t: "Fotos", color: "var(--foreground)" },
   { n: 2, t: "Documentos", color: "var(--muted-foreground)" },
   {
     n: 3,
-    t: "Paz y salvo",
+    t: tercero,
     color: "color-mix(in srgb, var(--foreground) 20%, transparent)",
   },
 ]
-const INMUEBLES = (
-  [
+const lista = (l: [string, number][]) =>
+  l.map(([id, paso]) => ({ nombre: getPublicacion(id)!.nombre, paso }))
+const INMUEBLES = lista([
+   
     ["casa-san-juan-de-giron", 1],
     ["apartamento-el-prado", 2],
     ["casa-pie-de-cuesta", 3],
-  ] as const
-).map(([id, paso]) => ({ nombre: getPublicacion(id)!.nombre, paso }))
+])
+const PROYECTOS = lista([
+  ["altos-de-la-colina", 2],
+  ["mirador-de-floridablanca", 3],
+])
 
-export function PreparaInmuebles() {
-  const total = INMUEBLES.length
+export function PreparaInmuebles({ constructora }: { constructora: boolean }) {
+  const items = constructora ? PROYECTOS : INMUEBLES
+  const que = constructora ? "proyectos" : "inmuebles"
+  const PASOS = pasos(constructora ? "Licencia" : "Paz y salvo")
+  const total = items.length
   const cuenta = PASOS.map(
-    (p) => INMUEBLES.filter((i) => i.paso === p.n).length
+    (p) => items.filter((i) => i.paso === p.n).length
   )
   const inicios = cuenta.map(
     (_, i) => (cuenta.slice(0, i).reduce((a, b) => a + b, 0) / total) * 100
   )
   return (
     <Card className="gap-4">
-      <h3 className="text-2xl">Prepara tus inmuebles</h3>
+      <h3 className="text-2xl">Prepara tus {que}</h3>
       <div className="flex items-center gap-4">
         <svg
           width="112"
           height="112"
           viewBox="0 0 112 112"
           role="img"
-          aria-label={`${total} inmuebles: ${PASOS.map((p, i) => `${cuenta[i]} en el paso ${p.n}`).join(", ")}`}
+          aria-label={`${total} ${que}: ${PASOS.map((p, i) => `${cuenta[i]} en el paso ${p.n}`).join(", ")}`}
           className="shrink-0"
         >
           {PASOS.map((p, i) => {
@@ -80,7 +88,7 @@ export function PreparaInmuebles() {
             fontSize="11"
             fill="var(--muted-foreground)"
           >
-            inmuebles
+            {que}
           </text>
         </svg>
         <ul className="flex flex-1 flex-col">
@@ -100,7 +108,7 @@ export function PreparaInmuebles() {
         </ul>
       </div>
       <ul className="flex flex-col">
-        {INMUEBLES.map((i) => (
+        {items.map((i) => (
           <li
             key={i.nombre}
             className="flex items-center justify-between gap-3 border-t border-border py-2.5"

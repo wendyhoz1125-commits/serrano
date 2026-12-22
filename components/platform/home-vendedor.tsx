@@ -56,8 +56,10 @@ function Contar({ valor, retraso = 600 }: { valor: number; retraso?: number }) {
 
 /* Las dos publicaciones que muestra el inicio: la que recibe ofertas y la más
    reciente que va en camino (la última creada o, si no hay, la de ejemplo). */
-const CON_OFERTAS = "casa-terrazas-de-ruitoque"
-const EN_CAMINO = "apartamento-el-prado"
+const EJEMPLOS = {
+  propietario: ["casa-terrazas-de-ruitoque", "apartamento-el-prado"],
+  constructora: ["reserva-de-piedecuesta", "mirador-de-floridablanca"],
+}
 
 const vistas = [14, 18, 22, 16, 28, 34, 30, 26, 38, 44, 40, 36, 48, 54]
 
@@ -134,19 +136,26 @@ export function HomeVendedor() {
   const primero = nombre ? nombre.charAt(0).toUpperCase() + nombre.slice(1) : ""
   const max = Math.max(...vistas)
   const publicar = useOpcionesPublicar()
-  const comision = COMISIONES[useTipoCliente()].urbano
+  const tipo = useTipoCliente()
+  const [conOfertas, enCaminoId] = EJEMPLOS[tipo]
+  const constructora = tipo === "constructora"
+  const que = constructora ? "proyecto" : "inmueble"
+  const comision = COMISIONES[tipo].urbano
   const gastos = gastosVendedor(comision).total
 
   /* Lo que se envió antes de salir de la página ya terminó de validarse. */
   useEffect(terminarValidacion, [])
   const lista = usePublicaciones()
-  const publicada = lista.find((p) => p.id === CON_OFERTAS)!
+  const publicada = lista.find((p) => p.id === conOfertas)!
   const enCamino =
     lista.find((p) => p.id.startsWith("creada-")) ??
-    lista.find((p) => p.id === EN_CAMINO)!
+    lista.find((p) => p.id === enCaminoId)!
   const pendientes = porResponder(publicada)
   const masAlta = Math.max(0, ...pendientes.map((o) => o.monto))
-  const aceptada = publicada.ofertas.find((o) => o.respuesta === "aceptada")
+  /* En un proyecto se aceptan varias a la vez, una por unidad. */
+  const aceptada = constructora
+    ? undefined
+    : publicada.ofertas.find((o) => o.respuesta === "aceptada")
   const hrefOfertas = `/plataforma/vender/ofertas/${publicada.id}`
   const etapa = etapaPublicacion(enCamino.estado)
   const porFirmar = enCamino.estado === "Firma de contrato"
@@ -154,7 +163,7 @@ export function HomeVendedor() {
   const siguiente =
     enCamino.estado === "En validación"
       ? {
-          titulo: "Estamos validando tu inmueble",
+          titulo: `Estamos validando tu ${que}`,
           texto:
             "Es automático y suele tardar unos minutos. Al terminar, firmas el contrato y queda publicado.",
         }
@@ -241,7 +250,7 @@ export function HomeVendedor() {
       </Card>
 
       <section className="flex flex-col gap-4">
-        <h2 className="text-[24px]">Tus inmuebles</h2>
+        <h2 className="text-[24px]">Tus {que}s</h2>
         <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
           <Card className="gap-4 p-6">
             <div className="flex items-start justify-between gap-3">
@@ -252,7 +261,11 @@ export function HomeVendedor() {
                 <div className="min-w-0">
                   <h3 className="text-[19px]">Venta: {publicada.nombre}</h3>
                   <span className="text-muted-foreground">
-                    {publicada.ciudad} · {formatCOP(publicada.precio)}
+                    {publicada.ciudad} ·{" "}
+                    <span className="whitespace-nowrap">
+                      {publicada.precioDesde && "Desde "}
+                      {formatCOP(publicada.precio)}
+                    </span>
                   </span>
                 </div>
               </div>
@@ -405,7 +418,7 @@ export function HomeVendedor() {
             <CalcularRecibes />
           </Card>
 
-          <PreparaInmuebles />
+          <PreparaInmuebles constructora={constructora} />
 
           <Card className="gap-4">
             <h3 className="text-2xl">Tu asesor Serrano</h3>
@@ -416,8 +429,8 @@ export function HomeVendedor() {
               <div className="flex flex-col">
                 <b>Un asesor te acompaña</b>
                 <span className="text-muted-foreground">
-                  Te escribirá cuando agendes tu primera visita o publiques tu
-                  inmueble.
+                  Te escribirá cuando agendes tu primera visita o publiques tu{" "}
+                  {que}.
                 </span>
               </div>
             </div>

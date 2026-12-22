@@ -17,10 +17,11 @@ import { Button, buttonVariants } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import {
   categorias,
-  notificaciones,
+  notificaciones as todas,
   type CategoriaNotificacion,
   type Notificacion,
 } from "@/lib/notificaciones"
+import { useTipoCliente } from "@/lib/session"
 import { cn } from "@/lib/utils"
 
 /* Qué notificaciones ya se leyeron: se guarda en el navegador (demo). */
@@ -57,8 +58,15 @@ function useLeidas() {
   return useMemo(() => new Set(raw.split(",").filter(Boolean)), [raw])
 }
 
+/** Las de la cuenta que tiene la sesión. */
+function useNotificaciones() {
+  const constructora = useTipoCliente() === "constructora"
+  return todas.filter((n) => !!n.constructora === constructora)
+}
+
 /** Cuántas notificaciones siguen sin leer (para el número de la campana y del menú). */
 export function useNoLeidas() {
+  const notificaciones = useNotificaciones()
   const leidas = useLeidas()
   return notificaciones.filter((n) => n.nueva && !leidas.has(n.id)).length
 }
@@ -126,6 +134,7 @@ function Fila({
 
 /** Centro de notificaciones: todo lo que pasa con tus visitas, ofertas y publicaciones. */
 export function NotificationCenter() {
+  const notificaciones = useNotificaciones()
   const leidas = useLeidas()
   const [filtro, setFiltro] = useState<"todas" | "sinleer">("todas")
   const esNueva = (n: Notificacion) => !!n.nueva && !leidas.has(n.id)

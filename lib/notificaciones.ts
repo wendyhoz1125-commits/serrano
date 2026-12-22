@@ -15,6 +15,8 @@ export type Notificacion = {
   href: string
   /** Si llega sin leer. */
   nueva?: boolean
+  /** Es de la cuenta de constructora; sin esto, de la de propietario. */
+  constructora?: boolean
 }
 
 export const categorias: Record<CategoriaNotificacion, string> = {
@@ -25,6 +27,30 @@ export const categorias: Record<CategoriaNotificacion, string> = {
 }
 
 export const notificaciones: Notificacion[] = [
+  {
+    id: "n-proyecto-visita",
+    constructora: true,
+    categoria: "visitas",
+    titulo: "Nueva solicitud de visita",
+    detalle:
+      "Mariana Torres quiere ver Reserva de Piedecuesta el martes 10 a las 10:30 a. m.",
+    cuando: "Hoy · 9:12 a. m.",
+    grupo: "Hoy",
+    href: "/plataforma/agenda",
+    nueva: true,
+  },
+  {
+    id: "n-proyecto-oferta",
+    constructora: true,
+    categoria: "ofertas",
+    titulo: "Recibiste una oferta",
+    detalle:
+      "$ 460.000.000 por Tipo B · Torre 1, apto 804 de Reserva de Piedecuesta. Respóndela antes del 13 de noviembre.",
+    cuando: "Hoy · 8:40 a. m.",
+    grupo: "Hoy",
+    href: "/plataforma/vender/ofertas/reserva-de-piedecuesta",
+    nueva: true,
+  },
   {
     id: "n-visita-nueva",
     categoria: "visitas",
@@ -78,6 +104,7 @@ export const notificaciones: Notificacion[] = [
   },
   {
     id: "n-publicado",
+    constructora: true,
     categoria: "publicaciones",
     titulo: "Tu proyecto ya está publicado",
     detalle: "Reserva de Piedecuesta ya aparece en la web.",

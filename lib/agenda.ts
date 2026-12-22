@@ -267,6 +267,16 @@ export const visitasIniciales: Visita[] = [
   },
 ]
 
+/** Quien atiende como constructora recibe las visitas en su proyecto. */
+export const visitaDeCuenta = (v: Visita, constructora: boolean): Visita =>
+  constructora && v.tipo === "atiendo"
+    ? {
+        ...v,
+        inmueble: "Reserva de Piedecuesta",
+        mensaje: v.mensaje && "Nos interesa ver el apartamento modelo.",
+      }
+    : v
+
 export const getVisita = (id: string) =>
   visitasIniciales.find((v) => v.id === id)
 
@@ -486,10 +496,15 @@ const leerCanceladas = (): string[] => {
 }
 
 /** Toda la agenda: las de ejemplo que siguen en pie y las pedidas en este navegador. */
-export function leerAgenda(): Visita[] {
+export function leerAgenda(constructora = false): Visita[] {
   const canceladas = leerCanceladas()
   return [
-    ...visitasIniciales.filter((v) => !canceladas.includes(v.id)),
+    ...visitasIniciales
+      .filter(
+        (v) =>
+          !canceladas.includes(v.id) && (!constructora || v.tipo === "atiendo")
+      )
+      .map((v) => visitaDeCuenta(v, constructora)),
     ...leerVisitas(),
   ]
 }

@@ -37,6 +37,7 @@ import {
   registrarInasistencia,
 } from "@/lib/agenda"
 import { getOfertable } from "@/lib/ofertas"
+import { leerSesion } from "@/lib/session"
 import { cn } from "@/lib/utils"
 import { PLAZOS } from "@/lib/plazos"
 
@@ -444,7 +445,7 @@ export function AgendaView() {
   /* Visitas pedidas desde las fichas: se suman y el calendario abre en la última. */
   /* eslint-disable react-hooks/set-state-in-effect -- lectura única de localStorage al montar */
   useEffect(() => {
-    setVisitas(leerAgenda())
+    setVisitas(leerAgenda(leerSesion().tipo === "constructora"))
     const mias = leerVisitas()
     const ultima = mias.at(-1)
     if (!ultima) return

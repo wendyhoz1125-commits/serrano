@@ -36,6 +36,7 @@ import {
   usePublicaciones,
   volverABorrador,
 } from "@/lib/publicaciones"
+import { useTipoCliente } from "@/lib/session"
 
 import { Photo } from "@/components/photo"
 import { ComoFunciona, Reporte } from "@/components/platform/parts"
@@ -578,6 +579,7 @@ export function MisPublicaciones() {
   const [conHistorial, setConHistorial] = useState<Publicacion | null>(null)
   const [conFotos, setConFotos] = useState<Publicacion | null>(null)
   const datos = usePubCambios()
+  const tipo = useTipoCliente()
   const todas = usePublicaciones()
   const lista = useMemo(
     () => todas.filter((p) => !eliminadas.includes(p.id)),
@@ -755,7 +757,7 @@ export function MisPublicaciones() {
 
       <ComoFunciona
         pasos={[
-          "Creas tu inmueble",
+          tipo === "constructora" ? "Creas tu proyecto" : "Creas tu inmueble",
           "Validamos tus documentos al instante",
           "Firmas el contrato y lo publicamos",
         ]}

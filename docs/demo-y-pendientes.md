@@ -20,6 +20,17 @@ Todo lo que se ve funciona en el navegador, pero **nada se envía ni se guarda e
 | Moneda | Conversión con tasa fija (1 USD = 4.000 COP) | Tasa actualizada |
 | Idioma | El selector cambia, el contenido sigue en español | Traducción del contenido |
 
+## Cuentas de ejemplo
+
+Ya están verificadas y se definen en `CUENTAS_EJEMPLO` (`lib/identidad.ts`). Entran con cualquier contraseña de 8 o más caracteres.
+
+| Tipo | Correo | Persona | Qué ve |
+| --- | --- | --- | --- |
+| Propietario | `propietario@ejemplo.com` | Camila Rodríguez | Inmuebles, sus ofertas y visitas, y sus compras |
+| Constructora | `constructora@ejemplo.com` | Andrés Prada, de Constructora Prisma | Reserva de Piedecuesta, Mirador de Floridablanca y Altos de la Colina, con sus ofertas y visitas |
+
+Mis ofertas, créditos, seguros y conversaciones muestran los mismos ejemplos en las dos.
+
 ## Claves de `localStorage`
 
 Todas empiezan por `serrano:` (`nombre` es la sesión; además `favoritos`, `visitas`, `agenda-pendiente`, `chat`, `conversaciones`, `creditos`, `seguros`, `avance`, `moneda`, `idioma`, entre otras). Borrarlas reinicia la demostración.

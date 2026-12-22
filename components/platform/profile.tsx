@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Input, PhoneInput, Select } from "@/components/ui/input"
+import { cuentaDeSesion } from "@/lib/identidad"
 import { useNombre } from "@/lib/session"
 
 /* Mi perfil de la plataforma (lámina 19). Datos de ejemplo: nada se guarda todavía. */
@@ -67,6 +68,7 @@ export function ProfileView() {
   const nombreSesion = sesion
     ? sesion.charAt(0).toUpperCase() + sesion.slice(1)
     : "Camila Rodríguez"
+  const [cuenta] = useState(cuentaDeSesion)
   const [nombre, setNombre] = useState<string | null>(null)
   const nombreActual = nombre ?? nombreSesion
   const iniciales = nombreActual
@@ -125,17 +127,23 @@ export function ProfileView() {
             )}
           </Field>
           <Field
-            label="Documento de identidad"
+            label={cuenta?.empresa ? "NIT" : "Documento de identidad"}
             hint="Lo piden para firmar y para tu crédito."
           >
             {(id) => (
-              <div className="grid grid-cols-[150px_1fr] gap-3">
-                <Select aria-label="Tipo de documento" defaultValue="C. C.">
-                  <option>C. C.</option>
-                  <option>C. E.</option>
-                  <option>Pasaporte</option>
-                </Select>
-                <Input id={id} type="text" defaultValue="1.098.765.432" />
+              <div
+                className={
+                  cuenta?.empresa ? undefined : "grid grid-cols-[150px_1fr] gap-3"
+                }
+              >
+                {!cuenta?.empresa && (
+                  <Select aria-label="Tipo de documento" defaultValue="C. C.">
+                    <option>C. C.</option>
+                    <option>C. E.</option>
+                    <option>Pasaporte</option>
+                  </Select>
+                )}
+                <Input id={id} type="text" defaultValue={cuenta?.documento || "1.098.765.432"} />
               </div>
             )}
           </Field>
@@ -145,7 +153,7 @@ export function ProfileView() {
                 <Input
                   id={id}
                   type="email"
-                  defaultValue="camila.rodriguez@correo.com"
+                  defaultValue={cuenta?.correo || "camila.rodriguez@correo.com"}
                 />
                 <span className="text-[14px] text-muted-foreground">
                   <Badge variant="success">Verificado</Badge> Si lo cambias, te
@@ -157,7 +165,7 @@ export function ProfileView() {
           <Field label="Celular">
             {(id) => (
               <>
-                <PhoneInput id={id} defaultValue="300 123 4567" />
+                <PhoneInput id={id} defaultValue={cuenta?.celular || "300 123 4567"} />
                 <span className="text-[14px] text-muted-foreground">
                   <Badge variant="success">Verificado</Badge> Para avisarte de
                   visitas y ofertas.

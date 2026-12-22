@@ -20,13 +20,16 @@ import {
   hora12,
   nombreCorto,
   nombreDia,
+  visitaDeCuenta,
   type Visita,
 } from "@/lib/agenda"
+import { useTipoCliente } from "@/lib/session"
 
 const MAX = 3
 
 /** Proponer otra hora a quien pidió la visita: hasta 3 horas libres de la agenda. */
-export function ProposeTime({ v }: { v: Visita }) {
+export function ProposeTime({ v: solicitud }: { v: Visita }) {
+  const v = visitaDeCuenta(solicitud, useTipoCliente() === "constructora")
   const [dia, setDia] = useState<number | null>(11)
   const [elegidas, setElegidas] = useState<{ dia: number; hora: string }[]>([])
   const [mensaje, setMensaje] = useState(

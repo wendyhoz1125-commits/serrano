@@ -51,8 +51,8 @@ function secciones(p: Publicacion): Seccion[] {
       {
         titulo: "Contacto y representante",
         items: [
-          ["Contacto", "Camila Rodríguez"],
-          ["Teléfono", "300 123 4567"],
+          ["Contacto", "Andrés Prada"],
+          ["Teléfono", "300 765 4321"],
           ["Representante legal", "Tú"],
         ],
       },

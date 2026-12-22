@@ -4,8 +4,8 @@ import { useMemo, useSyncExternalStore } from "react"
 
 import { conRespuestas, useMarcas } from "@/lib/avance"
 import type { SesionFotos } from "@/lib/fotos"
-import { publicaciones, type Publicacion } from "@/lib/ofertas"
-import { leerSesion } from "@/lib/session"
+import { esDeCuenta, publicaciones, type Publicacion } from "@/lib/ofertas"
+import { leerSesion, useCorreo, useTipoCliente } from "@/lib/session"
 
 /* Cambios de cada publicación (firmar, ocultar, retirar, renovar, sesión de fotos) y su historial.
    Demostración: se guardan en este navegador; con el servidor se guardan en la cuenta. */
@@ -26,6 +26,8 @@ export type Creada = Publicacion & {
   firmaste?: boolean
   /** Pasó el plazo sin todas las firmas. */
   firmaVencida?: boolean
+  /** Correo de la cuenta que la hizo. */
+  de?: string
 }
 type Datos = {
   creadas: Creada[]
@@ -115,6 +117,7 @@ export function crearPub(
     d.creadas.push({
       ...p,
       id,
+      de: leerSesion().correo,
       tone: (d.creadas.length % 5) + 1,
       estado: "En validación",
       texto: "",
@@ -218,6 +221,21 @@ function alDia(p: Publicacion, d: Datos, marcas: string[]): Publicacion {
 
 /** Todas las publicaciones de la cuenta: primero las nuevas. */
 export function usePublicaciones() {
+  const tipo = useTipoCliente()
+  const correo = useCorreo()
+  const todas = useTodas()
+  return useMemo(
+    () =>
+      todas.filter((p) =>
+        "secciones" in p
+          ? !(p as Creada).de || (p as Creada).de === correo
+          : esDeCuenta(p, tipo)
+      ),
+    [todas, tipo, correo]
+  )
+}
+
+function useTodas() {
   const d = usePubCambios()
   const marcas = useMarcas().join(",")
   return useMemo(
@@ -232,7 +250,7 @@ export function usePublicaciones() {
 /** Una publicación al día; con `creada` si se hizo en este navegador. */
 export function usePublicacion(id: string) {
   const d = usePubCambios()
-  const p = usePublicaciones().find((x) => x.id === id)
+  const p = useTodas().find((x) => x.id === id)
   return { p, creada: d.creadas.find((x) => x.id === id) }
 }
 

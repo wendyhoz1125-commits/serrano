@@ -31,6 +31,29 @@ const MESES_TOKEN = 12
 
 const KEY = "serrano:cuentas"
 
+/** Cuentas de ejemplo, ya verificadas: una por tipo (docs/demo-y-pendientes.md). */
+const ejemplo = { estado: "activa", contactoVerificado: true, intentos: 0, envios: [], token: { id: "ejemplo", vence: Date.UTC(2100, 0) } } satisfies Partial<Cuenta>
+export const CUENTAS_EJEMPLO: Cuenta[] = [
+  {
+    ...ejemplo,
+    correo: "propietario@ejemplo.com",
+    celular: "300 123 4567",
+    documento: "1.098.765.432",
+    nombre: "Camila Rodríguez",
+    tipo: "propietario",
+    empresa: false,
+  },
+  {
+    ...ejemplo,
+    correo: "constructora@ejemplo.com",
+    celular: "300 765 4321",
+    documento: "900.123.456-7",
+    nombre: "Andrés Prada",
+    tipo: "constructora",
+    empresa: true,
+  },
+]
+
 function leer(): Cuenta[] {
   try {
     const cuentas = JSON.parse(localStorage.getItem(KEY) ?? "[]") as Cuenta[]
@@ -55,7 +78,7 @@ const soloLetrasNumeros = (v: string) => v.replace(/[^\da-z]/gi, "").toLowerCase
 
 export function buscarCuenta(correo: string) {
   const c = correo.trim().toLowerCase()
-  return leer().find((x) => x.correo === c)
+  return [...leer(), ...CUENTAS_EJEMPLO].find((x) => x.correo === c)
 }
 
 /**
@@ -90,7 +113,7 @@ export function campoRepetido(d: {
   celular: string
   documento: string
 }): "correo" | "celular" | "documento" | undefined {
-  const cuentas = leer()
+  const cuentas = [...leer(), ...CUENTAS_EJEMPLO]
   if (cuentas.some((c) => c.correo === d.correo.trim().toLowerCase()))
     return "correo"
   if (cuentas.some((c) => soloLetrasNumeros(c.celular) === soloLetrasNumeros(d.celular)))

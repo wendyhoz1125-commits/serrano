@@ -52,12 +52,18 @@ export function useTipoCliente() {
 
 const KEY_CORREO = "serrano:correo"
 
-export function leerSesion() {
-  let correo = ""
+function leerCorreo() {
   try {
-    correo = localStorage.getItem(KEY_CORREO) ?? ""
-  } catch {}
-  return { nombre: read(), tipo: leerTipo(), correo }
+    return localStorage.getItem(KEY_CORREO) ?? ""
+  } catch {
+    return ""
+  }
+}
+
+export const useCorreo = () => useSyncExternalStore(subscribe, leerCorreo, () => "")
+
+export function leerSesion() {
+  return { nombre: read(), tipo: leerTipo(), correo: leerCorreo() }
 }
 
 export function guardarNombre(

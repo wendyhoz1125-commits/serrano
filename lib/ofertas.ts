@@ -549,6 +549,12 @@ export const publicaciones: Publicacion[] = [
   },
 ]
 
+/** En los ejemplos, los proyectos son de la constructora y los inmuebles, del propietario. */
+export const esDeCuenta = (
+  p: Pick<Publicacion, "tipo">,
+  cuenta: "propietario" | "constructora"
+) => p.tipo === (cuenta === "constructora" ? "proyecto" : "inmueble")
+
 export const getPublicacion = (id: string) =>
   publicaciones.find((p) => p.id === id)
 
