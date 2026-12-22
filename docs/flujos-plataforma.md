@@ -218,6 +218,8 @@ Después del primer punto medio van las salidas que pueden darse en otro momento
 
 ## Pendiente
 
+**Decisión:** en lo que depende de terceros (P1 a P5) solo se diseña y se programa lo que se ve en la plataforma. La conexión con la fiduciaria, la pasarela, el proveedor de identidad y demás servicios (API) la hace el desarrollador cuando existan los convenios; mientras tanto se usan las simulaciones de demostración.
+
 | # | Qué falta | Quién lo define | Mientras tanto |
 | --- | --- | --- | --- |
 | P1 | Qué pasa con el 10 % si alguien desiste con la promesa firmada | Usted y su abogado | Los casos van al asesor; no activar el cobro real del 10 %. |
