@@ -28,7 +28,7 @@ import { COMISIONES, NOTARIALES, RETENCION } from "@/lib/gastos"
 import { PublicarFinal } from "@/components/platform/publicar-final"
 import { crearPub } from "@/lib/publicaciones"
 import { correoValido, zonaDe } from "@/lib/publicar"
-import { leerSesion, useTipoCliente } from "@/lib/session"
+import { leerSesion } from "@/lib/session"
 import {
   BackLink,
   MoneyInput,
@@ -51,7 +51,6 @@ const pasos = [
   "Documentos y fotos",
   "Resumen",
 ]
-const PODER = "Poder del representante legal"
 
 const zonasComunes = [
   "Piscina",
@@ -272,7 +271,6 @@ export function CrearProyecto({
   const [enviado, setEnviado] = useState(false)
   /* Número con el que quedó guardada la publicación nueva. */
   const [idNueva, setIdNueva] = useState("")
-  const tipoCuenta = useTipoCliente()
   const [error, setError] = useState("")
 
   // 1 · Proyecto
@@ -322,13 +320,6 @@ export function CrearProyecto({
   const [apellidoC, setApellidoC] = useState("")
   const [correoC, setCorreoC] = useState(() => leerSesion().correo)
   const [telC, setTelC] = useState("")
-  const [propio, setPropio] = useState<"Sí" | "No">("Sí")
-  const [nombreP, setNombreP] = useState("")
-  const [apellidoP, setApellidoP] = useState("")
-  const [tipoDocP, setTipoDocP] = useState("Cédula de ciudadanía")
-  const [docP, setDocP] = useState("")
-  const [telP, setTelP] = useState("")
-  const [correoP, setCorreoP] = useState("")
   const [observ, setObserv] = useState("")
 
   // 4 · Documentos y fotos
@@ -367,7 +358,6 @@ export function CrearProyecto({
     window.scrollTo({ top: 0 })
   }, [paso, enviado])
 
-  const aPropio = propio === "Sí"
   const ciudadCorta = ciudad.split(",")[0]
   const tip = tipologias[Math.min(sel, tipologias.length - 1)]
 
@@ -524,13 +514,7 @@ export function CrearProyecto({
     ["Contacto", `${nombreC} ${apellidoC}`.trim() || "—"],
     ["Correo", correoC || "—"],
     ["Teléfono", telC || "—"],
-    [
-      "Representante legal",
-      aPropio ? "Tú" : `${nombreP} ${apellidoP}`.trim() || "—",
-    ],
-    ...(!aPropio
-      ? ([["Documento", `${tipoDocP} ${docP}`]] as [string, string][])
-      : []),
+    ["Representante legal", "Tú"],
   ]
   const datosDocs: [string, string][] = [
     [
@@ -538,9 +522,6 @@ export function CrearProyecto({
       `${todosDocs.filter(([t]) => subidos[t]).length} de ${todosDocs.length}`,
     ],
     ["Falta", String(todosDocs.filter(([t, , o]) => o && !subidos[t]).length)],
-    ...(!aPropio
-      ? ([["Poder", subidos[PODER] ? "Subido" : "Falta"]] as [string, string][])
-      : []),
     [
       "Fotografías",
       fotos.length ? `${fotos.length} subidas` : "Sin fotos por ahora",
@@ -577,26 +558,12 @@ export function CrearProyecto({
       if (!correoValido(correoC))
         return "Escribe tu correo: ahí te enviamos el contrato."
       if (telC.replace(/\D/g, "").length < 7) return "Escribe tu teléfono."
-      if (!aPropio) {
-        if (nombreP.trim().length < 2)
-          return "Escribe el nombre del representante legal."
-        if (apellidoP.trim().length < 2)
-          return "Escribe el apellido del representante legal."
-        if (docP.replace(/\D/g, "").length < 5)
-          return "Escribe el número de documento del representante legal."
-        if (telP.replace(/\D/g, "").length < 7)
-          return "Escribe el teléfono del representante legal."
-        if (!correoValido(correoP))
-          return "Escribe el correo del representante: ahí le enviamos los avisos."
-      }
     }
     if (paso === 3) {
       const falta = todosDocs.filter(([t, , o]) => o && !subidos[t]).length
       if (falta)
         return `Para enviar, sube los documentos obligatorios. ${falta === 1 ? "Falta 1" : `Faltan ${falta}`}.`
     }
-    if (paso === 3 && !aPropio && !subidos[PODER])
-      return "Sube el poder firmado por el representante legal."
     if (paso === 4 && !declaro) return "Marca la declaración para enviar."
     return ""
   }
@@ -614,7 +581,7 @@ export function CrearProyecto({
               precio: precioDesde,
               precioDesde: true,
               tipo: "proyecto",
-              porcentaje: COMISIONES[tipoCuenta][zonaDe(barrio, direccion)],
+              porcentaje: COMISIONES.constructora[zonaDe(barrio, direccion)],
               otrosDuenos: [],
               conAsesor: true,
               secciones: [
@@ -1590,85 +1557,11 @@ export function CrearProyecto({
 
       <div className="flex flex-col gap-3">
         <b className="text-lg">Representante legal</b>
-        <b>¿Eres el representante legal de la constructora?</b>
-        <Segmentado
-          label="¿Eres el representante legal de la constructora?"
-          value={propio}
-          onChange={setPropio}
-          options={["Sí", "No"] as const}
-        />
-        {!aPropio && (
-          <>
-            <Note title="Necesitamos los datos del representante y un poder">
-              Como no eres el representante legal, pídele un poder firmado que
-              te autorice a vender el proyecto. Lo subes en el paso de
-              documentos.
-            </Note>
-            <div className={grid2}>
-              <Field>
-                <Label htmlFor="cp-np">Nombre del representante</Label>
-                <Input
-                  id="cp-np"
-                  value={nombreP}
-                  onChange={(e) => setNombreP(e.target.value)}
-                />
-              </Field>
-              <Field>
-                <Label htmlFor="cp-ap2">Apellido del representante</Label>
-                <Input
-                  id="cp-ap2"
-                  value={apellidoP}
-                  onChange={(e) => setApellidoP(e.target.value)}
-                />
-              </Field>
-              <Field>
-                <Label htmlFor="cp-td">Tipo de documento</Label>
-                <Select
-                  id="cp-td"
-                  value={tipoDocP}
-                  onChange={(e) => setTipoDocP(e.target.value)}
-                >
-                  {[
-                    "Cédula de ciudadanía",
-                    "Cédula de extranjería",
-                    "Pasaporte",
-                    "NIT",
-                  ].map((o) => (
-                    <option key={o}>{o}</option>
-                  ))}
-                </Select>
-              </Field>
-              <Field>
-                <Label htmlFor="cp-dp">Número de documento</Label>
-                <Input
-                  id="cp-dp"
-                  inputMode="numeric"
-                  value={docP}
-                  onChange={(e) => setDocP(e.target.value.replace(/\D/g, ""))}
-                />
-              </Field>
-              <Field>
-                <Label htmlFor="cp-tp">Teléfono del representante</Label>
-                <Input
-                  id="cp-tp"
-                  type="tel"
-                  inputMode="tel"
-                  value={telP}
-                  onChange={(e) => setTelP(e.target.value)}
-                />
-              </Field>
-              <Field>
-                <Label htmlFor="cp-ep">Correo del representante</Label>
-                <Input
-                  id="cp-ep"
-                  type="email"
-                  value={correoP}
-                  onChange={(e) => setCorreoP(e.target.value)}
-                />
-              </Field>
-            </div>
-          </>
-        )}
+        <Note title="Solo la constructora puede publicar">
+          Lo hace su representante legal: la persona que aparece en el
+          certificado de existencia y representación. Lo comprobamos al validar
+          tus documentos.
+        </Note>
       </div>
 
       <div className="flex flex-col gap-2.5">
@@ -1706,12 +1599,6 @@ export function CrearProyecto({
         {docsConstructora.map(([t, d]) => (
           <Fragment key={t}>{fila(t, d)}</Fragment>
         ))}
-        {!aPropio &&
-          fila(
-            "Poder firmado por el representante legal",
-            "Obligatorio · PDF o foto",
-            PODER
-          )}
       </div>
       <Note title="¿No tienes algún documento?">
         Guarda el borrador y sigue cuando lo tengas. Un asesor puede ayudarte a
@@ -1848,9 +1735,8 @@ export function CrearProyecto({
       <label className="flex cursor-pointer items-start gap-2.5">
         <Checkbox checked={declaro} onCheckedChange={(c) => setDeclaro(!!c)} />
         <span>
-          {aPropio
-            ? "Declaro que represento a la constructora y que la información es verdadera."
-            : "Declaro que cuento con poder del representante legal de la constructora para ofertar este proyecto y que la información es verdadera."}
+          Declaro que soy el representante legal de la constructora y que la
+          información es verdadera.
         </span>
       </label>
     </div>,

@@ -212,7 +212,7 @@ export const guion: Record<string, Nodo> = {
     opciones: [{ texto: "Crear cuenta", href: "/acceso" }],
   },
   m3: {
-    texto: "Elige «Crear cuenta», como propietario o inmobiliaria.",
+    texto: "Elige «Crear cuenta», como propietario o constructora.",
     opciones: [{ texto: "Crear cuenta", href: "/acceso" }],
   },
   m4: {

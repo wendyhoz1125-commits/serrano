@@ -8,15 +8,51 @@ import { ContactAdvisorButton } from "@/components/platform/contact-advisor-butt
 import { Button, buttonVariants } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import Link from "@/components/site/link"
+import { useTipoCliente } from "@/lib/session"
+
+type Props = {
+  children: React.ReactNode
+  /** Los proyectos solo los publica una cuenta de constructora. */
+  soloConstructora?: boolean
+}
 
 /**
  * Sin contrato, comisiones y zonas configurados no se puede publicar (flujo 13). Demostración: con
  * `?sinconfig` en la dirección se ve la pantalla de «Volvemos pronto»; se reemplaza por la
  * configuración real del administrador cuando exista el servidor.
  */
-function Puerta({ children }: { children: React.ReactNode }) {
+function Puerta({ children, soloConstructora }: Props) {
   const bloqueado = useSearchParams().has("sinconfig")
+  const tipo = useTipoCliente()
   const [avisar, setAvisar] = useState(false)
+  if (!bloqueado && soloConstructora && tipo !== "constructora")
+    return (
+      <>
+        <PageHead
+          title="Solo las constructoras publican proyectos"
+          subtitle="Tu cuenta es de propietario"
+          actions={
+            <BackLink href="/plataforma/vender">
+              Mis inmuebles y proyectos
+            </BackLink>
+          }
+        />
+        <Card className="max-w-[720px] gap-4">
+          <h2 className="text-[22px]">Publica tu inmueble</h2>
+          <p>
+            Con tu cuenta publicas los inmuebles que están a tu nombre. Si
+            representas a una constructora, crea una cuenta de constructora con
+            los datos de la empresa.
+          </p>
+          <div className="flex flex-wrap gap-3 max-sm:flex-col">
+            <Link href="/plataforma/publicar" className={buttonVariants()}>
+              Publicar inmueble
+            </Link>
+            <ContactAdvisorButton />
+          </div>
+        </Card>
+      </>
+    )
   if (!bloqueado) return <>{children}</>
   return (
     <>
@@ -61,10 +97,10 @@ function Puerta({ children }: { children: React.ReactNode }) {
   )
 }
 
-export function PublicarGate({ children }: { children: React.ReactNode }) {
+export function PublicarGate({ children, soloConstructora }: Props) {
   return (
     <Suspense fallback={null}>
-      <Puerta>{children}</Puerta>
+      <Puerta soloConstructora={soloConstructora}>{children}</Puerta>
     </Suspense>
   )
 }

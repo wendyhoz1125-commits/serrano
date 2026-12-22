@@ -1,5 +1,6 @@
 import type { Metadata } from "next"
 import { notFound } from "next/navigation"
+import { Suspense } from "react"
 
 import { CompraProyecto } from "@/components/platform/compra-proyecto"
 import { projects } from "@/lib/data"
@@ -19,5 +20,9 @@ export default async function Page({
   const { id } = await params
   const o = getOfertable(id)
   if (!o || o.kind !== "proyecto") notFound()
-  return <CompraProyecto o={o} />
+  return (
+    <Suspense>
+      <CompraProyecto o={o} />
+    </Suspense>
+  )
 }

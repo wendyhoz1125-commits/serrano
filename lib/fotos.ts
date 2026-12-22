@@ -1,7 +1,12 @@
 /* Sesión de fotos con un fotógrafo de Serrano: opcional, siempre gratis y sin frenar la publicación.
-   Las ciudades las habilita el administrador en Zonas geográficas.
+   Al empezar, el área metropolitana de Bucaramanga; el administrador las cambia en Zonas geográficas.
    Demostración: lista fija; con el servidor llega de la configuración. */
-const CIUDADES_CON_FOTOS = ["Bucaramanga", "Floridablanca", "Girón"]
+const CIUDADES_CON_FOTOS = [
+  "Bucaramanga",
+  "Floridablanca",
+  "Girón",
+  "Piedecuesta",
+]
 
 /** Recibe «Girón» o «Girón, Santander». */
 export const hayFotografo = (ciudad: string) =>

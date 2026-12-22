@@ -70,7 +70,7 @@ export function CalcularRecibes() {
               onChange={(e) => setTipo(e.target.value as TipoCliente)}
             >
               <option value="propietario">Propietario</option>
-              <option value="inmobiliaria">Inmobiliaria</option>
+              <option value="constructora">Constructora</option>
             </Select>
           </Field>
           <Field>

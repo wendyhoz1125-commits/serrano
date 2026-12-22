@@ -7,7 +7,7 @@ export const metadata: Metadata = { title: "Nuevo proyecto" }
 
 export default function Page() {
   return (
-    <PublicarGate>
+    <PublicarGate soloConstructora>
       <CrearProyecto />
     </PublicarGate>
   )

@@ -4,6 +4,7 @@ import {
   getProject,
   getProperty,
   type PlanPagos,
+  type Project,
   type Typology,
 } from "@/lib/data"
 
@@ -34,6 +35,8 @@ export type Ofertable = {
   tipologias?: Typology[]
   torres?: number
   unidades?: Unidad[]
+  /** Desde qué piso cuestan más las unidades. */
+  pisosAltos?: Project["pisosAltos"]
   plan?: PlanPagos
   entrega?: string
 }
@@ -47,11 +50,19 @@ const APTOS: [string[], number][] = [
   [["05"], 10],
 ]
 
-/** Inventario del proyecto: torre, piso y número. Del piso 7 en adelante cuesta un poco más. */
-function inventario(tipologias: Typology[], torres: number): Unidad[] {
+/** Inventario del proyecto: torre, piso y número, con el precio de los pisos altos que definió el proyecto. */
+function inventario({
+  typologies: tipologias,
+  towers: torres,
+  pisosAltos,
+}: Project): Unidad[] {
   return tipologias.flatMap((t, k) => {
     const [aptos, desde] = APTOS[k] ?? APTOS[0]
-    const alto = Math.round((t.price * 1.049) / 1_000_000) * 1_000_000
+    const alto =
+      Math.round((t.price * (1 + (pisosAltos?.aumento ?? 0))) / 1_000_000) *
+      1_000_000
+    /* La tipología que solo está arriba ya trae su precio. */
+    const sube = pisosAltos && desde < pisosAltos.desde
     return Array.from({ length: torres }, (_, i) => i + 1).flatMap((torre) =>
       Array.from(
         { length: PISOS_EDIFICIO - desde + 1 },
@@ -62,7 +73,7 @@ function inventario(tipologias: Typology[], torres: number): Unidad[] {
           piso,
           apto: `${piso}${a}`,
           tipologia: t.name,
-          precio: piso >= 7 && desde < 7 ? alto : t.price,
+          precio: sube && piso >= pisosAltos.desde ? alto : t.price,
         }))
       )
     )
@@ -94,7 +105,8 @@ export function getOfertable(id: string): Ofertable | undefined {
       kind: "proyecto",
       tipologias: pr.typologies,
       torres: pr.towers,
-      unidades: inventario(pr.typologies, pr.towers),
+      unidades: inventario(pr),
+      pisosAltos: pr.pisosAltos,
       plan: pr.plan,
       entrega: pr.delivery,
     }

@@ -1,7 +1,9 @@
 "use client"
 
+import { useSearchParams } from "next/navigation"
 import { useState } from "react"
 
+import { ComprasProyecto } from "@/components/platform/compras-proyecto"
 import { ConfirmDialog } from "@/components/platform/confirm-dialog"
 import { ContactAdvisorButton } from "@/components/platform/contact-advisor-button"
 import { CreditoCompra } from "@/components/platform/credito-compra"
@@ -36,7 +38,9 @@ import {
 } from "@/lib/ofertas"
 import {
   avanceCompra,
+  claveUnidad,
   guardarCompra,
+  idCompra,
   marcaCompra,
   montos,
   pct,
@@ -66,31 +70,46 @@ const volver = <BackLink href="/plataforma/mis-ofertas">Mis ofertas</BackLink>
 
 /** Compra de una unidad de proyecto: oferta → separación → contrato → cuotas → entrega. */
 export function CompraProyecto({ o }: { o: Ofertable }) {
-  const c = useCompras()[o.id]
+  const unidad = useSearchParams().get("unidad")
+  const mias = Object.values(useCompras()).filter((x) => x.proyecto === o.id)
+  const c = unidad
+    ? mias.find((x) => claveUnidad(x.unidad) === unidad)
+    : mias.length === 1
+      ? mias[0]
+      : undefined
   if (!c)
     return (
       <>
-        <PageHead title="Tu compra" subtitle={o.name} actions={volver} />
-        <Banner tone="info" title="Todavía no has elegido una unidad">
-          Elige el apartamento, sepáralo al precio publicado u ofrece otro.
-        </Banner>
+        <PageHead
+          title={mias.length ? "Tus compras" : "Tu compra"}
+          subtitle={o.name}
+          actions={volver}
+        />
+        {mias.length ? (
+          <ComprasProyecto proyecto={o.id} />
+        ) : (
+          <Banner tone="info" title="Todavía no has elegido una unidad">
+            Elige el apartamento, sepáralo al precio publicado u ofrece otro.
+          </Banner>
+        )}
         <Link
           href={`/plataforma/oferta/${o.id}`}
           className={buttonVariants({ className: "w-fit max-sm:w-full" })}
         >
-          Elegir unidad
+          {mias.length ? "Elegir otra unidad" : "Elegir unidad"}
         </Link>
       </>
     )
-  return <Detalle o={o} c={c} />
+  return <Detalle key={idCompra(c)} o={o} c={c} />
 }
 
 function Detalle({ o, c }: { o: Ofertable; c: Compra }) {
   const plan = o.plan!
+  const id = idCompra(c)
   const marcas = useMarcas()
   const a = avanceCompra(c, plan, marcas)
   const v = montos(c.monto, plan, c.cuotaInicial)
-  const marcar = (k: string) => guardarMarca(marcaCompra(o.id, k))
+  const marcar = (k: string) => guardarMarca(marcaCompra(id, k))
   const cambiar = (x: Partial<Compra>) => guardarCompra({ ...c, ...x })
   const unidad = nombreUnidad(c.unidad)
 
@@ -153,7 +172,7 @@ function Detalle({ o, c }: { o: Ofertable; c: Compra }) {
         <div className="flex flex-wrap gap-3 max-sm:flex-col">
           {elegirOtra}
           {a.ocupada &&
-            (avisado || quiereAvisoLibera(o.id) ? (
+            (avisado || quiereAvisoLibera(id) ? (
               <b role="status" className="self-center text-success">
                 Listo: te avisamos si se libera.
               </b>
@@ -161,7 +180,7 @@ function Detalle({ o, c }: { o: Ofertable; c: Compra }) {
               <Button
                 variant="outline"
                 onClick={() => {
-                  avisarSiSeLibera(o.id)
+                  avisarSiSeLibera(id)
                   setAvisado(true)
                 }}
               >
@@ -513,7 +532,7 @@ function Detalle({ o, c }: { o: Ofertable; c: Compra }) {
             ]}
           />
           {c.pago !== "contado" && a.firmado && (
-            <CreditoCompra id={o.id} monto={v.entrega} />
+            <CreditoCompra id={id} monto={v.entrega} />
           )}
           {c.pago !== "contado" && (
             <Note title="Si pagas con crédito">

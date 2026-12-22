@@ -36,16 +36,16 @@ export function AccessForm({
 }) {
   const router = useRouter()
   const setModo = onModo
-  const [tipo, setTipo] = useState<"persona" | "inmobiliaria">("persona")
+  const [tipo, setTipo] = useState<"persona" | "constructora">("persona")
   const [persona, setPersona] = useState<"natural" | "juridica">("natural")
   const [tipoDoc, setTipoDoc] = useState("CC")
   const [verClave, setVerClave] = useState(false)
   const [captcha, setCaptcha] = useState<string | null>(null)
   const onCaptcha = useCallback((t: string | null) => setCaptcha(t), [])
   const [errores, setErrores] = useState<Record<string, string>>({})
-  /* Inmobiliaria y persona jurídica piden los datos de la empresa; la persona natural, los suyos. */
+  /* Constructora y persona jurídica piden los datos de la empresa; la persona natural, los suyos. */
   const empresa =
-    modo === "registro" && (tipo === "inmobiliaria" || persona === "juridica")
+    modo === "registro" && (tipo === "constructora" || persona === "juridica")
 
   function validar(d: FormData) {
     const val = (k: string) => String(d.get(k) ?? "").trim()
@@ -137,7 +137,7 @@ export function AccessForm({
     const cuenta: Cuenta = {
       ...datos,
       nombre: empresa ? val("representante") : val("nombre"),
-      tipo: tipo === "inmobiliaria" ? "inmobiliaria" : "propietario",
+      tipo: tipo === "constructora" ? "constructora" : "propietario",
       empresa,
       estado: "pendiente",
       contactoVerificado: false,
@@ -194,16 +194,16 @@ export function AccessForm({
                 name="tipo"
                 value={tipo}
                 onChange={(e) => {
-                  setTipo(e.target.value as "persona" | "inmobiliaria")
+                  setTipo(e.target.value as "persona" | "constructora")
                   setErrores({})
                 }}
               >
                 <option value="persona">Propietario</option>
-                <option value="inmobiliaria">Inmobiliaria</option>
+                <option value="constructora">Constructora</option>
               </Select>
               <span className="text-muted-foreground">
-                {tipo === "inmobiliaria"
-                  ? "Para publicar y gestionar inmuebles como inmobiliaria."
+                {tipo === "constructora"
+                  ? "Para publicar y vender los proyectos de tu constructora."
                   : "Para comprar o vender por tu cuenta."}
               </span>
             </Field>

@@ -55,9 +55,19 @@ export type Compra = {
 
 const CLAVE = "serrano:compras-proyecto"
 
+/** "1-803": la unidad en la dirección de la página (`?unidad=`). */
+export const claveUnidad = (u: Unidad) => `${u.torre}-${u.apto}`
+
+/** Una persona puede tener varias compras en un proyecto: una por unidad. */
+export const idCompra = (c: Pick<Compra, "proyecto" | "unidad">) =>
+  `${c.proyecto}~${claveUnidad(c.unidad)}`
+
+export const rutaCompra = (c: Pick<Compra, "proyecto" | "unidad">) =>
+  `/plataforma/compra-proyecto/${c.proyecto}?unidad=${claveUnidad(c.unidad)}`
+
 /** Compras de ejemplo: una por responder y otra pagando cuotas. */
-const ejemplos: Record<string, Compra> = {
-  "mirador-del-sol": {
+const ejemplos: Compra[] = [
+  {
     proyecto: "mirador-del-sol",
     unidad: {
       torre: 1,
@@ -74,7 +84,7 @@ const ejemplos: Record<string, Compra> = {
     contra: 260_000_000,
     contras: { comprador: 0, vendedor: 1 },
   },
-  "vista-real": {
+  {
     proyecto: "vista-real",
     unidad: {
       torre: 1,
@@ -91,7 +101,10 @@ const ejemplos: Record<string, Compra> = {
     contras: { comprador: 0, vendedor: 0 },
     hechas: ["sep", "contrato", "cuota-1", "cuota-2", "cuota-3", "cuota-4"],
   },
-}
+]
+
+const porId = (l: Compra[]): Record<string, Compra> =>
+  Object.fromEntries(l.map((c) => [idCompra(c), c]))
 
 const leer = () => {
   try {
@@ -102,7 +115,7 @@ const leer = () => {
 }
 const parse = (s: string) => {
   try {
-    return JSON.parse(s) as Record<string, Compra>
+    return porId(Object.values(JSON.parse(s) as Record<string, Compra>))
   } catch {
     return {}
   }
@@ -116,30 +129,29 @@ function suscribir(cb: () => void) {
   }
 }
 
-/** Una compra por proyecto. */
+/** Todas las compras, por `idCompra`. */
 export function useCompras(): Record<string, Compra> {
   const s = useSyncExternalStore(suscribir, leer, () => "{}")
-  return useMemo(() => ({ ...ejemplos, ...parse(s) }), [s])
+  return useMemo(() => ({ ...porId(ejemplos), ...parse(s) }), [s])
 }
 
 export function guardarCompra(c: Compra) {
   try {
     localStorage.setItem(
       CLAVE,
-      JSON.stringify({ ...parse(leer()), [c.proyecto]: c })
+      JSON.stringify({ ...parse(leer()), [idCompra(c)]: c })
     )
   } catch {}
   window.dispatchEvent(new Event(CLAVE))
 }
 
 /** Prefijo de los pasos de esta compra en `lib/avance.ts`. */
-export const marcaCompra = (proyecto: string, paso = "") =>
-  `pr:${proyecto}:${paso}`
+export const marcaCompra = (id: string, paso = "") => `pr:${id}:${paso}`
 
 /** En qué va la compra, según el acuerdo y los pasos hechos. */
 export function avanceCompra(c: Compra, plan: PlanPagos, marcas: string[]) {
   const tiene = (k: string) =>
-    marcas.includes(marcaCompra(c.proyecto, k)) || !!c.hechas?.includes(k)
+    marcas.includes(marcaCompra(idCompra(c), k)) || !!c.hechas?.includes(k)
   const acordada = c.estado === "acordada"
   const separacionVencida = acordada && tiene("sep-vence")
   const separada = acordada && tiene("sep") && !separacionVencida

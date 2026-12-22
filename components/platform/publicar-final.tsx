@@ -13,7 +13,7 @@ const revisiones = [
   "Matrícula sin otro anuncio",
   "Ubicación y comisión",
   "Documentos del inmueble",
-  "Titulares y poder",
+  "Titular del inmueble",
 ]
 
 /**

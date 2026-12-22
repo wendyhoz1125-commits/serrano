@@ -61,9 +61,9 @@ Muestra dos publicaciones de ejemplo. Se espera una por cada publicación de la 
 | Cliente | Rural | Urbano |
 | --- | --- | --- |
 | Propietario | 3 % | 5 % |
-| Inmobiliaria | 2 % | 3,33 % |
+| Constructora | 2 % | 3,33 % |
 
-El tipo de cliente se toma del registro (propietario o inmobiliaria). **La zona (urbana o rural) la debe definir el backend a partir de la geolocalización del inmueble**; la persona no la elige. Como la entrega no incluye backend, la demo siempre usa urbano.
+El tipo de cliente se toma del registro (propietario o constructora). **La zona (urbana o rural) la debe definir el backend a partir de la geolocalización del inmueble**; la persona no la elige. Como la entrega no incluye backend, la demo siempre usa urbano.
 
 La calculadora admite un porcentaje mayor, hasta 20 % (tope puesto en la pantalla, no acordado).
 

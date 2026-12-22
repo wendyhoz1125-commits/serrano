@@ -201,9 +201,9 @@ El cliente quedó en código y en diseño. El administrador, solo en diseño.
 - **Precio:** al precio publicado la persona pasa directo a la separación. Si ofrece otro, la constructora acepta, contraoferta (hasta 3) o rechaza.
 - **Bloqueo:** la unidad se bloquea solo cuando se paga la separación. El proyecto sigue publicado.
 - **Unidades:** se elige un apartamento numerado del inventario y se nombra igual en todas partes: «Tipo B · Torre 1, apto 804».
-- **Compras en proyecto:** salen en Mis ofertas y en el inicio del comprador. Hay una compra abierta por proyecto.
+- **Compras en proyecto:** salen en Mis ofertas y en el inicio del comprador. Una persona puede tener varias compras en el mismo proyecto, una por unidad.
 - **Administrador:** ficha con el plan y el comprador de cada unidad (11.10), oferta (11.14a), contrato (11.14b) y cuotas (11.14). La 7.6 quedó solo para usados.
-- **Inventario de ejemplo:** la numeración y el mayor precio desde el piso 7 son una regla de la demostración (`inventario()` en `lib/ofertas.ts`).
+- **Inventario de ejemplo:** la numeración es una regla de la demostración (`inventario()` en `lib/ofertas.ts`). El precio de los pisos altos lo define cada proyecto (`pisosAltos` en `lib/data.ts`).
 
 ### Bloque 4: cómo quedó
 
@@ -240,7 +240,7 @@ Los plazos del código están en `lib/plazos.ts`; los del administrador, en 5.11
 - **C24:** Seguros separa «En trámite» y «Pólizas activas».
 - **C25:** son 5 documentos por inmueble. La regla ya lo decía así.
 - **C27:** el contrato usa la variable `{comision}`, que sale de Configuración, Comisiones.
-- **Supuesto por confirmar:** el dueño tiene 1 día hábil para responder una visita (antes decía «Vence en 6 horas»).
+- **Confirmado:** el dueño tiene 1 día hábil para responder una visita (antes decía «Vence en 6 horas»).
 
 ### Bloque 6: cómo quedó
 
@@ -261,7 +261,7 @@ Los plazos del código están en `lib/plazos.ts`; los del administrador, en 5.11
 - **H18:** si un contacto llega sin turno ni guardia, se asigna solo a quien abre el siguiente turno en esa zona.
 - **R8** ya estaba en el bloque 4.
 
-**Supuestos por confirmar:** la regla de asignación de H18, a quién llega cada aviso nuevo de H14 y la lista de documentos de 5.12.
+**Confirmado:** la regla de H18, a quién llega cada aviso de H14 y la lista de documentos de 5.12, sin el poder.
 
 ### Bloque 7: cómo quedó
 
@@ -288,4 +288,18 @@ El cliente se ve el 8 de noviembre de 2026 y el administrador el 25, por eso un 
 - Las solicitudes de crédito y seguro tienen fechas anteriores al 8 de noviembre y se unen a compras que existen.
 - **Excepción a propósito:** la oferta de ejemplo «Enviada» por Los Cámbulos no bloquea el formulario, para poder probarlo.
 
-Con esto quedan hechos los siete bloques. Lo que falta depende de otras personas: los porcentajes de notaría, impuesto y registro (abogado) y los supuestos por confirmar de los bloques 5 y 6.
+Con esto quedan hechos los siete bloques. Falta que el abogado entregue los porcentajes de notaría, impuesto y registro.
+
+### Decisiones confirmadas el 22 de diciembre de 2026
+
+| Tema | Decisión |
+|---|---|
+| Respuesta del dueño a una visita | 1 día hábil; después la atiende el asesor |
+| Contacto sin turno ni guardia | Se asigna solo a quien abre el siguiente turno en la zona |
+| Fotógrafo al empezar | Área metropolitana de Bucaramanga: Bucaramanga, Floridablanca, Girón y Piedecuesta. El administrador lo cambia en Zonas |
+| Compras en un proyecto | Varias por persona, una por unidad. Cada una lleva su separación, contrato, cuotas y crédito |
+| Quién publica | Solo el dueño. No se publica con poder. Si hay varios dueños, firman todos. En proyectos publica el representante legal de la constructora |
+| Precio por piso | Lo define cada proyecto al crear sus grupos de pisos |
+| Avisos nuevos | Sin asesor y tarea vencida, al director. Pago fallido y liquidación, al asesor. Desistimiento, a quienes resuelven excepciones |
+| Botones de cada excepción | Quedan como están |
+| Tipos de cuenta | Propietario y constructora. Lo que decía «inmobiliaria» es constructora, con la misma comisión (3,33 % urbano, 2 % rural), y es la que se aplica a los proyectos. «Publicar proyecto» solo lo ve la constructora |

@@ -29,13 +29,16 @@ export function useNombre() {
   return useSyncExternalStore(subscribe, read, () => "")
 }
 
-export type TipoCliente = "propietario" | "inmobiliaria"
+export type TipoCliente = "propietario" | "constructora"
 const KEY_TIPO = "serrano:tipo-cliente"
 
 function leerTipo(): TipoCliente {
   try {
-    return localStorage.getItem(KEY_TIPO) === "inmobiliaria"
-      ? "inmobiliaria"
+    /* "inmobiliaria": nombre anterior de este tipo de cuenta. */
+    return ["constructora", "inmobiliaria"].includes(
+      localStorage.getItem(KEY_TIPO) ?? ""
+    )
+      ? "constructora"
       : "propietario"
   } catch {
     return "propietario"

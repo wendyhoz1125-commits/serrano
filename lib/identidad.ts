@@ -12,7 +12,7 @@ export type Cuenta = {
   documento: string
   nombre: string
   tipo: TipoCliente
-  /** Persona jurídica o inmobiliaria: se valida al representante legal y la Cámara de Comercio. */
+  /** Persona jurídica o constructora: se valida al representante legal y la Cámara de Comercio. */
   empresa: boolean
   estado: EstadoCuenta
   contactoVerificado: boolean
@@ -33,7 +33,11 @@ const KEY = "serrano:cuentas"
 
 function leer(): Cuenta[] {
   try {
-    return JSON.parse(localStorage.getItem(KEY) ?? "[]") as Cuenta[]
+    const cuentas = JSON.parse(localStorage.getItem(KEY) ?? "[]") as Cuenta[]
+    /* Las cuentas guardadas antes con el tipo "inmobiliaria" son de constructora. */
+    return cuentas.map((c) =>
+      c.tipo === "propietario" ? c : { ...c, tipo: "constructora" }
+    )
   } catch {
     return []
   }
@@ -68,7 +72,7 @@ export function cuentaDeSesion(): Cuenta | null {
       documento: "",
       nombre: s.nombre,
       tipo: s.tipo,
-      empresa: s.tipo === "inmobiliaria",
+      empresa: s.tipo === "constructora",
       estado: "pendiente",
       contactoVerificado: true,
       intentos: 0,

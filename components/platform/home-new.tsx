@@ -4,6 +4,7 @@ import Link from "@/components/site/link"
 import { ContactAdvisorButton } from "@/components/platform/contact-advisor-button"
 import { ComprasProyecto } from "@/components/platform/compras-proyecto"
 import { GraficaOfertas } from "@/components/platform/grafica-ofertas"
+import { useOpcionesPublicar } from "@/components/platform/publicar-menu"
 import {
   Calculator,
   ChevronDown,
@@ -21,7 +22,7 @@ import { cn } from "@/lib/utils"
 
 type Opcion = { titulo: string; href: string }
 
-/** Botón con menú: elige entre dos opciones (buscar o publicar). */
+/** Botón con menú: elige entre dos opciones (buscar o publicar). Con una sola, va directo. */
 export function Menu({
   etiqueta,
   opciones,
@@ -29,6 +30,15 @@ export function Menu({
   etiqueta: string
   opciones: Opcion[]
 }) {
+  if (opciones.length === 1)
+    return (
+      <Link
+        href={opciones[0].href}
+        className={cn(buttonVariants({ size: "lg" }), "mt-auto w-fit")}
+      >
+        {opciones[0].titulo}
+      </Link>
+    )
   return (
     <details data-autoclose className="relative mt-auto w-fit">
       <summary
@@ -164,6 +174,7 @@ function Eleccion({
 
 /** Inicio de una persona nueva: ¿quiere comprar o vender? (lámina 18 · Plataforma · Inicio · Persona nueva) */
 export function HomeNew({ conOfertas }: { conOfertas?: boolean }) {
+  const publicar = useOpcionesPublicar()
   const nombre = useNombre()
   const primero = nombre ? nombre.charAt(0).toUpperCase() + nombre.slice(1) : ""
 
@@ -251,19 +262,7 @@ export function HomeNew({ conOfertas }: { conOfertas?: boolean }) {
             "Recibe y responde ofertas desde aquí",
           ]}
         >
-          <Menu
-            etiqueta="Publicar"
-            opciones={[
-              {
-                titulo: "Publicar inmueble",
-                href: "/publicar",
-              },
-              {
-                titulo: "Publicar proyecto",
-                href: "/publicar",
-              },
-            ]}
-          />
+          <Menu etiqueta="Publicar" opciones={publicar} />
         </Eleccion>
       </div>
 

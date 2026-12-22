@@ -79,7 +79,7 @@ export type ResultadoDocumento =
 
 /**
  * Revisión automática de un documento. En la demostración se decide por el nombre del archivo:
- * «embargo», «demanda» o «extincion» bloquean; «vencido» e «ilegible» se rechazan;
+ * «embargo», «demanda» o «extincion» bloquean; «vencido», «ilegible» y «otro dueño» se rechazan;
  * «hipoteca», «patrimonio» o «afectacion» se aceptan con una nota; el resto pasa.
  */
 export function validarDocumento(archivo: string): ResultadoDocumento {
@@ -97,6 +97,12 @@ export function validarDocumento(archivo: string): ResultadoDocumento {
     return {
       estado: "rechazado",
       mensaje: "El documento tiene más de 30 días. Sube uno vigente.",
+    }
+  if (/otro.?dueno/.test(n))
+    return {
+      estado: "rechazado",
+      mensaje:
+        "Está a nombre de otra persona. Solo el dueño puede publicar el inmueble.",
     }
   if (/ilegible|borros|borroso/.test(n))
     return {

@@ -59,7 +59,6 @@ const pasos = [
   "Documentos y fotos",
   "Resumen",
 ]
-const PODER = "Poder del propietario"
 export const textarea =
   "w-full rounded-lg border border-input bg-background px-3 py-2 text-base text-foreground outline-none transition-[border-color,box-shadow] hover:border-primary focus:border-primary focus:ring-[3px] focus:ring-ring/40 aria-invalid:border-destructive"
 
@@ -331,13 +330,6 @@ export function CrearInmueble({
   const [apellidoC, setApellidoC] = useState("")
   const [correoC, setCorreoC] = useState(() => leerSesion().correo)
   const [telC, setTelC] = useState("")
-  const [propio, setPropio] = useState<"Sí" | "No">("Sí")
-  const [nombreP, setNombreP] = useState("")
-  const [apellidoP, setApellidoP] = useState("")
-  const [tipoDocP, setTipoDocP] = useState("Cédula de ciudadanía")
-  const [docP, setDocP] = useState("")
-  const [telP, setTelP] = useState("")
-  const [correoP, setCorreoP] = useState("")
   const [observ, setObserv] = useState("")
   const [refirmado, setRefirmado] = useState(false)
   /* Lo que había al abrir: al editar se compara para saber qué cambió. */
@@ -391,7 +383,6 @@ export function CrearInmueble({
   const conPiso = esApto || esLocal || esOficina
   const nombre = `${tipo} en ${barrio.trim() || "tu barrio"}`
   const ciudadCorta = ciudad.split(",")[0]
-  const aPropio = propio === "Sí"
   const libre = gravamen === "Libre de deuda"
   const arrendado = disponibilidad === "Arrendado"
   const docsInmueble = documentos.map(([t]) => t)
@@ -402,7 +393,6 @@ export function CrearInmueble({
   const resultados = Object.fromEntries(
     Object.entries(subidos).map(([k, v]) => [k, validarDocumento(v)])
   )
-  const todosLosDocs = [...docsInmueble, ...(!aPropio ? [PODER] : [])]
   const nombresOtros =
     masDuenos === "Sí" ? otros.map((o) => o.nombre.trim()).filter(Boolean) : []
 
@@ -447,19 +437,13 @@ export function CrearInmueble({
     ["Contacto", `${nombreC} ${apellidoC}`.trim() || "—"],
     ["Correo", correoC || "—"],
     ["Teléfono", telC || "—"],
-    ["Propietario", aPropio ? "Tú" : `${nombreP} ${apellidoP}`.trim() || "—"],
-    ...(!aPropio
-      ? ([["Documento", `${tipoDocP} ${docP}`]] as [string, string][])
-      : []),
+    ["Propietario", ["Tú", ...nombresOtros].join(", ")],
   ]
   const datosDocs: [string, string][] = [
     [
       "Documentos",
       `${docsInmueble.filter((t) => subidos[t]).length} de ${docsInmueble.length}`,
     ],
-    ...(!aPropio
-      ? ([["Poder", subidos[PODER] ? "Subido" : "Falta"]] as [string, string][])
-      : []),
     [
       "Fotografías",
       fotos.length ? `${fotos.length} subidas` : "Sin fotos por ahora",
@@ -502,18 +486,6 @@ export function CrearInmueble({
       if (!correoValido(correoC))
         return "Escribe tu correo: ahí te enviamos el contrato."
       if (telC.replace(/\D/g, "").length < 7) return "Escribe tu teléfono."
-      if (!aPropio) {
-        if (nombreP.trim().length < 2)
-          return "Escribe el nombre del propietario."
-        if (apellidoP.trim().length < 2)
-          return "Escribe el apellido del propietario."
-        if (docP.replace(/\D/g, "").length < 5)
-          return "Escribe el número de documento del propietario."
-        if (telP.replace(/\D/g, "").length < 7)
-          return "Escribe el teléfono del propietario."
-        if (!correoValido(correoP))
-          return "Escribe el correo del propietario: ahí le enviamos los avisos."
-      }
       if (
         masDuenos === "Sí" &&
         otros.some(
@@ -526,12 +498,12 @@ export function CrearInmueble({
         return "Escribe el nombre, el documento y el correo de cada propietario."
     }
     if (paso === 3) {
-      const falta = todosLosDocs.filter((t) => !subidos[t])
+      const falta = docsInmueble.filter((t) => !subidos[t])
       if (falta.length)
         return `Para enviar, sube todos los documentos. Faltan ${falta.length}.`
-      if (todosLosDocs.some((t) => resultados[t]?.estado === "bloqueado"))
+      if (docsInmueble.some((t) => resultados[t]?.estado === "bloqueado"))
         return "Con embargo, demanda o extinción de dominio no se puede publicar."
-      if (todosLosDocs.some((t) => resultados[t]?.estado === "rechazado"))
+      if (docsInmueble.some((t) => resultados[t]?.estado === "rechazado"))
         return "Cambia los documentos marcados: no pasaron la validación."
     }
     if (paso === 4 && !declaro) return "Marca la declaración para enviar."
@@ -723,7 +695,7 @@ export function CrearInmueble({
     )
   }
 
-  /* ---------- Fila de documento (también el poder) ---------- */
+  /* ---------- Fila de documento ---------- */
   const fila = (t: string, d: string, id = t) => {
     const archivo = subidos[id]
     return (
@@ -1280,7 +1252,7 @@ export function CrearInmueble({
             </output>
             <Ayuda>
               Por ser{" "}
-              {tipoCuenta === "inmobiliaria" ? "inmobiliaria" : "propietario"} y
+              {tipoCuenta} y
               estar en zona {zonaInmueble === "rural" ? "rural" : "urbana"}. Se
               cobra al firmar la escritura de venta.
             </Ayuda>
@@ -1436,85 +1408,10 @@ export function CrearInmueble({
 
       <div className="flex flex-col gap-3">
         <b className="text-lg">Propietario</b>
-        <b>¿El inmueble está a tu nombre?</b>
-        <Segmentado
-          label="¿El inmueble está a tu nombre?"
-          value={propio}
-          onChange={setPropio}
-          options={["Sí", "No"] as const}
-        />
-        {!aPropio && (
-          <>
-            <Note title="Necesitamos los datos del propietario y un poder">
-              Como el inmueble no está a tu nombre, pídele al propietario un
-              poder firmado que te autorice a venderlo. Lo subes en el paso de
-              documentos.
-            </Note>
-            <div className={g2}>
-              <Field>
-                <Label htmlFor="ci-np">Nombre del propietario</Label>
-                <Input
-                  id="ci-np"
-                  value={nombreP}
-                  onChange={(e) => setNombreP(e.target.value)}
-                />
-              </Field>
-              <Field>
-                <Label htmlFor="ci-ap2">Apellido del propietario</Label>
-                <Input
-                  id="ci-ap2"
-                  value={apellidoP}
-                  onChange={(e) => setApellidoP(e.target.value)}
-                />
-              </Field>
-              <Field>
-                <Label htmlFor="ci-td">Tipo de documento</Label>
-                <Select
-                  id="ci-td"
-                  value={tipoDocP}
-                  onChange={(e) => setTipoDocP(e.target.value)}
-                >
-                  {[
-                    "Cédula de ciudadanía",
-                    "Cédula de extranjería",
-                    "Pasaporte",
-                    "NIT",
-                  ].map((o) => (
-                    <option key={o}>{o}</option>
-                  ))}
-                </Select>
-              </Field>
-              <Field>
-                <Label htmlFor="ci-dp">Número de documento</Label>
-                <Input
-                  id="ci-dp"
-                  inputMode="numeric"
-                  value={docP}
-                  onChange={(e) => setDocP(e.target.value.replace(/\D/g, ""))}
-                />
-              </Field>
-              <Field>
-                <Label htmlFor="ci-tp">Teléfono del propietario</Label>
-                <Input
-                  id="ci-tp"
-                  type="tel"
-                  inputMode="tel"
-                  value={telP}
-                  onChange={(e) => setTelP(e.target.value)}
-                />
-              </Field>
-              <Field>
-                <Label htmlFor="ci-ep">Correo del propietario</Label>
-                <Input
-                  id="ci-ep"
-                  type="email"
-                  value={correoP}
-                  onChange={(e) => setCorreoP(e.target.value)}
-                />
-              </Field>
-            </div>
-          </>
-        )}
+        <Note title="Solo el dueño puede publicar">
+          El inmueble debe estar a tu nombre en el certificado de tradición y
+          libertad, o al de tu empresa si la cuenta es de ella. Lo comprobamos al validar tus documentos.
+        </Note>
       </div>
 
       <div className="flex flex-col gap-3">
@@ -1639,12 +1536,6 @@ export function CrearInmueble({
         <b className="text-lg">Documentos</b>
         <div className="@container">
           {documentos.map(([t, d]) => fila(t, d))}
-          {!aPropio &&
-            fila(
-              "Poder firmado por el propietario",
-              "Obligatorio · PDF o foto",
-              PODER
-            )}
         </div>
       </div>
       <Note title="Los validamos al instante">
@@ -1757,9 +1648,8 @@ export function CrearInmueble({
       <label className="flex cursor-pointer items-start gap-2.5">
         <Checkbox checked={declaro} onCheckedChange={(c) => setDeclaro(!!c)} />
         <span>
-          {aPropio
-            ? "Declaro que soy el propietario de este inmueble y que la información es verdadera."
-            : "Declaro que cuento con poder del propietario para vender este inmueble y que la información es verdadera."}
+          Declaro que soy el propietario de este inmueble y que la información
+          es verdadera.
         </span>
       </label>
     </div>,

@@ -10,7 +10,7 @@ Base para pasar a código. Cada flujo dice quién actúa, qué se valida, qué p
 | Documentos y fotos | Documentos obligatorios, validados con IA; fotos opcionales. El dudoso se rechaza solo; tras 2 rechazos puede pedir asesor. |
 | Limitaciones | Hipoteca, patrimonio de familia y afectación a vivienda se publican. Embargo, demanda y extinción de dominio, no. |
 | Duplicados | Se bloquea el segundo anuncio. |
-| Comisión | Propietario 5 % urbano y 3 % rural; inmobiliaria 3,33 % y 2 %. Más IVA, en línea aparte. Se cobra al firmar escrituras: la fiduciaria la descuenta. |
+| Comisión | Propietario 5 % urbano y 3 % rural; constructora 3,33 % y 2 %. Más IVA, en línea aparte. Se cobra al firmar escrituras: la fiduciaria la descuenta. |
 | Contrato de corretaje | 6 meses, con o sin exclusividad. 5 días para firmar. Aviso 30 días antes de vencer. |
 | Retiro | Sin costo si no hay oferta aceptada; con oferta aceptada hay que desistir. |
 | Cambio de precio | No exige firmar de nuevo; las ofertas hechas no cambian. |
@@ -35,9 +35,12 @@ Salen de `docs/auditoria-flujos.md`. Código y láminas ya reflejan dinero y cie
 | --- | --- |
 | Publicación | Automática: la IA valida, el dueño firma y se publica. El equipo solo ve excepciones. |
 | Tipos | Casa, apartamento, lote, local comercial, oficina o proyecto. Solo venta: no hay arriendos. |
-| Sesión de fotos | Opcional y gratis. Se pide al crear o editar, o desde el listado. Solo en las ciudades que habilite el administrador. No frena la publicación. |
+| Sesión de fotos | Opcional y gratis. Se pide al crear o editar, o desde el listado. Al empezar, en el área metropolitana de Bucaramanga; el administrador cambia las ciudades. No frena la publicación. |
 | Exclusividad | Misma comisión y plazo. Sale destacado y no puede venderse por fuera durante el contrato. |
-| Proyectos | El precio de la unidad se negocia con una oferta; al aceptarla, se separa con ese precio. La unidad se bloquea solo al pagar la separación. |
+| Proyectos | El precio de la unidad se negocia con una oferta; al aceptarla, se separa con ese precio. La unidad se bloquea solo al pagar la separación. Una persona puede comprar varias unidades del mismo proyecto. |
+| Quién publica | Solo el dueño del inmueble o el representante legal de la constructora. No se publica con poder. |
+| Precio por piso | Lo define cada proyecto. |
+| Tipos de cuenta | Propietario (persona natural o jurídica) y constructora. No hay cuentas de inmobiliaria. Los proyectos llevan la comisión de constructora y solo los publica esa cuenta: a un propietario no se le ofrece. |
 | Crédito | Los documentos van al solicitar y los revisa la IA. El asesor trae opciones de varias entidades y el cliente elige. |
 | Primera versión del administrador | Incluye clientes y embudos, turnos y asistencia. |
 
@@ -64,8 +67,8 @@ No se preguntaron uno por uno: se completaron para que los flujos no tengan huec
 
 | # | Quién | Paso | Reglas y validaciones | Si no pasa o alternativa | Estado y aviso | Pendiente |
 | --- | --- | --- | --- | --- | --- | --- |
-| 1 | Persona | Elige tipo de cuenta | Propietario (persona natural o jurídica) o inmobiliaria. La misma cuenta sirve para comprar y vender; el tipo define la comisión al publicar. | — | — |  |
-| 2 | Persona | Llena datos y autoriza | Natural: nombre y cédula. Jurídica e inmobiliaria: razón social, NIT y representante legal. Correo, celular, contraseña, captcha. Dos autorizaciones separadas: tratamiento de datos y datos biométricos para validar identidad. | Dato errado: aviso bajo el campo al escribir. Sin autorizaciones no avanza. | — |  |
+| 1 | Persona | Elige tipo de cuenta | Propietario (persona natural o jurídica) o constructora. La misma cuenta sirve para comprar y vender; el tipo define la comisión al publicar. | — | — |  |
+| 2 | Persona | Llena datos y autoriza | Natural: nombre y cédula. Jurídica y constructora: razón social, NIT y representante legal. Correo, celular, contraseña, captcha. Dos autorizaciones separadas: tratamiento de datos y datos biométricos para validar identidad. | Dato errado: aviso bajo el campo al escribir. Sin autorizaciones no avanza. | — |  |
 | 3 | Sistema | ¿Correo, celular o documento ya existen? | Se comprueba antes de crear. | Sí: ofrece iniciar sesión o recuperar contraseña. No crea otra cuenta. | — |  |
 | 4 | Sistema | ¿Código de correo y celular correcto? | Código de un solo uso, vence a los 10 minutos. | Errado o vencido: reenvía, máximo 5 veces por hora. | Pendiente de identidad |  |
 | 5 | Sistema | ¿Identidad válida? | Proveedor externo: documento, rostro y listas restrictivas. Persona jurídica: se valida al representante legal y que figure en Cámara de Comercio. Devuelve un token con fecha de vigencia. | No: hasta 3 intentos. Luego la revisa un asesor. | Activa / En revisión | P3 |
@@ -78,10 +81,10 @@ No se preguntaron uno por uno: se completaron para que los flujos no tengan huec
 | 1 | Sistema | ¿Token de identidad vigente? | Se revisa al entrar a Publicar. | No: valida identidad y vuelve al mismo punto. | — |  |
 | 2 | Persona | Tipo, matrícula y ubicación | Casa, apartamento, lote, local comercial, oficina o proyecto. Matrícula inmobiliaria, dirección y punto en el mapa. Guarda solo en cada paso. | Si sale, continúa después desde Mis publicaciones. | Borrador |  |
 | 3 | Sistema | ¿Ya está publicado? | Compara la matrícula con publicaciones activas. Va de primero para no hacerle subir todo en vano. | Sí: se bloquea. Puede pedir revisión al asesor si el otro anuncio no es legítimo. | — |  |
-| 4 | Sistema | ¿La ubicación es válida? | El backend define urbano o rural y con ello la comisión mínima: propietario 5 % / 3 %; inmobiliaria 3,33 % / 2 %. Más IVA. | No la encuentra: corrige el punto en el mapa. | — |  |
+| 4 | Sistema | ¿La ubicación es válida? | El backend define urbano o rural y con ello la comisión mínima: propietario 5 % / 3 %; constructora 3,33 % / 2 %. Más IVA. | No la encuentra: corrige el punto en el mapa. | — |  |
 | 5 | Persona | Datos, precio y visitas | Área, habitaciones, año, administración, ocupación, hipoteca. Comisión mayor opcional. Indica si atenderá las visitas y si quiere asesor. | Sin los datos obligatorios no avanza. | — |  |
 | 6 | Sistema | Compara el precio | Aviso frente a inmuebles similares de la zona. | Muy alto o muy bajo: avisa, pero no bloquea. | — |  |
-| 7 | Persona | ¿Publica el dueño? | Si hay varios dueños, se registran todos: todos firman. Si publica otra persona: poder. Inmobiliaria: autorización del dueño. Proyecto: representante legal. | Sin poder o autorización no puede enviar. | — |  |
+| 7 | Persona | ¿Publica el dueño? | Solo publica el dueño: el certificado debe estar a su nombre. Si hay varios dueños, se registran todos y todos firman. Proyecto: representante legal de la constructora. | Si está a nombre de otra persona, se rechaza el certificado. | — |  |
 | 8 | Persona | Sube documentos | Inmueble: certificado de tradición (máximo 30 días), última escritura pública, cédula de los dueños, predial y administración al día. Proyecto: además licencia de construcción, fiducia y Cámara de Comercio. La lista se configura. | Sin todos no puede enviar. | — |  |
 | 9 | Sistema | ¿La IA aprueba los documentos? | Tipo, legibilidad, vigencia, titular y limitaciones. Hipoteca, patrimonio de familia o afectación a vivienda: se acepta y se levanta al cierre. Ilegible o vencido: lo cambia al instante. Embargo, demanda o extinción de dominio: no se publica. | Dudoso: se rechaza con motivo. Sube otro; tras 2 rechazos puede pedir asesor. Con embargo no se publica. | Validando / Ajustes / Rechazado |  |
 | 10 | Persona | ¿Sube fotos? | Opcionales. Horizontales 3:2; valida tamaño y luz. En las ciudades habilitadas puede pedir una sesión con fotógrafo, sin costo. | Sin fotos: imagen genérica. Foto mala: se rechaza solo esa foto. | — |  |

@@ -1,7 +1,7 @@
 "use client"
 
 import { getMiOferta, getOfertable, nombreUnidad } from "@/lib/ofertas"
-import { montos, useCompras } from "@/lib/proyecto-compra"
+import { montos, rutaCompra, useCompras } from "@/lib/proyecto-compra"
 import type { CompraCredito } from "@/lib/creditos"
 
 export type DatosCompra = CompraCredito & {
@@ -29,12 +29,12 @@ export function useCompraCredito(id: string | null): DatosCompra | undefined {
     )
   }
   const c = compras[id]
-  const item = c && getOfertable(id)
+  const item = c && getOfertable(c.proyecto)
   if (!item?.plan) return undefined
   return {
     id,
     nombre: `${item.name} · ${nombreUnidad(c.unidad)}`,
-    href: `/plataforma/compra-proyecto/${id}`,
+    href: rutaCompra(c),
     valor: c.monto,
     monto: montos(c.monto, item.plan, c.cuotaInicial).entrega,
     vivienda: "Vivienda nueva",

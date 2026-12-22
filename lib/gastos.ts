@@ -5,7 +5,7 @@
 /** Comisión mínima de Serrano por tipo de cliente y zona del inmueble. El cliente puede ofrecer una mayor. */
 export const COMISIONES = {
   propietario: { urbano: 0.05, rural: 0.03 },
-  inmobiliaria: { urbano: 0.0333, rural: 0.02 },
+  constructora: { urbano: 0.0333, rural: 0.02 },
 }
 /** IVA: se cobra sobre la comisión, en línea aparte. */
 export const IVA = 0.19

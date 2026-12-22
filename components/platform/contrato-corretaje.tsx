@@ -72,6 +72,7 @@ export function ContratoCorretaje({ id }: { id: string }) {
     )
 
   const proyecto = p.tipo === "proyecto"
+  const otroProyecto = proyecto && tipoCuenta === "constructora"
   const que = proyecto ? "proyecto" : "inmueble"
   const porcentaje = creada?.porcentaje ?? COMISIONES[tipoCuenta].urbano
   const c = comision(p.precio, porcentaje)
@@ -114,10 +115,10 @@ export function ContratoCorretaje({ id }: { id: string }) {
                 Ver mis inmuebles
               </Link>
               <Link
-                href={`/plataforma/publicar${proyecto ? "/proyecto" : ""}`}
+                href={`/plataforma/publicar${otroProyecto ? "/proyecto" : ""}`}
                 className={buttonVariants({ variant: "outline" })}
               >
-                {proyecto ? "Crear otro proyecto" : "Crear otro inmueble"}
+                {otroProyecto ? "Crear otro proyecto" : "Crear otro inmueble"}
               </Link>
             </>
           }

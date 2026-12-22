@@ -57,6 +57,8 @@ export type Project = {
   description: string
   amenities: string[]
   typologies: Typology[]
+  /** Los pisos altos cuestan más: desde cuál y cuánto (0.05 = 5 %). Lo define cada proyecto; sin dato, todos cuestan igual. */
+  pisosAltos?: { desde: number; aumento: number }
   plan: PlanPagos
   mapPin: { left: number; top: number }
 }
@@ -367,6 +369,7 @@ export const projects: Project[] = [
           "Sala-comedor, cocina independiente, tres alcobas, cuarto de servicio y terraza propia.",
       },
     ],
+    pisosAltos: { desde: 7, aumento: 0.049 },
     plan: { separacion: 5_000_000, cuotaInicial: 0.3, cuotas: 24 },
     mapPin: { left: 28, top: 50 },
   },
@@ -387,6 +390,7 @@ export const projects: Project[] = [
       "Torre residencial en Bucaramanga con vista panorámica, apartamentos de dos y tres alcobas y zonas comunes en terraza. La obra avanza según el cronograma.",
     amenities: commonAmenities,
     typologies: typologiesFor(410_000_000),
+    pisosAltos: { desde: 9, aumento: 0.03 },
     plan: { separacion: 6_000_000, cuotaInicial: 0.3, cuotas: 24 },
     mapPin: { left: 66, top: 24 },
   },
@@ -447,6 +451,7 @@ export const projects: Project[] = [
       "Torre en construcción cerca de la entrega, con apartamentos de dos y tres alcobas y excelente ubicación.",
     amenities: commonAmenities,
     typologies: typologiesFor(380_000_000),
+    pisosAltos: { desde: 7, aumento: 0.049 },
     plan: { separacion: 6_000_000, cuotaInicial: 0.3, cuotas: 12 },
     mapPin: { left: 22, top: 68 },
   },

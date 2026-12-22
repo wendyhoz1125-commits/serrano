@@ -35,12 +35,15 @@ import {
 } from "@/lib/ofertas"
 import {
   avanceCompra,
+  claveUnidad,
   disponibles,
   guardarCompra,
+  idCompra,
   marcaCompra,
   montos,
   opcionesInicial,
   pct,
+  rutaCompra,
   useCompras,
 } from "@/lib/proyecto-compra"
 
@@ -54,15 +57,23 @@ type Modo = "precio" | "oferta"
 export function OfertaUnidad({ o }: { o: Ofertable }) {
   const router = useRouter()
   const plan = o.plan!
-  const libres = disponibles(o)
-  const tipologias = o.tipologias ?? []
-  const compra = useCompras()[o.id]
+  const compras = useCompras()
   const marcas = useMarcas()
-  const abierta = !!compra && !avanceCompra(compra, plan, marcas).cerrada
+  /* Puede comprar varias unidades del proyecto; las que ya tiene abiertas no se repiten. */
+  const abiertas = Object.values(compras).filter(
+    (c) => c.proyecto === o.id && !avanceCompra(c, plan, marcas).cerrada
+  )
+  const libres = disponibles(o).filter(
+    (u) => !abiertas.some((c) => claveUnidad(c.unidad) === claveUnidad(u))
+  )
+  /* Solo las tipologías que todavía tienen unidades. */
+  const tipologias = (o.tipologias ?? []).filter((t) =>
+    libres.some((u) => u.tipologia === t.name)
+  )
   const propio = bloqueoOferta(o.id) === "propio"
 
   const [paso, setPaso] = useState(0)
-  const [tipo, setTipo] = useState(tipologias[0]?.name ?? "")
+  const [tipoElegido, setTipo] = useState("")
   const [torre, setTorre] = useState(1)
   const [apto, setApto] = useState("")
   const [modo, setModo] = useState<Modo>("precio")
@@ -74,14 +85,17 @@ export function OfertaUnidad({ o }: { o: Ofertable }) {
   const [acepta, setAcepta] = useState(false)
   const [intento, setIntento] = useState(false)
 
-  const deTorre = libres.filter(
-    (u) => u.tipologia === tipo && u.torre === torre
-  )
+  const tipo = (tipologias.find((t) => t.name === tipoElegido) ?? tipologias[0])
+    ?.name
+  /* Si en esa torre no queda ninguna de la tipología, muestra las de otra torre. */
+  const deTipo = libres.filter((u) => u.tipologia === tipo)
+  const torres = [...new Set(deTipo.map((u) => u.torre))].sort((a, b) => a - b)
+  const enTorre = torres.includes(torre) ? torre : torres[0]
+  const deTorre = deTipo.filter((u) => u.torre === enTorre)
   const unidad = deTorre.find((u) => u.apto === apto) ?? deTorre[0]
   const ficha = `/proyectos/${o.id}`
-  const ir = `/plataforma/compra-proyecto/${o.id}`
 
-  if (propio || abierta || !unidad)
+  if (propio || !libres.length)
     return (
       <>
         <PageHead
@@ -94,32 +108,18 @@ export function OfertaUnidad({ o }: { o: Ofertable }) {
           title={
             propio
               ? "No puedes comprar en tu propio proyecto"
-              : abierta
-                ? "Ya tienes una compra abierta en este proyecto"
-                : "No quedan unidades disponibles"
+              : "No quedan unidades disponibles"
           }
         >
           {propio
             ? "Puedes ver las ofertas que recibiste en Mis inmuebles y proyectos."
-            : abierta
-              ? `${nombreUnidad(compra.unidad)}. Termínala o retírate para elegir otra unidad.`
-              : "Mira otros proyectos parecidos."}
+            : "Mira otros proyectos parecidos."}
         </Banner>
         <Link
-          href={
-            propio
-              ? "/plataforma/vender"
-              : abierta
-                ? ir
-                : "/plataforma/proyectos"
-          }
+          href={propio ? "/plataforma/vender" : "/plataforma/proyectos"}
           className={buttonVariants({ className: "w-fit max-sm:w-full" })}
         >
-          {propio
-            ? "Ver mis proyectos"
-            : abierta
-              ? "Ver mi compra"
-              : "Ver otros proyectos"}
+          {propio ? "Ver mis proyectos" : "Ver otros proyectos"}
         </Link>
       </>
     )
@@ -137,10 +137,10 @@ export function OfertaUnidad({ o }: { o: Ofertable }) {
   const nombre = nombreUnidad(unidad)
 
   function confirmar() {
-    borrarMarcas(marcaCompra(o.id))
+    const nueva = { proyecto: o.id, unidad }
+    borrarMarcas(marcaCompra(idCompra(nueva)))
     guardarCompra({
-      proyecto: o.id,
-      unidad,
+      ...nueva,
       monto,
       cuotaInicial: inicial,
       pago,
@@ -148,7 +148,7 @@ export function OfertaUnidad({ o }: { o: Ofertable }) {
       vigencia,
       contras: { comprador: 0, vendedor: 0 },
     })
-    router.push(ir)
+    router.push(rutaCompra(nueva))
   }
 
   return (
@@ -159,6 +159,25 @@ export function OfertaUnidad({ o }: { o: Ofertable }) {
         actions={<BackLink href={ficha}>Volver a la ficha</BackLink>}
       />
       <Stepper steps={pasos} now={paso} />
+      {paso === 0 && abiertas.length > 0 && (
+        <Banner
+          tone="info"
+          title={`Ya tienes ${abiertas.length === 1 ? "una compra" : `${abiertas.length} compras`} en este proyecto`}
+        >
+          {abiertas.map((c) => nombreUnidad(c.unidad)).join("; ")}. Si eliges
+          otra unidad, lleva su propia separación, contrato y cuotas.{" "}
+          <Link
+            href={
+              abiertas.length === 1
+                ? rutaCompra(abiertas[0])
+                : `/plataforma/compra-proyecto/${o.id}`
+            }
+            className="font-semibold underline"
+          >
+            {abiertas.length === 1 ? "Ver mi compra" : "Ver mis compras"}
+          </Link>
+        </Banner>
+      )}
 
       <div className="grid items-start gap-7 lg:grid-cols-[minmax(0,1fr)_340px]">
         {paso === 0 ? (
@@ -194,16 +213,13 @@ export function OfertaUnidad({ o }: { o: Ofertable }) {
                   {(id) => (
                     <Select
                       id={id}
-                      value={String(torre)}
+                      value={String(enTorre)}
                       onChange={(e) => {
                         setTorre(Number(e.target.value))
                         setMonto(null)
                       }}
                     >
-                      {Array.from(
-                        { length: o.torres ?? 1 },
-                        (_, k) => k + 1
-                      ).map((t) => (
+                      {torres.map((t) => (
                         <option key={t} value={t}>
                           Torre {t}
                         </option>
@@ -211,7 +227,14 @@ export function OfertaUnidad({ o }: { o: Ofertable }) {
                     </Select>
                   )}
                 </Field>
-                <Field label="Apartamento">
+                <Field
+                  label="Apartamento"
+                  hint={
+                    o.pisosAltos
+                      ? `Desde el piso ${o.pisosAltos.desde} cuesta más.`
+                      : undefined
+                  }
+                >
                   {(id) => (
                     <Select
                       id={id}

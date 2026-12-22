@@ -10,6 +10,7 @@ import {
   CalcularRecibes,
   PRECIO_BASE,
 } from "@/components/platform/calcular-recibes"
+import { useOpcionesPublicar } from "@/components/platform/publicar-menu"
 import { COMISIONES, gastosVendedor } from "@/lib/gastos"
 import { PreparaInmuebles } from "@/components/platform/prepara-inmuebles"
 import { Menu } from "@/components/platform/home-new"
@@ -132,6 +133,7 @@ export function HomeVendedor() {
   const nombre = useNombre()
   const primero = nombre ? nombre.charAt(0).toUpperCase() + nombre.slice(1) : ""
   const max = Math.max(...vistas)
+  const publicar = useOpcionesPublicar()
   const comision = COMISIONES[useTipoCliente()].urbano
   const gastos = gastosVendedor(comision).total
 
@@ -181,13 +183,7 @@ export function HomeVendedor() {
           <p className="truncate text-[17px] text-[#e4e7ea]">
             Así van tus ventas.
           </p>
-          <Menu
-            etiqueta="Publicar"
-            opciones={[
-              { titulo: "Publicar inmueble", href: "/publicar" },
-              { titulo: "Publicar proyecto", href: "/publicar" },
-            ]}
-          />
+          <Menu etiqueta="Publicar" opciones={publicar} />
         </div>
         <svg
           aria-hidden
