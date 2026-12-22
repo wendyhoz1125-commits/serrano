@@ -1,5 +1,6 @@
 "use client"
 
+import { conAvance, useMarcas } from "@/lib/avance"
 import { getMiOferta, getOfertable, nombreUnidad } from "@/lib/ofertas"
 import { montos, rutaCompra, useCompras } from "@/lib/proyecto-compra"
 import type { CompraCredito } from "@/lib/creditos"
@@ -13,9 +14,11 @@ export type DatosCompra = CompraCredito & {
 /** Inmueble, valor y monto que ya se conocen por la compra (oferta aceptada o unidad de proyecto). */
 export function useCompraCredito(id: string | null): DatosCompra | undefined {
   const compras = useCompras()
+  const marcas = useMarcas()
   if (!id) return undefined
-  const o = getMiOferta(id)
-  if (o) {
+  const base = getMiOferta(id)
+  if (base) {
+    const o = conAvance(base, marcas)
     const item = getOfertable(o.ofertableId)
     return (
       item && {

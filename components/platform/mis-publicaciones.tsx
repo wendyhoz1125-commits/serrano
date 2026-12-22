@@ -21,6 +21,7 @@ import { ConfirmDialog } from "@/components/platform/confirm-dialog"
 import { DialogoFotos } from "@/components/platform/sesion-fotos"
 import { conIdentidad } from "@/components/site/access-modal"
 import {
+  abiertasDe,
   AVISO_DIAS,
   cancelarFotos,
   eliminarCreada,
@@ -92,7 +93,7 @@ type Accion = {
 const ic = "size-[18px]"
 
 type Cambios = {
-  ocultar: (id: string) => void
+  pedirOcultar: (p: Publicacion) => void
   mostrar: (id: string) => void
   pedirEliminar: (p: Publicacion) => void
   pedirRetirar: (p: Publicacion) => void
@@ -112,7 +113,7 @@ const conOfertaAceptada = (p: Publicacion) =>
 function acciones(
   p: Publicacion,
   {
-    ocultar,
+    pedirOcultar,
     mostrar,
     pedirEliminar,
     pedirRetirar,
@@ -335,7 +336,7 @@ function acciones(
               ...fotos,
               {
                 label: "Ocultar publicación",
-                onClick: () => ocultar(p.id),
+                onClick: () => pedirOcultar(p),
                 icon: <EyeOff aria-hidden className={ic} />,
               },
               retirar,
@@ -574,6 +575,7 @@ export function MisPublicaciones() {
   const [pagina, setPagina] = useState(1)
   const [eliminadas, setEliminadas] = useState<string[]>([])
   const [aEliminar, setAEliminar] = useState<Publicacion | null>(null)
+  const [aOcultar, setAOcultar] = useState<Publicacion | null>(null)
   const [aRetirar, setARetirar] = useState<Publicacion | null>(null)
   const [aRenovar, setARenovar] = useState<Publicacion | null>(null)
   const [conHistorial, setConHistorial] = useState<Publicacion | null>(null)
@@ -587,11 +589,17 @@ export function MisPublicaciones() {
   )
   /* Lo que se envió antes de salir de la página ya terminó de validarse. */
   useEffect(terminarValidacion, [])
-  const abiertas = (p: Publicacion) =>
-    p.ofertas.filter((o) => o.estado === "nueva" || o.estado === "contraoferta")
-      .length + (p.visitas ?? 0)
+  const cierra = (p: Publicacion | null): [string, string] => {
+    const n = p ? abiertasDe(p) : 0
+    return [
+      "Visitas y ofertas abiertas",
+      n
+        ? `${n} se ${n === 1 ? "cierra" : "cierran"} y avisamos a cada persona`
+        : "No hay ninguna",
+    ]
+  }
   const cambios: Cambios = {
-    ocultar: ocultarPub,
+    pedirOcultar: setAOcultar,
     mostrar: mostrarPub,
     pedirEliminar: setAEliminar,
     pedirRetirar: setARetirar,
@@ -667,25 +675,26 @@ export function MisPublicaciones() {
       </Dialog>
 
       <ConfirmDialog
+        open={aOcultar !== null}
+        onOpenChange={(v) => !v && setAOcultar(null)}
+        titulo={`¿Ocultar «${aOcultar?.nombre ?? ""}»?`}
+        texto="Sale de la web hasta que la vuelvas a mostrar. Las visitas y ofertas que se cierren no se recuperan."
+        filas={[["Contrato", "Sigue vigente, sin costo"], cierra(aOcultar)]}
+        cancelar="Mejor no"
+        confirmar="Sí, ocultar"
+        onConfirm={() => aOcultar && ocultarPub(aOcultar)}
+      />
+
+      <ConfirmDialog
         open={aRetirar !== null}
         onOpenChange={(v) => !v && setARetirar(null)}
         titulo={`¿Retirar «${aRetirar?.nombre ?? ""}»?`}
         texto="La publicación sale de la web y el contrato de corretaje termina. Es gratis mientras no haya una oferta aceptada."
-        filas={[
-          ["Contrato", "Termina hoy, sin costo"],
-          [
-            "Visitas y ofertas abiertas",
-            aRetirar && abiertas(aRetirar)
-              ? `${abiertas(aRetirar)} se cierran y avisamos a cada persona`
-              : "No hay ninguna",
-          ],
-        ]}
+        filas={[["Contrato", "Termina hoy, sin costo"], cierra(aRetirar)]}
         cancelar="Mejor no"
         confirmar="Sí, retirar"
         destructiva
-        onConfirm={() =>
-          aRetirar && retirarPub(aRetirar.id, abiertas(aRetirar))
-        }
+        onConfirm={() => aRetirar && retirarPub(aRetirar)}
       />
 
       <ConfirmDialog

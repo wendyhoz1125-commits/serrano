@@ -15,6 +15,8 @@ import {
   BackLink,
   Banner,
   EstadoBadge,
+  Field,
+  MoneyInput,
   OfertableCard,
   PageHead,
   ResultCard,
@@ -24,6 +26,7 @@ import {
 import { conIdentidad } from "@/components/site/access-modal"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
+import { Select } from "@/components/ui/input"
 import { formatCOP } from "@/lib/format"
 import {
   diferenciaPct,
@@ -34,9 +37,11 @@ import {
 import {
   avanceCierre,
   borrarMarcas,
+  contrasDe,
   estadoDesistimiento,
   estadoLiquidacion,
   guardarMarca,
+  guardarPropuesta,
   marcaFirma,
   textoCierre,
   useMarcas,
@@ -45,7 +50,7 @@ import {
 import { NOTARIA, liquidacion, valores } from "@/lib/cierre"
 import { useCreditoCompra } from "@/lib/creditos"
 import { etapaComprador } from "@/lib/etapas"
-import { quitarOfertaMia } from "@/lib/negociacion"
+import { MAX_CONTRAOFERTAS, quitarOfertaMia } from "@/lib/negociacion"
 import { PLAZOS } from "@/lib/plazos"
 import { cn } from "@/lib/utils"
 
@@ -99,6 +104,109 @@ function Comparar({ o }: { o: MiOferta }) {
           </span>
         </div>
       ))}
+    </div>
+  )
+}
+
+/** Los precios que se han propuesto, del primero al último. */
+function Historial({ o, base }: { o: MiOferta; base: MiOferta }) {
+  const pasos = [
+    {
+      title: "Tu oferta",
+      text: `${formatCOP(base.monto)} · ${base.enviada.replace(" de noviembre", " nov.")}`,
+    },
+    {
+      title: "Contraoferta",
+      text: `${formatCOP(base.contra!.monto)} · hoy`,
+    },
+    ...(o.negociacion ?? []).map((x) => ({
+      title: x.de === "comprador" ? "Tu nueva oferta" : "Contraoferta",
+      text: `${formatCOP(x.monto)} · hoy`,
+    })),
+  ]
+  return (
+    <Card className="gap-3 p-5">
+      <h3 className="text-xl">Historial</h3>
+      <Timeline
+        items={pasos.map((x, k) => ({
+          ...x,
+          state: k === pasos.length - 1 ? "now" : "done",
+        }))}
+      />
+    </Card>
+  )
+}
+
+/** Responder la contraoferta con otro precio y otra fecha de escrituras. */
+function OtroPrecio({ o, onCerrar }: { o: MiOferta; onCerrar: () => void }) {
+  const contra = o.contra!
+  const [monto, setMonto] = useState(
+    Math.round((o.monto + contra.monto) / 2_000_000) * 1_000_000
+  )
+  const [escrituras, setEscrituras] = useState(contra.escrituras)
+  const conCredito = o.pago !== "contado"
+  const restan = MAX_CONTRAOFERTAS - contrasDe(o).comprador
+  const error =
+    monto <= 0
+      ? "Escribe cuánto quieres ofrecer."
+      : conCredito && (o.financia ?? 0) > monto
+        ? `No puede ser menos de lo que financias (${formatCOP(o.financia!)}).`
+        : undefined
+  return (
+    <div className="flex flex-col gap-5 border-t border-border pt-5">
+      <div className="grid gap-5 md:grid-cols-2">
+        <Field
+          label="Tu nueva oferta"
+          error={error}
+          hint={`Te ${restan === 1 ? "queda" : "quedan"} ${restan} de ${MAX_CONTRAOFERTAS}.`}
+        >
+          {(id) => (
+            <MoneyInput
+              id={id}
+              value={monto}
+              onChange={setMonto}
+              invalid={!!error}
+            />
+          )}
+        </Field>
+        <Field
+          label="Escrituras"
+          hint={
+            conCredito
+              ? "Con crédito necesitas al menos 45 días para tramitarlo."
+              : undefined
+          }
+        >
+          {(id) => (
+            <Select
+              id={id}
+              value={escrituras}
+              onChange={(e) => setEscrituras(e.target.value)}
+            >
+              {!conCredito && <option>En 30 días</option>}
+              <option>En 45 días</option>
+              <option>En 60 días</option>
+              <option>En 90 días</option>
+            </Select>
+          )}
+        </Field>
+      </div>
+      <div className="flex flex-wrap justify-end gap-3 max-sm:flex-col-reverse">
+        <Button variant="outline" onClick={onCerrar}>
+          Cancelar
+        </Button>
+        <Button
+          disabled={!!error}
+          onClick={() =>
+            conIdentidad(() => {
+              guardarPropuesta(o, { de: "comprador", monto, escrituras })
+              onCerrar()
+            })
+          }
+        >
+          Enviar oferta
+        </Button>
+      </div>
     </div>
   )
 }
@@ -190,6 +298,7 @@ export function BuyerOffer({ o: base }: { o: MiOferta }) {
   const estado = o.estado
   const monto = estado === "aceptada" && o.contra ? o.contra.monto : o.monto
   const [retirar, setRetirar] = useState(false)
+  const [respondiendo, setRespondiendo] = useState(false)
   const confirmarRetiro = (
     <ConfirmDialog
       open={retirar}
@@ -541,8 +650,8 @@ export function BuyerOffer({ o: base }: { o: MiOferta }) {
               {v.credito > 0 &&
                 ` Tu banco gira ${formatCOP(v.credito)} al vendedor después del registro.`}{" "}
               <b>
-                Sigue la firma de las escrituras en la notaría el{" "}
-                {NOTARIA.cita}.
+                Sigue la firma de las escrituras en la notaría el {NOTARIA.cita}
+                .
               </b>
             </>
           ) : (
@@ -737,6 +846,7 @@ export function BuyerOffer({ o: base }: { o: MiOferta }) {
   }
 
   if (estado === "contraoferta" && o.contra) {
+    const puedeOfrecer = contrasDe(o).comprador < MAX_CONTRAOFERTAS
     return (
       <>
         <PageHead
@@ -750,57 +860,51 @@ export function BuyerOffer({ o: base }: { o: MiOferta }) {
           }
         />
         <Banner tone="info" title="El vendedor te hizo una contraoferta">
-          Cambió el precio y el plazo de las escrituras. Puedes aceptarla, hacer
-          otra oferta o retirarte. Tienes {PLAZOS.contraoferta} para responder.
+          {puedeOfrecer
+            ? "Puedes aceptarla, ofrecer otro precio o retirarte."
+            : `Ya enviaste tus ${MAX_CONTRAOFERTAS} contraofertas: ahora solo puedes aceptarla o retirarte.`}{" "}
+          Tienes {PLAZOS.contraoferta} para responder.
         </Banner>
         <div className="grid grid-cols-1 items-start gap-7 lg:grid-cols-[minmax(0,1fr)_340px]">
           <Card className="gap-5">
             <h2 className="text-2xl">Compara</h2>
             <Comparar o={o} />
-            <div className="flex flex-col gap-1.5 rounded-lg border border-border bg-muted px-4 py-3.5">
-              <b>Mensaje del vendedor</b>
-              <p className="text-[14px]">“{o.contra.mensaje}”</p>
-            </div>
-            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-5">
-              <Button variant="ghost" onClick={() => setRetirar(true)}>
-                Retirar mi oferta
-              </Button>
-              <div className="flex flex-wrap gap-3 max-sm:w-full max-sm:flex-col">
-                <Link
-                  href={`/plataforma/oferta/${item.id}`}
-                  className={buttonVariants({ variant: "outline" })}
-                >
-                  Hacer otra oferta
-                </Link>
-                <Button
-                  onClick={() =>
-                    conIdentidad(() => guardarMarca(marca("contra-aceptada")))
-                  }
-                >
-                  Aceptar contraoferta
-                </Button>
+            {o.contra.mensaje && (
+              <div className="flex flex-col gap-1.5 rounded-lg border border-border bg-muted px-4 py-3.5">
+                <b>Mensaje del vendedor</b>
+                <p className="text-[14px]">“{o.contra.mensaje}”</p>
               </div>
-            </div>
+            )}
+            {respondiendo ? (
+              <OtroPrecio o={o} onCerrar={() => setRespondiendo(false)} />
+            ) : (
+              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-5">
+                <Button variant="ghost" onClick={() => setRetirar(true)}>
+                  Retirar mi oferta
+                </Button>
+                <div className="flex flex-wrap gap-3 max-sm:w-full max-sm:flex-col">
+                  {puedeOfrecer && (
+                    <Button
+                      variant="outline"
+                      onClick={() => setRespondiendo(true)}
+                    >
+                      Ofrecer otro precio
+                    </Button>
+                  )}
+                  <Button
+                    onClick={() =>
+                      conIdentidad(() => guardarMarca(marca("contra-aceptada")))
+                    }
+                  >
+                    Aceptar contraoferta
+                  </Button>
+                </div>
+              </div>
+            )}
           </Card>
           <aside className="flex flex-col gap-5">
             <OfertableCard o={item} />
-            <Card className="gap-3 p-5">
-              <h3 className="text-xl">Historial</h3>
-              <Timeline
-                items={[
-                  {
-                    state: "done",
-                    title: "Tu oferta",
-                    text: `${formatCOP(o.monto)} · ${o.enviada.replace(" de noviembre", " nov.")}`,
-                  },
-                  {
-                    state: "now",
-                    title: "Contraoferta",
-                    text: `${formatCOP(o.contra.monto)} · hoy`,
-                  },
-                ]}
-              />
-            </Card>
+            <Historial o={o} base={base} />
           </aside>
         </div>
         <Card>
@@ -813,6 +917,10 @@ export function BuyerOffer({ o: base }: { o: MiOferta }) {
   }
 
   /* Enviada: esperando respuesta */
+  const precioVendedor =
+    o.negociacion?.findLast((x) => x.de === "vendedor")?.monto ??
+    base.contra?.monto ??
+    item.price
   return (
     <>
       <PageHead
@@ -848,6 +956,32 @@ export function BuyerOffer({ o: base }: { o: MiOferta }) {
               </Button>
               <ContactAdvisorButton />
             </div>
+            {o.negociacion && (
+              <button
+                type="button"
+                className={demo}
+                onClick={() => guardarMarca(marca("contra-aceptada"))}
+              >
+                Demostración: simular que el vendedor acepta
+              </button>
+            )}
+            {o.negociacion && contrasDe(o).vendedor < MAX_CONTRAOFERTAS && (
+              <button
+                type="button"
+                className={demo}
+                onClick={() =>
+                  guardarPropuesta(o, {
+                    de: "vendedor",
+                    monto:
+                      Math.round((o.monto + precioVendedor) / 2_000_000) *
+                      1_000_000,
+                    escrituras: o.escrituras,
+                  })
+                }
+              >
+                Demostración: simular otra contraoferta
+              </button>
+            )}
             <button
               type="button"
               className={demo}

@@ -2,7 +2,13 @@
 
 import { useMemo, useSyncExternalStore } from "react"
 
-import { conRespuestas, useMarcas } from "@/lib/avance"
+import { leerAgenda, HOY, quitarVisita } from "@/lib/agenda"
+import {
+  cerrarOferta,
+  claveVenta,
+  conRespuestas,
+  useMarcas,
+} from "@/lib/avance"
 import type { SesionFotos } from "@/lib/fotos"
 import { esDeCuenta, publicaciones, type Publicacion } from "@/lib/ofertas"
 import { leerSesion, useCorreo, useTipoCliente } from "@/lib/session"
@@ -39,6 +45,8 @@ type Datos = {
   fotos: Record<string, SesionFotos>
   /** Firmadas con exclusividad: salen destacadas. */
   exclusivas: Record<string, boolean>
+  /** Al ocultarlas o retirarlas se cancelaron sus visitas. */
+  sinVisitas: Record<string, boolean>
 }
 
 /** El contrato de corretaje dura 6 meses. */
@@ -54,6 +62,7 @@ const VACIO: Datos = {
   historial: {},
   fotos: {},
   exclusivas: {},
+  sinVisitas: {},
 }
 let cache: { raw: string | null; datos: Datos } = { raw: null, datos: VACIO }
 
@@ -214,6 +223,7 @@ function alDia(p: Publicacion, d: Datos, marcas: string[]): Publicacion {
       texto: textoDe(p, estado, "secciones" in p ? (p as Creada) : undefined),
       exclusiva: d.exclusivas[p.id] ?? p.exclusiva,
       contratoDias: d.dias[p.id] ?? p.contratoDias,
+      visitas: d.sinVisitas[p.id] ? 0 : p.visitas,
     },
     marcas
   )
@@ -300,12 +310,36 @@ export function cancelarFotos(id: string) {
   })
 }
 
-export function ocultarPub(id: string) {
+const ofertasAbiertas = (p: Publicacion) =>
+  p.ofertas.filter((o) => o.estado === "nueva" || o.estado === "contraoferta")
+
+/** Visitas y ofertas que se cierran si la publicación sale de la web. */
+export const abiertasDe = (p: Publicacion) =>
+  ofertasAbiertas(p).length + (p.visitas ?? 0)
+
+/** Sale de la web: las visitas y ofertas abiertas se cierran solas y se avisa a cada persona. */
+function sacarDeLaWeb(p: Publicacion, estado: Estado, que: string) {
+  const n = abiertasDe(p)
+  for (const o of ofertasAbiertas(p)) cerrarOferta(claveVenta(p.id, o.id))
+  for (const v of leerAgenda(p.tipo === "proyecto"))
+    if (v.tipo === "atiendo" && v.dia >= HOY && v.inmueble === p.nombre)
+      quitarVisita(v.id)
   cambiar((d) => {
-    d.estados[id] = "Oculta"
-    anotar(d, id, "Ocultó la publicación")
+    d.estados[p.id] = estado
+    d.sinVisitas[p.id] = true
+    anotar(
+      d,
+      p.id,
+      n
+        ? `${que} y cerró ${n} ${n === 1 ? "visita u oferta abierta" : "visitas y ofertas abiertas"}; avisamos a cada persona`
+        : que
+    )
   })
 }
+
+/** Ocultar es temporal: el contrato sigue vigente. */
+export const ocultarPub = (p: Publicacion) =>
+  sacarDeLaWeb(p, "Oculta", "Ocultó la publicación")
 
 export function mostrarPub(id: string) {
   cambiar((d) => {
@@ -314,19 +348,9 @@ export function mostrarPub(id: string) {
   })
 }
 
-/** Retirar termina el contrato; las visitas y ofertas abiertas se cierran solas. */
-export function retirarPub(id: string, cerradas: number) {
-  cambiar((d) => {
-    d.estados[id] = "Retirada"
-    anotar(
-      d,
-      id,
-      cerradas
-        ? `Retiró la publicación y cerró ${cerradas} ${cerradas === 1 ? "visita u oferta abierta" : "visitas y ofertas abiertas"}; avisamos a cada persona`
-        : "Retiró la publicación"
-    )
-  })
-}
+/** Retirar termina el contrato. */
+export const retirarPub = (p: Publicacion) =>
+  sacarDeLaWeb(p, "Retirada", "Retiró la publicación")
 
 export function renovarPub(id: string, vencida = false) {
   cambiar((d) => {

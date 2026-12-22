@@ -14,11 +14,13 @@ import {
   Timeline,
 } from "@/components/platform/parts"
 import { Card } from "@/components/ui/card"
+import { useCierre } from "@/lib/avance"
 import type { Cierre } from "@/lib/cierre"
 import { formatCOP } from "@/lib/format"
 
 /** Firma digital de la promesa con un proveedor de firma electrónica. */
-export function SignDocument({ c }: { c: Cierre }) {
+export function SignDocument({ c: inicial }: { c: Cierre }) {
+  const c = useCierre(inicial)
   const base = `/plataforma/cierre/${c.oferta.id}`
 
   return (

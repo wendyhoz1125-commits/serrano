@@ -26,6 +26,7 @@ import {
   estadoLiquidacion,
   guardarMarca,
   marcaPago,
+  useCierre,
   useMarcas,
   useOfertaConAvance,
 } from "@/lib/avance"
@@ -94,7 +95,8 @@ function BotonesCita({ cita }: { cita: CitaEstado }) {
 }
 
 /** Comprador: con el saldo pagado, la cita para firmar las escrituras en persona. */
-export function CitaNotaria({ c }: { c: Cierre }) {
+export function CitaNotaria({ c: inicial }: { c: Cierre }) {
+  const c = useCierre(inicial)
   const o = useOfertaConAvance(c.oferta)
   const cita = useCita(`${c.oferta.id}:asisto`)
   if (o.escriturado) return <EscriturasFirmadas c={c} />
@@ -229,7 +231,8 @@ export function CitaNotaria({ c }: { c: Cierre }) {
 }
 
 /** Comprador: escrituras ya firmadas en la notaría. */
-export function EscriturasFirmadas({ c }: { c: Cierre }) {
+export function EscriturasFirmadas({ c: inicial }: { c: Cierre }) {
+  const c = useCierre(inicial)
   const entregado = !avanceCierre(c.oferta.id, c.credito > 0, useMarcas())
     .actual
   return (

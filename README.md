@@ -126,7 +126,7 @@ Los plazos en *días hábiles* no cuentan sábados, domingos ni festivos. La vig
 | El contrato de corretaje dura 6 meses, se firma en 5 días hábiles y avisa desde 30 días antes de vencer | `lib/publicar.ts`, `lib/publicaciones.ts` |
 | La exclusividad no cambia la comisión ni el plazo: el inmueble sale destacado y no se puede vender por fuera | `components/platform/exclusividad.tsx` |
 | Editar no exige firmar de nuevo, salvo si cambia la ubicación o la matrícula. Si el cambio no pasa, sigue en línea la versión anterior | `crear-inmueble.tsx`, `crear-proyecto.tsx` |
-| Ocultar o retirar no cuesta, si no hay una oferta aceptada | `lib/publicaciones.ts` |
+| Ocultar o retirar no cuesta, si no hay una oferta aceptada. Pide confirmar, y las visitas y ofertas abiertas se cierran solas con aviso a cada persona | `lib/publicaciones.ts` |
 
 ### Comisión y gastos
 
@@ -158,7 +158,7 @@ Notaría, impuesto y registro son **valores de ejemplo** hasta que los confirme 
 | --- | --- |
 | Una sola oferta abierta por persona e inmueble. Nadie oferta por lo suyo | `lib/negociacion.ts` |
 | El comprador elige la vigencia: 3, 5, 7 o 10 días | `lib/plazos.ts` |
-| Hasta 3 contraofertas por cada parte, con 3 días para responder cada una | `lib/negociacion.ts`, `lib/plazos.ts` |
+| Hasta 3 contraofertas por cada parte, con 3 días para responder cada una. Los pagos usan el último precio aceptado | `lib/negociacion.ts`, `lib/avance.ts`, `lib/plazos.ts` |
 | Al aceptar una oferta, las demás quedan en espera hasta que se pague el 1 % | `components/platform/buyer-offer.tsx`, `owner-offer.tsx` |
 | Apartado: 1 % en 3 días hábiles. Si no se paga, el inmueble queda disponible otra vez | `lib/cierre.ts`, `lib/plazos.ts` |
 | Promesa: firma y pago del 10 % en 5 días hábiles | `lib/cierre.ts`, `lib/plazos.ts` |

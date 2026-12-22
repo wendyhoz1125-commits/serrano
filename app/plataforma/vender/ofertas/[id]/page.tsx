@@ -2,13 +2,12 @@ import type { Metadata } from "next"
 import { ContactAdvisorButton } from "@/components/platform/contact-advisor-button"
 import { notFound } from "next/navigation"
 
-import { Photo } from "@/components/photo"
-import { OfertasRecibidas } from "@/components/platform/ofertas-recibidas"
+import {
+  FichaOfertas,
+  OfertasRecibidas,
+} from "@/components/platform/ofertas-recibidas"
 import { BackLink, PageHead } from "@/components/platform/parts"
-import { Badge } from "@/components/ui/badge"
-import { Card } from "@/components/ui/card"
-import { formatCOP } from "@/lib/format"
-import { estadoPublicacion, getPublicacion, publicaciones } from "@/lib/ofertas"
+import { getPublicacion, publicaciones } from "@/lib/ofertas"
 
 export const metadata: Metadata = { title: "Ofertas recibidas" }
 
@@ -45,25 +44,7 @@ export default async function Page({
         }
       />
 
-      <Card className="flex-row items-center gap-5 p-5">
-        <div className="relative size-[88px] shrink-0 overflow-hidden rounded-xl">
-          <Photo tone={p.tone} label={p.nombre} />
-        </div>
-        <div className="flex min-w-0 flex-col gap-1">
-          <div className="flex flex-wrap items-center gap-2.5">
-            <h2 className="text-2xl">{p.nombre}</h2>
-            <Badge variant={estadoPublicacion[p.estado].variante}>
-              {estadoPublicacion[p.estado].texto}
-            </Badge>
-          </div>
-          <span className="text-muted-foreground">{p.ciudad}</span>
-          <span>
-            {p.precioDesde ? "Desde " : "Precio publicado "}
-            {formatCOP(p.precio)} · {p.vistas?.toLocaleString("es-CO")} vistas ·{" "}
-            {p.visitas} visitas
-          </span>
-        </div>
-      </Card>
+      <FichaOfertas p={p} />
 
       <OfertasRecibidas p={p} />
 

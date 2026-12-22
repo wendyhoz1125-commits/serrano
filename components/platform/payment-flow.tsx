@@ -23,7 +23,7 @@ import { Button, buttonVariants } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Input, PhoneInput, Select } from "@/components/ui/input"
-import { guardarMarca, marcaPago } from "@/lib/avance"
+import { guardarMarca, marcaPago, useCierre } from "@/lib/avance"
 import { liquidacion, type Cierre } from "@/lib/cierre"
 import { useCreditoCompra } from "@/lib/creditos"
 import { formatCOP } from "@/lib/format"
@@ -162,12 +162,13 @@ function Metodos({
 
 /** Pago con pasarela (el 1 % del apartado, el 10 % de la promesa o el saldo): forma de pago → datos → pasarela → resultado. */
 export function PaymentFlow({
-  c,
+  c: inicial,
   modo = "primer",
 }: {
   c: Cierre
   modo?: Modo
 }) {
+  const c = useCierre(inicial)
   const saldo = modo === "saldo"
   const apartado = modo === "apartado"
   const monto = saldo

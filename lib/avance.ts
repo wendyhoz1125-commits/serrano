@@ -2,8 +2,9 @@
 
 import { useSyncExternalStore } from "react"
 
-import type { MiOferta, Oferta, Publicacion } from "@/lib/ofertas"
-import { venceEl } from "@/lib/plazos"
+import { valores, type Cierre } from "@/lib/cierre"
+import type { MiOferta, Oferta, Propuesta, Publicacion } from "@/lib/ofertas"
+import { PLAZOS, venceEl } from "@/lib/plazos"
 
 /* Avance de las compras en la demostración (pagos y firmas): solo se guarda en
    este navegador. Se reemplaza por el estado del servidor cuando exista. */
@@ -64,8 +65,50 @@ export function guardarVigencia(ofertaId: string, vigencia: string) {
   guardarMarca(`${ofertaId}:vale-${vigencia}`)
 }
 
+/* ---- Negociación del comprador: cada precio propuesto queda guardado, en orden ---- */
+
+const propuestas = (id: string, marcas: string[]): Propuesta[] =>
+  marcas
+    .filter((m) => m.startsWith(`${id}:neg-`))
+    .map((m) => {
+      const [, de, monto, escrituras] = m.split("=")
+      return { de: de as Propuesta["de"], monto: Number(monto), escrituras }
+    })
+
+export const guardarPropuesta = (o: MiOferta, p: Propuesta) =>
+  guardarMarca(
+    `${o.id}:neg-${(o.negociacion?.length ?? 0) + 1}=${p.de}=${p.monto}=${p.escrituras}`
+  )
+
+/** Contraofertas que ha hecho cada parte; la primera del vendedor viene en la oferta. */
+export const contrasDe = (o: MiOferta) => {
+  const n = (de: Propuesta["de"]) =>
+    (o.negociacion ?? []).filter((x) => x.de === de).length
+  return { comprador: n("comprador"), vendedor: n("vendedor") + 1 }
+}
+
+/** La oferta con lo último que se propuso: ese es el precio que se puede aceptar. */
+function conNegociacion(o: MiOferta, marcas: string[]): MiOferta {
+  const negociacion = propuestas(o.id, marcas)
+  const ultima = negociacion.at(-1)
+  if (!ultima) return o
+  const mia = negociacion.findLast((x) => x.de === "comprador") ?? o
+  return {
+    ...o,
+    negociacion,
+    estado: ultima.de === "comprador" ? "enviada" : "contraoferta",
+    monto: mia.monto,
+    escrituras: mia.escrituras,
+    contra: { monto: ultima.monto, escrituras: ultima.escrituras, mensaje: "" },
+    enviada: "Hoy, 8 de noviembre",
+    vigencia: venceEl(PLAZOS.contraoferta),
+    plazo: `Vence en ${PLAZOS.contraoferta}`,
+  }
+}
+
 /** La oferta con los pagos marcados y la vigencia que eligió la persona. */
-export function conAvance(base: MiOferta, marcas: string[]): MiOferta {
+export function conAvance(original: MiOferta, marcas: string[]): MiOferta {
+  const base = conNegociacion(original, marcas)
   const vale = marcas
     .find((m) => m.startsWith(`${base.id}:vale-`))
     ?.split(":vale-")[1]
@@ -112,6 +155,16 @@ export function conAvance(base: MiOferta, marcas: string[]): MiOferta {
 /** La oferta con los pagos que se hayan hecho en este navegador. */
 export function useOfertaConAvance(o: MiOferta) {
   return conAvance(o, useMarcas())
+}
+
+/** El cierre con el precio y el plazo que se acordaron en este navegador. */
+export function useCierre(c: Cierre): Cierre {
+  const o = useOfertaConAvance(c.oferta)
+  return {
+    ...c,
+    ...valores(o.contra?.monto ?? o.monto, o.pago, o.financia),
+    escrituras: o.contra?.escrituras ?? o.escrituras,
+  }
 }
 
 /** El comprador firmó la promesa: se abre el pago del 10 %. */
@@ -183,6 +236,9 @@ export function responderOferta(
   )
 }
 
+/** Al ocultar o retirar la publicación, la oferta abierta se cierra sola. */
+export const cerrarOferta = (clave: string) => guardarMarca(`${clave}:cerrada`)
+
 /** La publicación con las respuestas guardadas. Al aceptar una oferta, las otras
     del mismo inmueble (o de la misma unidad) quedan en espera hasta el pago. */
 export function conRespuestas(p: Publicacion, marcas: string[]): Publicacion {
@@ -190,6 +246,12 @@ export function conRespuestas(p: Publicacion, marcas: string[]): Publicacion {
   const ofertas = p.ofertas.map((o): Oferta => {
     const clave = `${claveVenta(p.id, o.id)}:`
     const hizo = (m: string) => marcas.includes(clave + m)
+    if (hizo("cerrada"))
+      return {
+        ...o,
+        estado: "cerrada",
+        plazo: "Se cerró al sacar la publicación de la web",
+      }
     if (hizo("aceptada"))
       return {
         ...o,

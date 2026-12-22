@@ -14,7 +14,12 @@ import { ContactAdvisorButton } from "@/components/platform/contact-advisor-butt
 import Link from "@/components/site/link"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
-import { estadoLiquidacion, guardarMarca, useMarcas } from "@/lib/avance"
+import {
+  estadoLiquidacion,
+  guardarMarca,
+  useCierre,
+  useMarcas,
+} from "@/lib/avance"
 import { liquidacion, valores, type Cierre, type Valores } from "@/lib/cierre"
 import { formatCOP } from "@/lib/format"
 import { COMISIONES } from "@/lib/gastos"
@@ -41,7 +46,8 @@ export function filasGiro(v: Valores, giro: number): [string, string][] {
 }
 
 /** Comprador: acepta los costos antes de pagar su saldo. */
-export function Liquidacion({ c }: { c: Cierre }) {
+export function Liquidacion({ c: inicial }: { c: Cierre }) {
+  const c = useCierre(inicial)
   const base = `/plataforma/cierre/${c.oferta.id}`
   return (
     <PantallaCostos

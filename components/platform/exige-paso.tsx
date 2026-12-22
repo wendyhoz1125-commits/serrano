@@ -11,6 +11,7 @@ import {
   estadoDesistimiento,
   estadoLiquidacion,
   marcaFirma,
+  useCierre,
   useMarcas,
   useOfertaConAvance,
   type Paso,
@@ -21,7 +22,7 @@ import { formatCOP } from "@/lib/format"
 
 /** Cada pantalla del cierre solo se abre cuando el paso anterior ya está hecho. */
 export function ExigePaso({
-  c,
+  c: inicial,
   paso,
   children,
 }: {
@@ -30,6 +31,7 @@ export function ExigePaso({
   paso: Paso | "firma" | "costos"
   children: React.ReactNode
 }) {
+  const c = useCierre(inicial)
   const o = useOfertaConAvance(c.oferta)
   const marcas = useMarcas()
   const firmada = o.promesaPagada || marcas.includes(marcaFirma(o.id))

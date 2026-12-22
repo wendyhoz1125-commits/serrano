@@ -193,7 +193,7 @@ export function Timeline({
     <ol className="flex flex-col">
       {items.map((it, k) => (
         <li
-          key={it.title}
+          key={k}
           aria-current={
             it.state === "now" || it.state === "alert" ? "step" : undefined
           }
@@ -470,6 +470,7 @@ const estadoOferta: Record<
   mora: ["Mora", "info"],
   entregada: ["Entregada", "success"],
   retirada: ["Retirada", "secondary"],
+  cerrada: ["Cerrada", "secondary"],
 }
 
 export function EstadoBadge({ estado }: { estado: EstadoTarjeta }) {

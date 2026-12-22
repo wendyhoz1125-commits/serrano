@@ -1,5 +1,6 @@
 "use client"
 
+import { Photo } from "@/components/photo"
 import {
   marcaFirmaVendedor,
   marcaUnidadEntregada,
@@ -16,14 +17,44 @@ import {
   textoDesistimiento,
   useMarcas,
 } from "@/lib/avance"
+import { Badge } from "@/components/ui/badge"
+import { Card } from "@/components/ui/card"
+import { usePublicacion } from "@/lib/publicaciones"
 import { etapaVendedor, textoEtapa } from "@/lib/etapas"
 import { formatCOP } from "@/lib/format"
 import {
   diferenciaPct,
+  estadoPublicacion,
   formaPagoLabel,
   getOfertable,
   type Publicacion,
 } from "@/lib/ofertas"
+
+/** La publicación como va hoy: si se ocultó o se retiró, aquí también se ve. */
+export function FichaOfertas({ p: base }: { p: Publicacion }) {
+  const p = usePublicacion(base.id).p ?? base
+  return (
+    <Card className="flex-row items-center gap-5 p-5">
+      <div className="relative size-[88px] shrink-0 overflow-hidden rounded-xl">
+        <Photo tone={p.tone} label={p.nombre} />
+      </div>
+      <div className="flex min-w-0 flex-col gap-1">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <h2 className="text-2xl">{p.nombre}</h2>
+          <Badge variant={estadoPublicacion[p.estado].variante}>
+            {estadoPublicacion[p.estado].texto}
+          </Badge>
+        </div>
+        <span className="text-muted-foreground">{p.ciudad}</span>
+        <span>
+          {p.precioDesde ? "Desde " : "Precio publicado "}
+          {formatCOP(p.precio)} · {p.vistas?.toLocaleString("es-CO")} vistas ·{" "}
+          {p.visitas} visitas
+        </span>
+      </div>
+    </Card>
+  )
+}
 
 /** Lista de ofertas recibidas: «Continuar» cuando le toca al vendedor
     (responder, firmar la promesa, aceptar los costos o ir a la notaría). */

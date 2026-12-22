@@ -132,41 +132,47 @@ export function OwnerOffer({
             title: "Rechazaste la oferta",
             text: `${o.comprador} ya fue avisado.${activas.length ? " Las demás ofertas siguen abiertas." : ""}`,
           }
-        : o.estado === "espera"
+        : o.estado === "cerrada"
           ? {
               tone: "info",
-              title: "Esta oferta está en espera",
-              text: `Aceptaste la de ${o.esperaA}. Si no paga ${proyecto ? "la separación" : "el apartado"} en 3 días hábiles, esta se reactiva y puedes responderla.`,
+              title: "Esta oferta se cerró",
+              text: `Sacaste la publicación de la web. Ya le avisamos a ${o.comprador} y no se cobró nada.`,
             }
-          : hecho !== "aceptada" || firmado
-            ? null
-            : etapa === 3
-              ? {
-                  tone: "ok",
-                  title: proyecto ? "Separación pagada" : "Apartado recibido",
-                  text: proyecto
-                    ? `${o.comprador} pagó ${formatCOP(cobros!.separacion)} a la fiducia. La unidad quedó bloqueada; el proyecto sigue publicado.`
-                    : `${o.comprador} pagó el 1 % (${formatCOP(Math.round(o.monto * 0.01))}). El inmueble ya no está en venta.`,
-                }
-              : etapa === 4
+          : o.estado === "espera"
+            ? {
+                tone: "info",
+                title: "Esta oferta está en espera",
+                text: `Aceptaste la de ${o.esperaA}. Si no paga ${proyecto ? "la separación" : "el apartado"} en 3 días hábiles, esta se reactiva y puedes responderla.`,
+              }
+            : hecho !== "aceptada" || firmado
+              ? null
+              : etapa === 3
                 ? {
                     tone: "ok",
-                    title: proyecto
-                      ? vendida
-                        ? "Entregaste la unidad"
-                        : "Contrato firmado"
-                      : "Promesa firmada y 10 % pagado",
+                    title: proyecto ? "Separación pagada" : "Apartado recibido",
                     text: proyecto
-                      ? vendida
-                        ? "Quedó escriturada, registrada y con acta de entrega."
-                        : `${o.comprador} paga la cuota inicial a la fiducia. Te avisamos si se atrasa.`
-                      : `${o.comprador} pagó ${formatCOP(Math.round(o.monto * 0.1))}. Siguen los costos del cierre y la firma en la notaría.`,
+                      ? `${o.comprador} pagó ${formatCOP(cobros!.separacion)} a la fiducia. La unidad quedó bloqueada; el proyecto sigue publicado.`
+                      : `${o.comprador} pagó el 1 % (${formatCOP(Math.round(o.monto * 0.01))}). El inmueble ya no está en venta.`,
                   }
-                : {
-                    tone: "ok",
-                    title: "Aceptaste la oferta",
-                    text: `${o.comprador} ya recibió la confirmación. ${proyecto ? `Tiene 3 días hábiles para pagar la separación (${formatCOP(cobros!.separacion)}). Hasta entonces la unidad sigue disponible.` : "Falta que pague el apartado (1 %). Te avisamos cuando llegue."}`,
-                  }
+                : etapa === 4
+                  ? {
+                      tone: "ok",
+                      title: proyecto
+                        ? vendida
+                          ? "Entregaste la unidad"
+                          : "Contrato firmado"
+                        : "Promesa firmada y 10 % pagado",
+                      text: proyecto
+                        ? vendida
+                          ? "Quedó escriturada, registrada y con acta de entrega."
+                          : `${o.comprador} paga la cuota inicial a la fiducia. Te avisamos si se atrasa.`
+                        : `${o.comprador} pagó ${formatCOP(Math.round(o.monto * 0.1))}. Siguen los costos del cierre y la firma en la notaría.`,
+                    }
+                  : {
+                      tone: "ok",
+                      title: "Aceptaste la oferta",
+                      text: `${o.comprador} ya recibió la confirmación. ${proyecto ? `Tiene 3 días hábiles para pagar la separación (${formatCOP(cobros!.separacion)}). Hasta entonces la unidad sigue disponible.` : "Falta que pague el apartado (1 %). Te avisamos cuando llegue."}`,
+                    }
 
   return (
     <>

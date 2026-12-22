@@ -123,7 +123,14 @@ export const formaPagoLabel: Record<FormaPago, string> = {
 }
 
 export type EstadoOferta =
-  "nueva" | "contraoferta" | "aceptada" | "rechazada" | "vencida" | "espera"
+  | "nueva"
+  | "contraoferta"
+  | "aceptada"
+  | "rechazada"
+  | "vencida"
+  | "espera"
+  /** Se cerró sola al ocultar o retirar la publicación. */
+  | "cerrada"
 
 export type Oferta = {
   id: string
@@ -572,6 +579,13 @@ export type EstadoMiOferta =
   | "retirada"
   | "rechazada"
 
+/** Un precio propuesto en la negociación, por el comprador o el vendedor. */
+export type Propuesta = {
+  de: "comprador" | "vendedor"
+  monto: number
+  escrituras: string
+}
+
 export type MiOferta = {
   id: string
   ofertableId: string
@@ -585,6 +599,8 @@ export type MiOferta = {
   /** Cuánto queda mientras se espera respuesta: "Vence en 5 días". */
   plazo?: string
   contra?: { monto: number; escrituras: string; mensaje: string }
+  /** Precios que se cruzaron después de la primera contraoferta, en orden. */
+  negociacion?: Propuesta[]
   /** Ya pagó el 1 % con el que se aparta el inmueble: falta firmar la promesa y pagar el 10 %. */
   apartadoPagado?: boolean
   /** Ya firmó la promesa y pagó el 10 %: falta crédito, seguro, escrituras y saldo. */
