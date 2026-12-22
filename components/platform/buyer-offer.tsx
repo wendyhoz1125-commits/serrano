@@ -4,6 +4,7 @@ import Link from "@/components/site/link"
 import { FlujoOferta } from "@/components/platform/flujo-oferta"
 import { ContactAdvisorButton } from "@/components/platform/contact-advisor-button"
 import { ConfirmDialog } from "@/components/platform/confirm-dialog"
+import { EnlaceDesistir } from "@/components/platform/desistimiento"
 import { useState } from "react"
 
 import {
@@ -328,6 +329,9 @@ export function BuyerOffer({ o: base }: { o: MiOferta }) {
           actions={
             <>
               <EstadoBadge estado="aceptada" />
+              {!o.escriturado && (
+                <EnlaceDesistir href={`/plataforma/desistir/${o.id}`} />
+              )}
               <BackLink href="/plataforma/mis-ofertas">Mis ofertas</BackLink>
             </>
           }
@@ -455,6 +459,9 @@ export function BuyerOffer({ o: base }: { o: MiOferta }) {
           actions={
             <>
               <EstadoBadge estado="aceptada" />
+              {!o.escriturado && (
+                <EnlaceDesistir href={`/plataforma/desistir/${o.id}`} />
+              )}
               <BackLink href="/plataforma/mis-ofertas">Mis ofertas</BackLink>
             </>
           }

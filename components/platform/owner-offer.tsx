@@ -1,6 +1,7 @@
 "use client"
 
 import { Check, Tag, X } from "lucide-react"
+import { EnlaceDesistir } from "@/components/platform/desistimiento"
 import { ConfirmDialog } from "@/components/platform/confirm-dialog"
 import {
   FirmaVendedor,
@@ -130,6 +131,11 @@ export function OwnerOffer({ p, o }: { p: Publicacion; o: Oferta }) {
             <EstadoBadge
               estado={etapa === 4 && firmado ? "vendida" : (hecho ?? o.estado)}
             />
+            {o.estado === "aceptada" && !(etapa === 4 && firmado) && (
+              <EnlaceDesistir
+                href={`/plataforma/desistir/vendedor/${p.id}/${o.id}`}
+              />
+            )}
             <BackLink href={volver}>
               {proyecto ? "Ofertas del proyecto" : "Ofertas del inmueble"}
             </BackLink>

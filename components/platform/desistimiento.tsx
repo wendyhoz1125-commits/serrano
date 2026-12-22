@@ -1,0 +1,351 @@
+"use client"
+
+import { useId, useState } from "react"
+
+import Link from "@/components/site/link"
+
+import { ConfirmDialog } from "@/components/platform/confirm-dialog"
+import { ContactAdvisorButton } from "@/components/platform/contact-advisor-button"
+import { Motivo } from "@/components/platform/desistir-dialog"
+import {
+  BackLink,
+  Banner,
+  PageHead,
+  Rows,
+  Timeline,
+} from "@/components/platform/parts"
+import { Badge } from "@/components/ui/badge"
+import { Button, buttonVariants } from "@/components/ui/button"
+import { Card } from "@/components/ui/card"
+import { guardarMarca, useMarcas } from "@/lib/avance"
+import { formatCOP } from "@/lib/format"
+
+const demo =
+  "w-fit cursor-pointer text-left text-sm text-muted-foreground underline"
+
+const PROPIAS = [
+  "Cambié de decisión",
+  "Encontré otro inmueble",
+  "No puedo pagar lo que sigue",
+]
+const AJENAS = [
+  "Me negaron el crédito",
+  "Hay un problema legal con el inmueble",
+  "La otra parte presentó un documento falso",
+]
+
+export type DatosDesistir = {
+  /** Clave de las marcas de esta negociación. */
+  clave: string
+  nombre: string
+  ubicacion: string
+  monto: number
+  apartado: boolean
+  promesa: boolean
+  rol: "comprador" | "vendedor"
+  volver: string
+}
+
+/** Desistir de una compra de un usado: motivo, lo que se pierde o recupera, revisión del asesor y devolución. */
+export function Desistimiento({ d }: { d: DatosDesistir }) {
+  const marcas = useMarcas()
+  const grupo = useId()
+  const m = (k: string) => `${d.clave}:${k}`
+  const guardada = marcas.find((x) => x.startsWith(m("des=")))
+  const [motivo, setMotivo] = useState("")
+  const [confirma, setConfirma] = useState(false)
+
+  const uno = Math.round(d.monto * 0.01)
+  const diez = Math.round(d.monto * 0.1)
+  const ajena = (x: string) => AJENAS.includes(x)
+
+  /* Lo que pasa según el motivo elegido o guardado. */
+  const calcula = (mot: string) => {
+    if (!d.apartado)
+      return {
+        titulo: "Se cierra sin costo",
+        texto: "Todavía no se pagó el apartado: no pierdes ni se cobra nada.",
+        revision: false,
+        filas: [["Apartado (1 %)", "No se había pagado"]] as [string, string][],
+      }
+    if (ajena(mot))
+      return {
+        titulo: "Devolución total al comprador",
+        texto:
+          "Es una causa ajena a quien desiste. El asesor revisa los soportes y se devuelve todo lo pagado.",
+        revision: true,
+        filas: [
+          ["Apartado (1 %)", `${formatCOP(uno)} · se devuelve`],
+          ...(d.promesa
+            ? ([["Pago del 10 %", `${formatCOP(diez)} · se devuelve`]] as [
+                string,
+                string,
+              ][])
+            : []),
+        ] as [string, string][],
+      }
+    if (d.promesa)
+      return {
+        titulo: "El caso pasa al asesor",
+        texto:
+          "Ya hay promesa firmada: lo que pasa con el 10 % lo define el asesor con el área legal. Por ahora no se cobra ni se devuelve nada.",
+        revision: true,
+        filas: [
+          ["Apartado (1 %)", formatCOP(uno)],
+          ["Pago del 10 %", `${formatCOP(diez)} · en revisión`],
+        ] as [string, string][],
+      }
+    return d.rol === "comprador"
+      ? {
+          titulo: "Pierdes el apartado",
+          texto:
+            "Desistes por decisión propia antes de firmar la promesa: el 1 % que pagaste no se devuelve.",
+          revision: true,
+          filas: [["Apartado (1 %)", `${formatCOP(uno)} · lo pierdes`]] as [
+            string,
+            string,
+          ][],
+        }
+      : {
+          titulo: "Se devuelve el apartado completo al comprador",
+          texto:
+            "Desistes por decisión propia antes de firmar la promesa: el comprador recibe el 1 % completo.",
+          revision: true,
+          filas: [["Apartado (1 %)", `${formatCOP(uno)} · se devuelve`]] as [
+            string,
+            string,
+          ][],
+        }
+  }
+
+  const solicitado = guardada?.slice(m("des=").length)
+  const final = solicitado ? calcula(solicitado) : null
+  const confirmada = marcas.includes(m("des-ok"))
+  const legal = marcas.includes(m("des-legal"))
+  const vencido = marcas.includes(m("des-venc"))
+
+  const elegido = motivo ? calcula(motivo) : null
+
+  return (
+    <>
+      <PageHead
+        title="Desistir de la compra"
+        subtitle={`${d.nombre} · ${d.ubicacion}`}
+        actions={
+          <>
+            {solicitado && (
+              <Badge variant={confirmada ? "success" : "info"}>
+                {confirmada
+                  ? "Desistida"
+                  : legal
+                    ? "Con el área legal"
+                    : "En revisión"}
+              </Badge>
+            )}
+            <BackLink href={d.volver}>Volver</BackLink>
+          </>
+        }
+      />
+
+      {!solicitado && (
+        <div className="grid items-start gap-7 lg:grid-cols-[minmax(0,1fr)_340px]">
+          <Card className="gap-5">
+            <h2 className="text-[24px]">¿Por qué desistes?</h2>
+            <fieldset className="flex flex-col gap-3">
+              <legend className="mb-1 font-semibold">Decisión propia</legend>
+              {PROPIAS.map((x) => (
+                <Opcion
+                  key={x}
+                  grupo={grupo}
+                  x={x}
+                  motivo={motivo}
+                  set={setMotivo}
+                />
+              ))}
+              <legend className="mt-3 mb-1 font-semibold">
+                Causa ajena a ti
+              </legend>
+              {AJENAS.map((x) => (
+                <Opcion
+                  key={x}
+                  grupo={grupo}
+                  x={x}
+                  motivo={motivo}
+                  set={setMotivo}
+                />
+              ))}
+            </fieldset>
+            {!motivo && (
+              <p className="text-[14px] text-muted-foreground">
+                Elige un motivo para ver qué pierdes o recuperas.
+              </p>
+            )}
+            {elegido && (
+              <div className="flex flex-col gap-3 rounded-lg border border-border bg-muted p-4">
+                <b className="text-[17px]">{elegido.titulo}</b>
+                <p className="text-[14px]">{elegido.texto}</p>
+                <Rows items={elegido.filas} />
+                {ajena(motivo) && d.apartado && (
+                  <p className="text-[14px] text-muted-foreground">
+                    Para causa ajena el asesor te pide los soportes (por
+                    ejemplo, la carta del banco).
+                  </p>
+                )}
+              </div>
+            )}
+            <div className="flex flex-wrap gap-3 border-t border-border pt-5 max-sm:flex-col-reverse">
+              <ContactAdvisorButton />
+              <Button disabled={!motivo} onClick={() => setConfirma(true)}>
+                Pedir el desistimiento
+              </Button>
+            </div>
+          </Card>
+          <aside className="flex flex-col gap-5">
+            <Card className="gap-3 p-5">
+              <h3 className="text-xl">Qué pasa después</h3>
+              <Timeline
+                items={[
+                  {
+                    state: "now",
+                    title: "Pides desistir",
+                    text: "Con tu motivo",
+                  },
+                  {
+                    state: "todo",
+                    title: "Revisa el asesor",
+                    text: "Hasta 2 días hábiles",
+                  },
+                  {
+                    state: "todo",
+                    title: "Devuelve la fiduciaria",
+                    text: "Según lo que corresponda",
+                  },
+                  {
+                    state: "todo",
+                    title: "Vuelve a la venta",
+                    text: "Si el contrato sigue vigente",
+                  },
+                ]}
+              />
+            </Card>
+          </aside>
+        </div>
+      )}
+
+      {solicitado && final && (
+        <>
+          {!d.apartado ? (
+            <Banner tone="ok" title="Desistida sin costo">
+              {final.texto}
+            </Banner>
+          ) : confirmada ? (
+            <Banner tone="ok" title="El asesor confirmó el desistimiento">
+              La fiduciaria gira lo que corresponde.{" "}
+              {vencido
+                ? "El contrato del inmueble ya venció: queda oculto hasta renovar el contrato."
+                : "El inmueble vuelve a la venta y avisamos a quien lo había pedido."}
+            </Banner>
+          ) : legal ? (
+            <Banner tone="warn" title="Lo toma el área legal">
+              Hubo desacuerdo con el asesor. El dinero sigue en la fiduciaria
+              hasta que se resuelva.
+            </Banner>
+          ) : (
+            <Banner tone="info" title="En revisión">
+              El asesor revisa la causa, los soportes y cuánto se devuelve. Te
+              responde en 2 días hábiles.
+            </Banner>
+          )}
+          <Card className="gap-4">
+            <h2 className="text-[24px]">{final.titulo}</h2>
+            <Motivo titulo="Tu motivo">{solicitado}</Motivo>
+            <Rows items={final.filas} />
+            {d.apartado && !confirmada && !legal && (
+              <div className="flex flex-col gap-1">
+                <button
+                  type="button"
+                  className={demo}
+                  onClick={() => guardarMarca(m("des-ok"))}
+                >
+                  Demostración: simular que el asesor confirmó
+                </button>
+                <button
+                  type="button"
+                  className={demo}
+                  onClick={() => guardarMarca(m("des-legal"))}
+                >
+                  Demostración: simular desacuerdo con el asesor
+                </button>
+              </div>
+            )}
+            {confirmada && !vencido && (
+              <button
+                type="button"
+                className={demo}
+                onClick={() => guardarMarca(m("des-venc"))}
+              >
+                Demostración: simular que el contrato ya venció
+              </button>
+            )}
+            <div className="flex flex-wrap gap-3 max-sm:flex-col">
+              <Link href={d.volver} className={buttonVariants()}>
+                Volver
+              </Link>
+              <ContactAdvisorButton />
+            </div>
+          </Card>
+        </>
+      )}
+
+      <ConfirmDialog
+        open={confirma}
+        onOpenChange={setConfirma}
+        titulo="¿Pedir el desistimiento?"
+        texto={elegido?.texto ?? ""}
+        filas={[
+          ["Motivo", motivo],
+          ...((elegido?.filas ?? []) as [string, string][]),
+        ]}
+        cancelar="Seguir con la compra"
+        confirmar="Sí, desistir"
+        destructiva
+        onConfirm={() => guardarMarca(m(`des=${motivo}`))}
+      />
+    </>
+  )
+}
+
+function Opcion({
+  grupo,
+  x,
+  motivo,
+  set,
+}: {
+  grupo: string
+  x: string
+  motivo: string
+  set: (v: string) => void
+}) {
+  return (
+    <label className="flex cursor-pointer items-center gap-2.5">
+      <input
+        type="radio"
+        name={grupo}
+        value={x}
+        checked={motivo === x}
+        onChange={() => set(x)}
+        className="size-4 cursor-pointer accent-primary"
+      />
+      {x}
+    </label>
+  )
+}
+
+/** Enlace discreto para empezar el desistimiento desde la compra o la oferta aceptada. */
+export function EnlaceDesistir({ href }: { href: string }) {
+  return (
+    <Link href={href} className={buttonVariants({ variant: "outline" })}>
+      Desistir
+    </Link>
+  )
+}
