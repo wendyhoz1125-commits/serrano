@@ -2,7 +2,9 @@
    Demostración: la validación de documentos y la búsqueda de matrículas se simulan en el navegador;
    se reemplazan por la IA y el servidor cuando existan. */
 
-export const IVA = 0.19
+import { IVA } from "@/lib/gastos"
+
+export { IVA }
 /** El contrato de corretaje dura 6 meses. */
 export const MESES_CONTRATO = 6
 

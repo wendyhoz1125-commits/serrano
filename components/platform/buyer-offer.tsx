@@ -4,7 +4,10 @@ import Link from "@/components/site/link"
 import { FlujoOferta } from "@/components/platform/flujo-oferta"
 import { ContactAdvisorButton } from "@/components/platform/contact-advisor-button"
 import { ConfirmDialog } from "@/components/platform/confirm-dialog"
-import { EnlaceDesistir } from "@/components/platform/desistimiento"
+import {
+  AvisoDesistimiento,
+  EnlaceDesistir,
+} from "@/components/platform/desistimiento"
 import { useState } from "react"
 
 import {
@@ -28,8 +31,17 @@ import {
   type EstadoMiOferta,
   type MiOferta,
 } from "@/lib/ofertas"
-import { guardarMarca, useMarcas, useOfertaConAvance } from "@/lib/avance"
-import { NOTARIA } from "@/lib/cierre"
+import {
+  avanceCierre,
+  estadoDesistimiento,
+  estadoLiquidacion,
+  guardarMarca,
+  marcaFirma,
+  textoCierre,
+  useMarcas,
+  useOfertaConAvance,
+} from "@/lib/avance"
+import { NOTARIA, liquidacion, valores } from "@/lib/cierre"
 import { etapaComprador } from "@/lib/etapas"
 import { cn } from "@/lib/utils"
 
@@ -163,9 +175,8 @@ export function BuyerOffer({ o: base }: { o: MiOferta }) {
   const o = useOfertaConAvance(base)
   const marcas = useMarcas()
   const marca = (m: string) => `${base.id}:${m}`
-  const liqLista = ["validada", "comprador", "vendedor"].every((k) =>
-    marcas.includes(marca(`liq-${k}`))
-  )
+  const liqLista = estadoLiquidacion(base.id, marcas).lista
+  const firmada = marcas.includes(marcaFirma(base.id))
   const item = getOfertable(o.ofertableId)!
   const [cambio, setEstado] = useState<EstadoMiOferta | "retirada" | null>(null)
   const estado = cambio ?? o.estado
@@ -221,6 +232,34 @@ export function BuyerOffer({ o: base }: { o: MiOferta }) {
   }
 
   if (estado === "aceptada" && !o.escriturado) {
+    const desiste = estadoDesistimiento(o.id, marcas, !!o.apartadoPagado)
+    if (desiste)
+      return (
+        <>
+          <PageHead
+            title={
+              desiste === "desistida"
+                ? "Compra desistida"
+                : "Tu compra está en pausa"
+            }
+            subtitle={`${item.name} · ${item.city}`}
+            actions={
+              <>
+                <EstadoBadge
+                  estado={
+                    desiste === "desistida" ? "desistida" : "desistimiento"
+                  }
+                />
+                <BackLink href="/plataforma/mis-ofertas">Mis ofertas</BackLink>
+              </>
+            }
+          />
+          <AvisoDesistimiento
+            estado={desiste}
+            href={`/plataforma/desistir/${o.id}`}
+          />
+        </>
+      )
     if (marcas.includes(marca("caida")))
       return (
         <CompraDetenida
@@ -282,32 +321,43 @@ export function BuyerOffer({ o: base }: { o: MiOferta }) {
       )
   }
 
+  const v = valores(monto, o.pago, o.financia)
+
   if (estado === "aceptada" && o.escriturado) {
+    const { actual } = avanceCierre(o.id, v.credito > 0, marcas)
     return (
       <>
         <PageHead
-          title="Compra terminada"
+          title={actual ? "Escrituras firmadas" : "Compra terminada"}
           subtitle={`${item.name} · ${item.city}`}
           actions={
             <>
-              <EstadoBadge estado="comprada" />
+              <EstadoBadge estado={actual ? "aceptada" : "comprada"} />
               <BackLink href="/plataforma/mis-ofertas">Mis ofertas</BackLink>
             </>
           }
         />
         <ResultCard
-          title="Pagaste el saldo y firmaste las escrituras"
+          title={
+            actual
+              ? "Pagaste tu parte y firmaste las escrituras"
+              : "Recibiste tu inmueble"
+          }
           actions={
             <Link
               href={`/plataforma/cierre/${o.id}/firmadas`}
               className={buttonVariants()}
             >
-              Ver escrituras firmadas
+              {actual ? "Ver cómo va el cierre" : "Ver escrituras firmadas"}
             </Link>
           }
         >
           Compraste por {formatCOP(monto)}.{" "}
-          <b>Sigue el registro a tu nombre y la entrega del inmueble.</b>
+          <b>
+            {actual
+              ? `${textoCierre[actual]}.`
+              : "Está a tu nombre y la entrega quedó con acta."}
+          </b>
         </ResultCard>
         <Card>
           <h3 className="text-2xl">Etapas de tu compra</h3>
@@ -339,7 +389,7 @@ export function BuyerOffer({ o: base }: { o: MiOferta }) {
         <ResultCard
           title={
             pagado
-              ? "Pagaste el saldo"
+              ? "Pagaste tu saldo y tus gastos"
               : "Firmaste la promesa y pagaste el 10 %"
           }
           chip={
@@ -378,7 +428,9 @@ export function BuyerOffer({ o: base }: { o: MiOferta }) {
         >
           {pagado ? (
             <>
-              Completaste el precio de {formatCOP(monto)}.{" "}
+              Pagaste {formatCOP(liquidacion(v).aPagar)}.
+              {v.credito > 0 &&
+                ` Tu banco gira ${formatCOP(v.credito)} al vendedor después del registro.`}{" "}
               <b>
                 Sigue la firma de las escrituras en la notaría el{" "}
                 {NOTARIA.citaComprador}.
@@ -432,7 +484,8 @@ export function BuyerOffer({ o: base }: { o: MiOferta }) {
                 : [
                     "Completar la solicitud de crédito",
                     "Cotizar el seguro del inmueble",
-                    "Pagar el saldo",
+                    "Aceptar la liquidación de costos",
+                    "Pagar tu saldo y tus gastos",
                     "Firmar las escrituras en la notaría",
                   ]
               ).map((t) => (
@@ -472,12 +525,14 @@ export function BuyerOffer({ o: base }: { o: MiOferta }) {
           actions={
             <>
               <Link
-                href={`/plataforma/cierre/${o.id}/${o.apartadoPagado ? "promesa" : "apartado"}`}
+                href={`/plataforma/cierre/${o.id}/${!o.apartadoPagado ? "apartado" : firmada ? "pago" : "promesa"}`}
                 className={buttonVariants()}
               >
-                {o.apartadoPagado
-                  ? "Firmar y pagar el 10 %"
-                  : "Apartar con el 1 %"}
+                {firmada
+                  ? "Pagar el 10 %"
+                  : o.apartadoPagado
+                    ? "Firmar y pagar el 10 %"
+                    : "Apartar con el 1 %"}
               </Link>
               <ContactAdvisorButton />
             </>
@@ -487,8 +542,10 @@ export function BuyerOffer({ o: base }: { o: MiOferta }) {
           {(o.contra?.escrituras ?? o.escrituras).replace("En ", "")}.{" "}
           {o.apartadoPagado ? (
             <>
-              <b>Ya apartaste el inmueble con el 1 %.</b> Falta firmar la
-              promesa: la firmas y pagas el 10 % en el mismo proceso.
+              <b>Ya apartaste el inmueble con el 1 %.</b>{" "}
+              {firmada
+                ? "Ya firmaste la promesa: falta pagar el 10 %."
+                : "Falta firmar la promesa: la firmas y pagas el 10 % en el mismo proceso."}
             </>
           ) : (
             <>
@@ -534,7 +591,9 @@ export function BuyerOffer({ o: base }: { o: MiOferta }) {
             <ul className="flex flex-col gap-2.5">
               {[
                 ...(o.apartadoPagado ? [] : ["Apartar el inmueble con el 1 %"]),
-                "Firmar la promesa y pagar el 10 % en el mismo proceso",
+                firmada
+                  ? "Pagar el 10 %"
+                  : "Firmar la promesa y pagar el 10 % en el mismo proceso",
                 "Completar la solicitud de crédito",
                 "Cotizar el seguro del inmueble",
               ].map((t) => (

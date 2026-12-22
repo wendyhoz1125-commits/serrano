@@ -32,11 +32,7 @@ import { Button, buttonVariants } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Field, Input, Label, Select } from "@/components/ui/input"
-import {
-  COMISIONES,
-  NOTARIALES,
-  RETENCION,
-} from "@/components/platform/calcular-recibes"
+import { COMISIONES, NOTARIALES, RETENCION } from "@/lib/gastos"
 import { ContactAdvisorButton } from "@/components/platform/contact-advisor-button"
 import { PublicarFinal } from "@/components/platform/publicar-final"
 import { formatCOP } from "@/lib/format"

@@ -3,17 +3,29 @@
 import { Photo } from "@/components/photo"
 import { OfertaCard } from "@/components/platform/oferta-card"
 import { Reporte } from "@/components/platform/parts"
-import { conAvance, useMarcas } from "@/lib/avance"
+import {
+  avanceCierre,
+  conAvance,
+  estadoDesistimiento,
+  estadoLiquidacion,
+  marcaFirma,
+  textoCierre,
+  textoDesistimiento,
+  useMarcas,
+} from "@/lib/avance"
 import { etapaComprador, textoEtapa } from "@/lib/etapas"
 import {
   getOfertable,
   misOfertas,
   ofertasCerradas,
+  type MiOferta,
   type Ofertable,
 } from "@/lib/ofertas"
 
+type Accion = { orden: number; continuar: boolean; paso?: string }
+
 /** Por etapa (0 a 5): lugar en la lista y, si le toca al comprador, a qué paso lleva. */
-const acciones = [
+const acciones: Accion[] = [
   { orden: 4, continuar: false },
   { orden: 0, continuar: true },
   { orden: 1, continuar: true, paso: "apartado" },
@@ -22,8 +34,26 @@ const acciones = [
   { orden: 5, continuar: false },
 ]
 
-/** Con el saldo pagado, en la etapa 5 queda la cita en la notaría. */
-const cita = { orden: 3, continuar: true, paso: "escrituras" }
+/** La etapa se afina con lo que ya se hizo: firma, costos aceptados, pago o desistimiento. */
+function accionDe(o: MiOferta, etapa: number, marcas: string[]): Accion {
+  if (etapa === 3 && marcas.includes(marcaFirma(o.id)))
+    return { ...acciones[3], paso: "pago" }
+  if (etapa !== 4) return acciones[etapa]
+  if (o.saldoPagado) return { ...acciones[4], paso: "escrituras" }
+  const costos = estadoLiquidacion(o.id, marcas)
+  if (costos.lista) return acciones[4]
+  /* Ya aceptó los costos y falta el vendedor: no le toca nada. */
+  return { ...acciones[4], continuar: !costos.comprador, paso: "liquidacion" }
+}
+
+/** Lo que falta en la etapa de las escrituras. */
+function lineaCierre(o: MiOferta, marcas: string[]) {
+  if (o.saldoPagado) return "Saldo pagado · falta la notaría"
+  const costos = estadoLiquidacion(o.id, marcas)
+  if (costos.lista) return "Costos aceptados · falta tu saldo"
+  if (costos.comprador) return "Aceptaste los costos · falta el vendedor"
+  return "Faltan los costos del cierre"
+}
 
 /** "Casa · Floridablanca". */
 const tipo = (item: Ofertable) =>
@@ -44,15 +74,27 @@ export function MisOfertasLista() {
     .map((o) => conAvance(o, marcas))
     .map((o) => {
       const etapa = etapaComprador(o)
+      const desiste =
+        etapa >= 2 && etapa < 5
+          ? estadoDesistimiento(o.id, marcas, !!o.apartadoPagado)
+          : null
       return {
         o,
         etapa,
-        accion: etapa === 4 && o.saldoPagado ? cita : acciones[etapa],
+        desiste,
+        cierre:
+          etapa === 5
+            ? avanceCierre(o.id, !!o.financia && o.pago !== "contado", marcas)
+                .actual
+            : undefined,
+        accion: desiste
+          ? { orden: 5, continuar: false }
+          : accionDe(o, etapa, marcas),
       }
     })
     .sort((a, b) => a.accion.orden - b.accion.orden)
   const cuantas = (estado: string) =>
-    ofertas.filter(({ o }) => o.estado === estado).length
+    ofertas.filter(({ o, desiste }) => !desiste && o.estado === estado).length
 
   return (
     <>
@@ -66,7 +108,7 @@ export function MisOfertasLista() {
       />
 
       <div className="flex flex-col gap-4">
-        {ofertas.map(({ o, etapa, accion }) => {
+        {ofertas.map(({ o, etapa, accion, desiste, cierre }) => {
           const item = getOfertable(o.ofertableId)!
           const detalle = `/plataforma/mis-ofertas/${o.id}`
           return (
@@ -74,17 +116,31 @@ export function MisOfertasLista() {
               key={o.id}
               nivel="h2"
               medio={<Foto item={item} />}
-              estado={etapa === 5 ? "comprada" : o.estado}
+              estado={
+                desiste
+                  ? desiste === "desistida"
+                    ? "desistida"
+                    : "desistimiento"
+                  : etapa === 5 && !cierre
+                    ? "comprada"
+                    : o.estado
+              }
               nombre={item.name}
               nombreHref={detalle}
               tipo={tipo(item)}
               monto={o.monto}
               linea={
-                etapa === 5
-                  ? "Compra terminada"
-                  : etapa < 2 && o.plazo
-                    ? `${textoEtapa(etapa)} · ${o.plazo}`
-                    : textoEtapa(etapa)
+                desiste
+                  ? textoDesistimiento[desiste]
+                  : cierre
+                    ? textoCierre[cierre]
+                    : etapa === 5
+                      ? "Compra terminada"
+                      : etapa === 4
+                        ? `${textoEtapa(4)} · ${lineaCierre(o, marcas)}`
+                        : etapa < 2 && o.plazo
+                          ? `${textoEtapa(etapa)} · ${o.plazo}`
+                          : textoEtapa(etapa)
               }
               href={
                 accion.paso

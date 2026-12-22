@@ -440,7 +440,7 @@ export type MiOferta = {
   apartadoPagado?: boolean
   /** Ya firmó la promesa y pagó el 10 %: falta crédito, seguro, escrituras y saldo. */
   promesaPagada?: boolean
-  /** Ya pagó el saldo (89 %): sigue la cita en la notaría. */
+  /** Ya pagó su parte del saldo y sus gastos: sigue la cita en la notaría. */
   saldoPagado?: boolean
   /** Ya firmó las escrituras en la notaría: compra terminada. */
   escriturado?: boolean

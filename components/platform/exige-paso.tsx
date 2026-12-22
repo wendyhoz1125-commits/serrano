@@ -2,12 +2,20 @@
 
 import Link from "@/components/site/link"
 
+import { AvisoDesistimiento } from "@/components/platform/desistimiento"
 import { FlujoOferta } from "@/components/platform/flujo-oferta"
 import { BackLink, Banner, PageHead } from "@/components/platform/parts"
 import { buttonVariants } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
-import { useOfertaConAvance, type Paso } from "@/lib/avance"
-import type { Cierre } from "@/lib/cierre"
+import {
+  estadoDesistimiento,
+  estadoLiquidacion,
+  marcaFirma,
+  useMarcas,
+  useOfertaConAvance,
+  type Paso,
+} from "@/lib/avance"
+import { liquidacion, type Cierre } from "@/lib/cierre"
 import { etapaComprador } from "@/lib/etapas"
 import { formatCOP } from "@/lib/format"
 
@@ -18,17 +26,42 @@ export function ExigePaso({
   children,
 }: {
   c: Cierre
-  /** El paso que debe estar hecho. */
-  paso: Paso
+  /** Lo que debe estar hecho: un pago, la firma de la promesa o los costos aceptados. */
+  paso: Paso | "firma" | "costos"
   children: React.ReactNode
 }) {
   const o = useOfertaConAvance(c.oferta)
+  const marcas = useMarcas()
+  const firmada = o.promesaPagada || marcas.includes(marcaFirma(o.id))
+  const costos =
+    o.saldoPagado || (o.promesaPagada && estadoLiquidacion(o.id, marcas).lista)
+  const desiste =
+    !o.escriturado && estadoDesistimiento(o.id, marcas, !!o.apartadoPagado)
   const hecho = {
+    firma: firmada,
+    costos,
     apartado: o.apartadoPagado,
     promesa: o.promesaPagada,
     saldo: o.saldoPagado,
     escrituras: o.escriturado,
   }
+  /* Con un desistimiento pedido no se paga ni se firma nada más. */
+  if (desiste)
+    return (
+      <>
+        <PageHead
+          title="Tu compra está en pausa"
+          subtitle={`${c.item.name} · ${c.item.city}`}
+          actions={
+            <BackLink href="/plataforma/mis-ofertas">Mis ofertas</BackLink>
+          }
+        />
+        <AvisoDesistimiento
+          estado={desiste}
+          href={`/plataforma/desistir/${o.id}`}
+        />
+      </>
+    )
   if (hecho[paso]) return children
 
   /* Lo que toca hacer ahora: el primer paso que falta. */
@@ -40,30 +73,47 @@ export function ExigePaso({
         ruta: "apartado",
         boton: "Apartar con el 1 %",
       }
-    : !o.promesaPagada
+    : firmada && !o.promesaPagada
       ? {
-          titulo: "Primero firma la promesa",
-          falta: "Falta la promesa de compra (10 %)",
-          texto: `El saldo y la cita en la notaría se abren cuando firmes la promesa y pagues ${formatCOP(c.primerPago)}.`,
-          ruta: "promesa",
-          boton: "Firmar la promesa y pagar el 10 %",
+          titulo: "Primero paga el 10 %",
+          falta: "Falta el pago de la promesa (10 %)",
+          texto: `Ya firmaste la promesa. El siguiente paso se abre cuando pagues ${formatCOP(c.primerPago)}.`,
+          ruta: "pago",
+          boton: "Pagar el 10 %",
         }
-      : !o.saldoPagado
+      : !o.promesaPagada
         ? {
-            titulo: "Primero paga el saldo",
-            falta: "Falta el saldo (89 %)",
-            texto: `La cita en la notaría se abre cuando pagues el saldo de ${formatCOP(c.saldo)}.`,
-            ruta: "saldo",
-            boton: "Pagar el saldo",
+            titulo: "Primero firma la promesa",
+            falta: "Falta la promesa de compra (10 %)",
+            texto: `El pago de ${formatCOP(c.primerPago)} y los pasos que siguen se abren cuando firmes.`,
+            ruta: "promesa",
+            boton: "Firmar la promesa y pagar el 10 %",
           }
-        : {
-            titulo: "Aún no se firman las escrituras",
-            falta: "Falta la firma en la notaría",
-            texto:
-              "Verás las escrituras firmadas después de la cita en la notaría.",
-            ruta: "escrituras",
-            boton: "Ver la cita en la notaría",
-          }
+        : !costos
+          ? {
+              titulo: "Primero acepta los costos",
+              falta: "Falta la liquidación de costos",
+              texto:
+                "El saldo se paga cuando el asesor valida los costos y los aceptan comprador y vendedor.",
+              ruta: "liquidacion",
+              boton: "Ver la liquidación de costos",
+            }
+          : !o.saldoPagado
+            ? {
+                titulo: "Primero paga el saldo",
+                falta: "Falta tu saldo",
+                texto: `La cita en la notaría se abre cuando pagues ${formatCOP(liquidacion(c).aPagar)}: tu saldo y tus gastos.`,
+                ruta: "saldo",
+                boton: "Pagar el saldo",
+              }
+            : {
+                titulo: "Aún no se firman las escrituras",
+                falta: "Falta la firma en la notaría",
+                texto:
+                  "Verás las escrituras firmadas después de la cita en la notaría.",
+                ruta: "escrituras",
+                boton: "Ver la cita en la notaría",
+              }
 
   return (
     <>

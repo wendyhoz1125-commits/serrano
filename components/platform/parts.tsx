@@ -440,7 +440,12 @@ export function RadioTiles<T extends string>({
 
 /** Estados de una oferta, siempre de una palabra. */
 export type EstadoTarjeta =
-  EstadoOferta | EstadoMiOferta | "comprada" | "vendida"
+  | EstadoOferta
+  | EstadoMiOferta
+  | "comprada"
+  | "vendida"
+  | "desistimiento"
+  | "desistida"
 
 const estadoOferta: Record<
   EstadoTarjeta,
@@ -454,6 +459,8 @@ const estadoOferta: Record<
   vencida: ["Vencida", "secondary"],
   comprada: ["Comprada", "success"],
   vendida: ["Vendida", "success"],
+  desistimiento: ["Desistimiento", "info"],
+  desistida: ["Desistida", "secondary"],
 }
 
 export function EstadoBadge({ estado }: { estado: EstadoTarjeta }) {

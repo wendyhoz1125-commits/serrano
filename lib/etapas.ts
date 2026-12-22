@@ -29,9 +29,9 @@ export const ETAPAS = [
   {
     titulo: "Entrega de escrituras",
     comprador:
-      "Paga el saldo (89 %), con crédito o recursos propios, y firma las escrituras en la notaría.",
+      "Acepta los costos, paga su parte del saldo con sus gastos y firma las escrituras en la notaría. Si usa crédito, el banco gira el resto tras el registro.",
     vendedor:
-      "Firma las escrituras en la notaría, recibe el saldo y entrega el inmueble.",
+      "Acepta los costos y firma las escrituras en la notaría. Tras el registro recibe su dinero y entrega el inmueble.",
   },
 ] as const
 

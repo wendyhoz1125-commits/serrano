@@ -27,6 +27,20 @@ Base para pasar a código. Cada flujo dice quién actúa, qué se valida, qué p
 | Entrega y giro | Cuando la escritura queda registrada. |
 | Proyectos | Separación y cuota inicial en cuotas. Mora: avisos al vencer y a los 5 y 15 días; a los 30, nuevo plan o cierre. |
 
+### Decididas el 21 de diciembre de 2026
+
+Salen de `docs/auditoria-flujos.md`. Código y láminas todavía no las reflejan.
+
+| Tema | Decisión |
+| --- | --- |
+| Publicación | Automática: la IA valida, el dueño firma y se publica. El equipo solo ve excepciones. |
+| Tipos | Casa, apartamento, lote, local comercial, oficina o proyecto. Solo venta: no hay arriendos. |
+| Sesión de fotos | Opcional y gratis. Se pide al crear o editar, o desde el listado. Solo en las ciudades que habilite el administrador. No frena la publicación. |
+| Exclusividad | Misma comisión y plazo. Sale destacado y no puede venderse por fuera durante el contrato. |
+| Proyectos | El precio de la unidad se negocia con una oferta; al aceptarla, se separa con ese precio. La unidad se bloquea solo al pagar la separación. |
+| Crédito | Los documentos van al solicitar y los revisa la IA. El asesor trae opciones de varias entidades y el cliente elige. |
+| Primera versión del administrador | Incluye clientes y embudos, turnos y asistencia. |
+
 ## Detalles completados por coherencia
 
 No se preguntaron uno por uno: se completaron para que los flujos no tengan huecos. Se pueden cambiar.
@@ -62,16 +76,16 @@ No se preguntaron uno por uno: se completaron para que los flujos no tengan huec
 | # | Quién | Paso | Reglas y validaciones | Si no pasa o alternativa | Estado y aviso | Pendiente |
 | --- | --- | --- | --- | --- | --- | --- |
 | 1 | Sistema | ¿Token de identidad vigente? | Se revisa al entrar a Publicar. | No: valida identidad y vuelve al mismo punto. | — |  |
-| 2 | Persona | Tipo, matrícula y ubicación | Casa, apartamento, lote o proyecto. Matrícula inmobiliaria, dirección y punto en el mapa. Guarda solo en cada paso. | Si sale, continúa después desde Mis publicaciones. | Borrador |  |
+| 2 | Persona | Tipo, matrícula y ubicación | Casa, apartamento, lote, local comercial, oficina o proyecto. Matrícula inmobiliaria, dirección y punto en el mapa. Guarda solo en cada paso. | Si sale, continúa después desde Mis publicaciones. | Borrador |  |
 | 3 | Sistema | ¿Ya está publicado? | Compara la matrícula con publicaciones activas. Va de primero para no hacerle subir todo en vano. | Sí: se bloquea. Puede pedir revisión al asesor si el otro anuncio no es legítimo. | — |  |
 | 4 | Sistema | ¿La ubicación es válida? | El backend define urbano o rural y con ello la comisión mínima: propietario 5 % / 3 %; inmobiliaria 3,33 % / 2 %. Más IVA. | No la encuentra: corrige el punto en el mapa. | — |  |
 | 5 | Persona | Datos, precio y visitas | Área, habitaciones, año, administración, ocupación, hipoteca. Comisión mayor opcional. Indica si atenderá las visitas y si quiere asesor. | Sin los datos obligatorios no avanza. | — |  |
 | 6 | Sistema | Compara el precio | Aviso frente a inmuebles similares de la zona. | Muy alto o muy bajo: avisa, pero no bloquea. | — |  |
 | 7 | Persona | ¿Publica el dueño? | Si hay varios dueños, se registran todos: todos firman. Si publica otra persona: poder. Inmobiliaria: autorización del dueño. Proyecto: representante legal. | Sin poder o autorización no puede enviar. | — |  |
-| 8 | Persona | Sube documentos | Inmueble: certificado de tradición (máximo 30 días), cédula de los dueños, predial y administración al día. Proyecto: además licencia de construcción, fiducia y Cámara de Comercio. La lista se configura. | Sin todos no puede enviar. | — |  |
+| 8 | Persona | Sube documentos | Inmueble: certificado de tradición (máximo 30 días), última escritura pública, cédula de los dueños, predial y administración al día. Proyecto: además licencia de construcción, fiducia y Cámara de Comercio. La lista se configura. | Sin todos no puede enviar. | — |  |
 | 9 | Sistema | ¿La IA aprueba los documentos? | Tipo, legibilidad, vigencia, titular y limitaciones. Hipoteca, patrimonio de familia o afectación a vivienda: se acepta y se levanta al cierre. Ilegible o vencido: lo cambia al instante. Embargo, demanda o extinción de dominio: no se publica. | Dudoso: se rechaza con motivo. Sube otro; tras 2 rechazos puede pedir asesor. Con embargo no se publica. | Validando / Ajustes / Rechazado |  |
-| 10 | Persona | ¿Sube fotos? | Opcionales. Horizontales 3:2; valida tamaño y luz. | Sin fotos: imagen genérica. Foto mala: se rechaza solo esa foto. | — |  |
-| 11 | Persona | ¿Firma el contrato de corretaje? | El sistema lo genera con la configuración del administrador: 6 meses y la comisión calculada. El dueño elige con o sin exclusividad. Firman todos los dueños. 5 días hábiles. | No firma a tiempo: vuelve a Borrador y se le avisa. | Por firmar | P4 |
+| 10 | Persona | ¿Sube fotos? | Opcionales. Horizontales 3:2; valida tamaño y luz. En las ciudades habilitadas puede pedir una sesión con fotógrafo, sin costo. | Sin fotos: imagen genérica. Foto mala: se rechaza solo esa foto. | — |  |
+| 11 | Persona | ¿Firma el contrato de corretaje? | El sistema lo genera con la configuración del administrador: 6 meses y la comisión calculada. El dueño elige con o sin exclusividad (con ella sale destacado y no vende por fuera). Firman todos los dueños. 5 días hábiles. | No firma a tiempo: vuelve a Borrador y se le avisa. | Por firmar | P4 |
 | 12 | Sistema | ¿Necesita asesor ya? | Lo pidió, o el dueño no atenderá las visitas: se asigna solo, por zona y menor carga. | No: se publica sin asesor y empiezan las alertas diarias al administrador. | — |  |
 | 13 | Sistema | Publica | Sale en la web y en los portales configurados. | — | Publicado. Aviso: ya está en línea |  |
 
@@ -138,7 +152,7 @@ No se preguntaron uno por uno: se completaron para que los flujos no tengan huec
 
 | # | Quién | Paso | Reglas y validaciones | Si no pasa o alternativa | Estado y aviso | Pendiente |
 | --- | --- | --- | --- | --- | --- | --- |
-| 1 | Persona | Elige unidad y plan | Unidad disponible y plan de cuotas que configuró el proyecto. | Unidad separada: ofrece otras o avisarle si se libera. | — |  |
+| 1 | Persona | Elige unidad y plan | Unidad disponible y plan de cuotas que configuró el proyecto. Puede ofertar otro precio: la constructora acepta, contraoferta o rechaza, con los plazos del flujo 5. | Unidad separada: ofrece otras o avisarle si se libera. | — |  |
 | 2 | Persona | ¿Paga la separación en 3 días hábiles? | Va a la fiducia del proyecto. Bloquea solo esa unidad; el proyecto sigue publicado. | No: la unidad vuelve a estar disponible. | Unidad separada | P2 |
 | 3 | Persona | ¿Firma el contrato de la unidad? | Contrato de la constructora, firma digital, 5 días hábiles. | No: se devuelve la separación según el contrato del proyecto. | Contrato firmado | P4 |
 | 4 | Persona | ¿Cuota inicial al día? | Cobro y recordatorio automático de cada cuota. | Avisos al vencer y a los 5 y 15 días. A los 30, nuevo plan con el asesor o cierre. | Al día / En mora |  |
@@ -164,8 +178,8 @@ No se preguntaron uno por uno: se completaron para que los flujos no tengan huec
 | 1 | Persona | Cotiza | Sin sesión deja datos de contacto. Valores con mínimos; el error sale al escribir. | — | Cotización |  |
 | 2 | Persona | ¿Solicita el crédito? | Exige sesión. Cédula, certificado laboral, extractos y autorización para consultar centrales de riesgo. | Incompleta: queda guardada y se le recuerda. | Borrador |  |
 | 3 | Sistema | ¿Documentos válidos? | La IA revisa tipo, legibilidad, vigencia y titular. | No: pide la corrección exacta. Tras 2 rechazos, asesor. | Correcciones |  |
-| 4 | Asesor | ¿La entidad lo aprobó? | OBLIGATORIO: el asesor gestiona con la entidad y registra la respuesta. Primer contacto en 2 días hábiles. | No: muestra el motivo y permite intentar con otra entidad. | Aprobada / Rechazada |  |
-| 5 | Persona | ¿Acepta las condiciones? | Monto, tasa, plazo y fecha hasta la que vale la aprobación. Se une al negocio si tiene uno. | No: se cierra con motivo. | Aprobada / Cerrada |  |
+| 4 | Asesor | ¿La entidad lo aprobó? | OBLIGATORIO: el asesor gestiona con la entidad y registra la respuesta. Primer contacto en 2 días hábiles. | No: muestra el motivo y permite intentar con otra entidad. Puede traer opciones de varias entidades. | Aprobada / Rechazada |  |
+| 5 | Persona | ¿Elige una opción y acepta las condiciones? | Monto, tasa, plazo y fecha hasta la que vale la aprobación. Se une al negocio si tiene uno. | No: se cierra con motivo. | Aprobada / Cerrada |  |
 
 ## 11. Seguro
 
@@ -192,7 +206,7 @@ No se preguntaron uno por uno: se completaron para que los flujos no tengan huec
 
 | # | Quién | Paso | Reglas y validaciones | Si no pasa o alternativa | Estado y aviso | Pendiente |
 | --- | --- | --- | --- | --- | --- | --- |
-| 1 | Administrador | ¿Está todo configurado? | Empresa, sedes, zonas, horarios, contrato, comisiones, documentos, gastos de cierre, plazos, portales y reglas de IA. | Sin contrato, comisiones y zonas no se puede publicar. | — |  |
+| 1 | Administrador | ¿Está todo configurado? | Empresa, sedes, zonas, horarios, contrato, comisiones, documentos, gastos de cierre, plazos, portales, reglas de IA y ciudades con sesión de fotos. | Sin contrato, comisiones y zonas no se puede publicar. | — |  |
 | 2 | Administrador | Crea usuarios y permisos | Cada tipo de usuario ve solo sus módulos. Cambiar la configuración nunca altera contratos ya firmados. | — | Usuario activo |  |
 | 3 | Sistema | ¿Todo inmueble tiene asesor? | Alerta diaria en el panel y por correo mientras falte. | No: el administrador lo asigna. A los 2 días hábiles pasa a urgente. | Sin asesor |  |
 | 4 | Asesor | Supervisa excepciones | Un solo tablero: rechazos, pagos fallidos, plazos por vencer y casos derivados. | — | — |  |

@@ -9,9 +9,8 @@ import { AutoCloseMenus } from "@/components/site/auto-close-menus"
 import {
   CalcularRecibes,
   PRECIO_BASE,
-  gastosVendedor,
-  COMISIONES,
 } from "@/components/platform/calcular-recibes"
+import { COMISIONES, gastosVendedor } from "@/lib/gastos"
 import { PreparaInmuebles } from "@/components/platform/prepara-inmuebles"
 import { Menu } from "@/components/platform/home-new"
 import { Photo } from "@/components/photo"
@@ -361,8 +360,8 @@ export function HomeVendedor() {
           <Card className="gap-3">
             <h3 className="text-2xl">¿Cuánto recibirías?</h3>
             <p className="text-muted-foreground">
-              Descuenta comisión, retención y la mitad de los gastos notariales
-              al precio de venta.
+              Descuenta comisión con IVA, retención y la mitad de los gastos
+              notariales al precio de venta.
             </p>
             <b className="text-[28px]">
               {`$ ${Math.round((PRECIO_BASE * (1 - gastos)) / 1_000_000).toLocaleString("es-CO")} M`}{" "}

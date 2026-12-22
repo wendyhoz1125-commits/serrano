@@ -24,11 +24,7 @@ import {
   Segmentado,
   textarea,
 } from "@/components/platform/crear-inmueble"
-import {
-  COMISIONES,
-  NOTARIALES,
-  RETENCION,
-} from "@/components/platform/calcular-recibes"
+import { COMISIONES, NOTARIALES, RETENCION } from "@/lib/gastos"
 import { PublicarFinal } from "@/components/platform/publicar-final"
 import { useTipoCliente } from "@/lib/session"
 import {
@@ -543,8 +539,7 @@ export function CrearProyecto({
     }
     if (paso === 3 && !aPropio && !subidos[PODER])
       return "Sube el poder firmado por el representante legal."
-    if (paso === 4 && !declaro)
-      return "Marca la declaración para enviar."
+    if (paso === 4 && !declaro) return "Marca la declaración para enviar."
     return ""
   }
   function continuar() {
@@ -2020,9 +2015,9 @@ export function CrearProyecto({
                   </>
                 ) : (
                   <>
-                    Validamos tu proyecto <b>al instante</b>, firmas el
-                    contrato de corretaje y queda publicado. No hay que esperar
-                    una revisión.
+                    Validamos tu proyecto <b>al instante</b>, firmas el contrato
+                    de corretaje y queda publicado. No hay que esperar una
+                    revisión.
                   </>
                 )}
               </span>

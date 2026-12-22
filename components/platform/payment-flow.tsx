@@ -24,7 +24,7 @@ import { Card } from "@/components/ui/card"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Input, PhoneInput, Select } from "@/components/ui/input"
 import { guardarMarca, marcaPago } from "@/lib/avance"
-import type { Cierre } from "@/lib/cierre"
+import { liquidacion, type Cierre } from "@/lib/cierre"
 import { formatCOP } from "@/lib/format"
 import { cn } from "@/lib/utils"
 
@@ -63,8 +63,9 @@ type Modo = "apartado" | "primer" | "saldo"
 
 function Resumen({ c, modo }: { c: Cierre; modo: Modo }) {
   const saldo = modo === "saldo"
+  const l = liquidacion(c)
   const monto = saldo
-    ? c.saldo
+    ? l.aPagar
     : modo === "apartado"
       ? c.apartado
       : c.primerPago
@@ -74,23 +75,27 @@ function Resumen({ c, modo }: { c: Cierre; modo: Modo }) {
       <b className="font-heading text-3xl font-semibold">{formatCOP(monto)}</b>
       <Rows
         items={[
-          [
-            saldo
-              ? "Saldo (89 %)"
-              : modo === "apartado"
-                ? "Apartado (1 %)"
-                : "Pago de la promesa (10 %)",
-            formatCOP(monto),
-          ],
+          ...(saldo
+            ? l.comprador.map(([k, n]) => [k, formatCOP(n)] as [string, string])
+            : ([
+                [
+                  modo === "apartado"
+                    ? "Apartado (1 %)"
+                    : "Pago de la promesa (10 %)",
+                  formatCOP(monto),
+                ],
+              ] as [string, string][])),
           ["Costo del pago", "$ 0"],
         ]}
       />
       <span className="text-sm text-muted-foreground">
         {saldo
-          ? `Con este pago completas ${formatCOP(c.acordado)}: el 1 % (${formatCOP(c.apartado)}) y el 10 % (${formatCOP(c.primerPago)}) ya los pagaste.`
+          ? c.credito
+            ? `Tu crédito de ${formatCOP(c.credito)} no se paga aquí: el banco lo gira directo al vendedor después del registro.`
+            : `Con este pago completas ${formatCOP(c.acordado)}: el 1 % y el 10 % ya los pagaste.`
           : modo === "apartado"
-            ? `Después firmas la promesa y pagas el 10 % (${formatCOP(c.primerPago)}). El resto (${formatCOP(c.saldo)}) se paga antes de las escrituras.`
-            : `Ya apartaste con el 1 % (${formatCOP(c.apartado)}). El saldo (${formatCOP(c.saldo)}) se paga antes de las escrituras, con tu crédito y recursos propios.`}
+            ? `Después firmas la promesa y pagas el 10 % (${formatCOP(c.primerPago)}). El resto (${formatCOP(c.saldo)}) va después, con tu crédito o recursos propios.`
+            : `Ya apartaste con el 1 % (${formatCOP(c.apartado)}). El saldo (${formatCOP(c.saldo)}) va después, con tu crédito o recursos propios.`}
       </span>
     </Card>
   )
@@ -163,7 +168,11 @@ export function PaymentFlow({
 }) {
   const saldo = modo === "saldo"
   const apartado = modo === "apartado"
-  const monto = saldo ? c.saldo : apartado ? c.apartado : c.primerPago
+  const monto = saldo
+    ? liquidacion(c).aPagar
+    : apartado
+      ? c.apartado
+      : c.primerPago
   const titulo = saldo
     ? "Pagar el saldo"
     : apartado
@@ -272,9 +281,11 @@ export function PaymentFlow({
         <ResultCard title="Recibimos tu pago" chip={referencia}>
           {saldo ? (
             <>
-              {formatCOP(monto)} por el saldo.{" "}
-              <b>Con este pago completaste el precio del inmueble.</b> Sigue la
-              firma de las escrituras en la notaría.
+              {formatCOP(monto)} por tu saldo y tus gastos.{" "}
+              <b>Ya pagaste todo lo que te toca.</b>
+              {c.credito > 0 &&
+                ` Tu banco gira ${formatCOP(c.credito)} al vendedor después del registro.`}{" "}
+              Sigue la firma de las escrituras en la notaría.
             </>
           ) : apartado ? (
             <>
@@ -486,7 +497,7 @@ export function PaymentFlow({
                   {etapa === "fallido"
                     ? `Tu proceso sigue abierto mientras el pago esté pendiente: te quedan 2 días hábiles del plazo de ${apartado ? "3" : "5"}. Puedes usar otro medio de pago.`
                     : saldo
-                      ? "Paga antes de la cita en la notaría: con este pago completas el valor del inmueble. Puedes pagar con PSE o con tarjeta."
+                      ? "Es tu parte del saldo con recursos propios, más tus gastos de notaría, impuesto y registro. Paga antes de la cita, con PSE o con tarjeta."
                       : apartado
                         ? "La oferta fue aceptada. Con este primer pago del 1 % el inmueble queda apartado a tu nombre mientras firmas la promesa. Puedes pagar con PSE o con tarjeta."
                         : "Ya firmaste la promesa de compraventa. Con este pago del 10 % avanzas hacia las escrituras. Puedes pagar con PSE o con tarjeta."}
@@ -915,7 +926,9 @@ export function PaymentFlow({
                   aria-label="Acepto las condiciones del pago"
                 />
                 <span>
-                  Entiendo que este pago se descuenta del precio y que las
+                  {saldo
+                    ? "Entiendo que el saldo hace parte del precio, que los gastos van aparte y que las"
+                    : "Entiendo que este pago se descuenta del precio y que las"}{" "}
                   condiciones de devolución están en los{" "}
                   <a
                     href="/terminos-de-uso/"

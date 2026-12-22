@@ -11,48 +11,116 @@ import {
   Rows,
 } from "@/components/platform/parts"
 import { ContactAdvisorButton } from "@/components/platform/contact-advisor-button"
-import { Button } from "@/components/ui/button"
+import Link from "@/components/site/link"
+import { Button, buttonVariants } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
-import { guardarMarca, useMarcas } from "@/lib/avance"
-import { liquidacion, type Cierre } from "@/lib/cierre"
+import { estadoLiquidacion, guardarMarca, useMarcas } from "@/lib/avance"
+import { liquidacion, valores, type Cierre, type Valores } from "@/lib/cierre"
 import { formatCOP } from "@/lib/format"
+import { COMISIONES } from "@/lib/gastos"
+import type { Oferta, Publicacion } from "@/lib/ofertas"
+import { useTipoCliente } from "@/lib/session"
 
 const demo =
   "w-fit cursor-pointer text-left text-sm text-muted-foreground underline"
 
-/** Marcas de la liquidación de cada compra. */
-export const marcasLiquidacion = (id: string) => ({
-  validada: `${id}:liq-validada`,
-  comprador: `${id}:liq-comprador`,
-  vendedor: `${id}:liq-vendedor`,
-  ajuste: `${id}:liq-ajuste`,
-})
+const pesos = (filas: [string, number][]) =>
+  filas.map(([k, v]) => [k, formatCOP(v)] as [string, string])
 
-/** ¿Los costos están validados por el asesor y aceptados por las dos partes? */
-export function useLiquidacionLista(id: string) {
-  const marcas = useMarcas()
-  const m = marcasLiquidacion(id)
+/** Reparto del giro: el banco entrega el crédito y la fiduciaria, el resto. */
+export function filasGiro(v: Valores, giro: number): [string, string][] {
+  return [
+    ["Recibes en total", formatCOP(giro)],
+    ...(v.credito
+      ? ([
+          ["Del banco (crédito)", formatCOP(v.credito)],
+          ["De la fiduciaria", formatCOP(giro - v.credito)],
+        ] as [string, string][])
+      : []),
+  ]
+}
+
+/** Comprador: acepta los costos antes de pagar su saldo. */
+export function Liquidacion({ c }: { c: Cierre }) {
+  const base = `/plataforma/cierre/${c.oferta.id}`
   return (
-    marcas.includes(m.validada) &&
-    marcas.includes(m.comprador) &&
-    marcas.includes(m.vendedor)
+    <PantallaCostos
+      id={c.oferta.id}
+      rol="comprador"
+      nombre={c.item.name}
+      v={c}
+      porcentaje={COMISIONES.propietario.urbano}
+      volver={
+        <BackLink href={`/plataforma/mis-ofertas/${c.oferta.id}`}>
+          Volver a mi compra
+        </BackLink>
+      }
+      sigue={
+        <Link href={`${base}/saldo`} className={buttonVariants()}>
+          Pagar mi saldo
+        </Link>
+      }
+      tarjeta={
+        <OfertableCard
+          o={c.item}
+          extra={[["Precio acordado", formatCOP(c.acordado)]]}
+        />
+      }
+    />
   )
 }
 
-/** Liquidación de costos: el asesor la valida y comprador y vendedor la aceptan antes de pagar el saldo. */
-export function Liquidacion({ c }: { c: Cierre }) {
-  const marcas = useMarcas()
-  const m = marcasLiquidacion(c.oferta.id)
-  const validada = marcas.includes(m.validada)
-  const comprador = marcas.includes(m.comprador)
-  const vendedor = marcas.includes(m.vendedor)
-  const version = marcas.includes(m.ajuste) ? 2 : 1
+/** Vendedor: acepta los costos y ve cuánto recibe. */
+export function LiquidacionVendedor({ p, o }: { p: Publicacion; o: Oferta }) {
+  const detalle = `/plataforma/vender/ofertas/${p.id}/${o.id}`
+  return (
+    <PantallaCostos
+      id={o.id}
+      rol="vendedor"
+      nombre={o.unidad ? `${p.nombre} · ${o.unidad}` : p.nombre}
+      v={valores(o.monto, o.pago, o.financia)}
+      porcentaje={COMISIONES[useTipoCliente()].urbano}
+      volver={<BackLink href={detalle}>Volver a la oferta</BackLink>}
+      sigue={
+        <Link href={detalle} className={buttonVariants()}>
+          Ver la cita en la notaría
+        </Link>
+      }
+    />
+  )
+}
+
+/** Liquidación de costos: el asesor la valida y las dos partes la aceptan antes de pagar el saldo. */
+function PantallaCostos({
+  id,
+  rol,
+  nombre,
+  v,
+  porcentaje,
+  volver,
+  sigue,
+  tarjeta,
+}: {
+  id: string
+  rol: "comprador" | "vendedor"
+  nombre: string
+  v: Valores
+  porcentaje: number
+  volver: React.ReactNode
+  /** Lo que se abre cuando ambos aceptan. */
+  sigue: React.ReactNode
+  tarjeta?: React.ReactNode
+}) {
+  const e = estadoLiquidacion(id, useMarcas())
   const [comentando, setComentando] = useState(false)
   const [nota, setNota] = useState("")
-  const filas = liquidacion(c)
-  const estado = !validada
+  const l = liquidacion(v, porcentaje)
+  const compra = rol === "comprador"
+  const otro = compra ? "vendedor" : "comprador"
+  const aceptaste = e[rol]
+  const estado = !e.validada
     ? "Por validar"
-    : comprador && vendedor
+    : e.lista
       ? "Aceptada por ambos"
       : "Costos validados"
 
@@ -60,42 +128,81 @@ export function Liquidacion({ c }: { c: Cierre }) {
     <>
       <PageHead
         title="Liquidación de costos"
-        subtitle={`${c.item.name} · versión ${version} · ${estado}`}
-        actions={
-          <BackLink href={`/plataforma/mis-ofertas/${c.oferta.id}`}>
-            Volver a mi compra
-          </BackLink>
-        }
+        subtitle={`${nombre} · versión ${e.version} · ${estado}`}
+        actions={volver}
       />
-      {!validada ? (
-        <Banner tone="info" title="Tu asesor la está validando">
-          Es obligatorio: nada avanza hasta que el asesor apruebe los costos.
-          Responde en 2 días hábiles; si no responde, se reasigna y avisamos al
-          administrador.
+      {!e.validada ? (
+        <Banner
+          tone="info"
+          title={
+            e.version === 2
+              ? "Tu asesor está ajustando los costos"
+              : "Tu asesor la está validando"
+          }
+        >
+          Nada avanza hasta que el asesor apruebe los costos. Responde en 2 días
+          hábiles.
         </Banner>
-      ) : comprador && vendedor ? (
+      ) : e.lista ? (
         <Banner tone="ok" title="Costos aceptados por ambos">
-          Ya puedes pagar tu saldo, 2 días hábiles antes de la firma.
+          {compra
+            ? "Ya puedes pagar tu saldo, hasta 2 días hábiles antes de la firma."
+            : "Sigue la firma de las escrituras en la notaría. El comprador paga su saldo antes de la cita."}
         </Banner>
       ) : (
         <Banner tone="ok" title="El asesor validó los costos">
           Revisa quién paga qué.{" "}
-          {comprador
-            ? "Tú ya aceptaste; falta el vendedor."
-            : "Falta que aceptes tú y el vendedor."}
+          {aceptaste
+            ? `Tú ya aceptaste; falta el ${otro}.`
+            : e[otro]
+              ? `El ${otro} ya aceptó; faltas tú.`
+              : `Falta que aceptes tú y el ${otro}.`}
         </Banner>
       )}
       <div className="grid items-start gap-7 lg:grid-cols-[minmax(0,1fr)_340px]">
         <Card className="gap-5">
-          <h2 className="text-[24px]">Quién paga qué</h2>
-          <Rows
-            items={filas.map((f) => [
-              `${f.concepto} · ${f.quien}`,
-              f.valor === null
-                ? (f.nota ?? "—")
-                : `${formatCOP(f.valor)}${f.nota ? ` (${f.nota.toLowerCase()})` : ""}`,
-            ])}
-          />
+          {compra ? (
+            <>
+              <div>
+                <h2 className="text-[24px]">Pagas tú</h2>
+                <Rows
+                  items={[
+                    ...pesos(l.comprador),
+                    ["Total a pagar", formatCOP(l.aPagar)],
+                  ]}
+                />
+              </div>
+              {v.credito > 0 && (
+                <Note title={`Tu crédito: ${formatCOP(v.credito)}`}>
+                  No lo pagas por la pasarela: el banco lo gira directo al
+                  vendedor después del registro.
+                </Note>
+              )}
+              <div>
+                <h2 className="text-[24px]">Paga el vendedor</h2>
+                <Rows items={pesos(l.vendedor)} />
+              </div>
+            </>
+          ) : (
+            <>
+              <div>
+                <h2 className="text-[24px]">Cuánto recibes</h2>
+                <Rows
+                  items={[
+                    ["Precio acordado", formatCOP(v.acordado)],
+                    ...l.vendedor.map(
+                      ([k, n]) => [k, `− ${formatCOP(n)}`] as [string, string]
+                    ),
+                    ...filasGiro(v, l.giro),
+                  ]}
+                />
+              </div>
+              <div>
+                <h2 className="text-[24px]">Paga el comprador</h2>
+                <Rows items={pesos(l.comprador.slice(1))} />
+              </div>
+            </>
+          )}
           {comentando ? (
             <div className="flex flex-col gap-3">
               <label htmlFor="liq-nota" className="font-semibold">
@@ -104,7 +211,7 @@ export function Liquidacion({ c }: { c: Cierre }) {
               <textarea
                 id="liq-nota"
                 value={nota}
-                onChange={(e) => setNota(e.target.value)}
+                onChange={(ev) => setNota(ev.target.value)}
                 rows={3}
                 className="w-full resize-y rounded-lg border border-input bg-background px-3 py-2 text-base outline-none hover:border-primary focus:border-primary focus:ring-[3px] focus:ring-ring/40"
               />
@@ -112,7 +219,7 @@ export function Liquidacion({ c }: { c: Cierre }) {
                 <Button
                   disabled={!nota.trim()}
                   onClick={() => {
-                    guardarMarca(m.ajuste)
+                    guardarMarca(e.marcas.ajuste)
                     setComentando(false)
                   }}
                 >
@@ -127,49 +234,54 @@ export function Liquidacion({ c }: { c: Cierre }) {
             <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-5 max-sm:flex-col-reverse max-sm:items-stretch">
               <ContactAdvisorButton />
               <div className="flex flex-wrap gap-3 max-sm:flex-col-reverse">
-                <Button
-                  variant="outline"
-                  disabled={!validada}
-                  onClick={() => setComentando(true)}
-                >
-                  Pedir un ajuste
-                </Button>
-                <Button
-                  disabled={!validada || comprador}
-                  onClick={() => guardarMarca(m.comprador)}
-                >
-                  {comprador ? "Aceptaste ✓" : "Aceptar los costos"}
-                </Button>
+                {e.lista ? (
+                  sigue
+                ) : (
+                  <>
+                    {e.version === 1 && (
+                      <Button
+                        variant="outline"
+                        disabled={!e.validada}
+                        onClick={() => setComentando(true)}
+                      >
+                        Pedir un ajuste
+                      </Button>
+                    )}
+                    <Button
+                      disabled={!e.validada || aceptaste}
+                      onClick={() => guardarMarca(e.marcas[rol])}
+                    >
+                      {aceptaste ? "Aceptaste ✓" : "Aceptar los costos"}
+                    </Button>
+                  </>
+                )}
               </div>
             </div>
           )}
-          {!validada && (
+          {!e.validada && (
             <button
               type="button"
               className={demo}
-              onClick={() => guardarMarca(m.validada)}
+              onClick={() => guardarMarca(e.marcas.validada)}
             >
               Demostración: simular que el asesor validó los costos
             </button>
           )}
-          {validada && !vendedor && (
+          {e.validada && !e[otro] && (
             <button
               type="button"
               className={demo}
-              onClick={() => guardarMarca(m.vendedor)}
+              onClick={() => guardarMarca(e.marcas[otro])}
             >
-              Demostración: simular que el vendedor aceptó
+              Demostración: simular que el {otro} aceptó
             </button>
           )}
         </Card>
         <aside className="flex flex-col gap-5">
-          <OfertableCard
-            o={c.item}
-            extra={[["Precio acordado", formatCOP(c.acordado)]]}
-          />
+          {tarjeta}
           <Note title="Queda cada versión">
-            Si pides un ajuste, el asesor corrige los costos y vuelven a
-            validarse. Guardamos cada versión.
+            Si pides un ajuste, el asesor corrige los costos y ambos los aceptan
+            otra vez. Guardamos cada versión.
           </Note>
         </aside>
       </div>

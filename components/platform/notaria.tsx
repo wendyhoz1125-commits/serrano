@@ -2,6 +2,8 @@
 
 import { FileText } from "lucide-react"
 
+import { CierreFinal } from "@/components/platform/cierre-final"
+import { marcaFirmaVendedor } from "@/components/platform/firma-vendedor"
 import { ContactAdvisorButton } from "@/components/platform/contact-advisor-button"
 import {
   EstadoBadge,
@@ -17,17 +19,21 @@ import {
   Timeline,
 } from "@/components/platform/parts"
 import Link from "@/components/site/link"
-import { Button } from "@/components/ui/button"
+import { Button, buttonVariants } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import {
+  avanceCierre,
+  estadoLiquidacion,
   guardarMarca,
   marcaPago,
   useMarcas,
   useOfertaConAvance,
 } from "@/lib/avance"
-import { NOTARIA, giroAlVendedor, liquidacion, type Cierre } from "@/lib/cierre"
+import { NOTARIA, liquidacion, valores, type Cierre } from "@/lib/cierre"
 import { formatCOP } from "@/lib/format"
-import { marcaFirmaVendedor } from "@/components/platform/firma-vendedor"
+import { COMISIONES } from "@/lib/gastos"
+import type { Oferta, Publicacion } from "@/lib/ofertas"
+import { useTipoCliente } from "@/lib/session"
 
 const demo =
   "w-fit cursor-pointer text-sm text-muted-foreground underline max-sm:self-center"
@@ -178,7 +184,15 @@ export function CitaNotaria({ c }: { c: Cierre }) {
               ["Precio acordado", formatCOP(c.acordado)],
               ["Apartado (1 %)", `${formatCOP(c.apartado)} ✓`],
               ["10 % pagado", `${formatCOP(c.primerPago)} ✓`],
-              ["Saldo (89 %)", `${formatCOP(c.saldo)} ✓`],
+              ["Saldo y gastos", `${formatCOP(liquidacion(c).aPagar)} ✓`],
+              ...(c.credito
+                ? ([
+                    [
+                      "Crédito del banco",
+                      `${formatCOP(c.credito)} · tras el registro`,
+                    ],
+                  ] as [string, string][])
+                : []),
             ]}
           />
           <Card className="gap-3 p-5">
@@ -187,7 +201,7 @@ export function CitaNotaria({ c }: { c: Cierre }) {
               items={[
                 {
                   state: "done",
-                  title: "Pagas el saldo",
+                  title: "Pagas tu saldo y gastos",
                   text: "Aprobado el 23 de diciembre",
                 },
                 {
@@ -216,6 +230,8 @@ export function CitaNotaria({ c }: { c: Cierre }) {
 
 /** Comprador: escrituras ya firmadas en la notaría. */
 export function EscriturasFirmadas({ c }: { c: Cierre }) {
+  const entregado = !avanceCierre(c.oferta.id, c.credito > 0, useMarcas())
+    .actual
   return (
     <>
       <PageHead
@@ -223,7 +239,7 @@ export function EscriturasFirmadas({ c }: { c: Cierre }) {
         subtitle={`${c.item.name} · ${c.item.city}`}
         actions={
           <>
-            <EstadoBadge estado="comprada" />
+            <EstadoBadge estado={entregado ? "comprada" : "aceptada"} />
             <BackLink href="/plataforma/mis-ofertas">Mis ofertas</BackLink>
           </>
         }
@@ -232,8 +248,12 @@ export function EscriturasFirmadas({ c }: { c: Cierre }) {
         title="Firmaron las escrituras en la notaría"
         chip={`Firmadas el ${NOTARIA.citaComprador} de 2026`}
       >
-        La notaría autorizó el documento; tu saldo de {formatCOP(c.saldo)} ya
-        estaba pagado. <b>Ahora falta registrar el inmueble a tu nombre.</b>
+        La notaría autorizó el documento y tu parte ya estaba pagada.{" "}
+        <b>
+          {entregado
+            ? "El inmueble ya está a tu nombre."
+            : "Ahora falta registrar el inmueble a tu nombre."}
+        </b>
       </ResultCard>
       <div className="grid gap-5 md:grid-cols-2">
         <Card>
@@ -264,148 +284,58 @@ export function EscriturasFirmadas({ c }: { c: Cierre }) {
             </div>
           ))}
         </Card>
-        <Card>
-          <h3 className="text-2xl">Lo que sigue</h3>
-          <Timeline
-            items={[
-              {
-                state: "done",
-                title: "Escrituras firmadas",
-                text: NOTARIA.citaComprador,
-              },
-              {
-                state: "now",
-                title: "Registro del inmueble",
-                text: "Se hace a tu nombre, suele tardar unos días",
-              },
-              {
-                state: "todo",
-                title: "Entrega",
-                text: "El asesor coordina la entrega",
-              },
-            ]}
-          />
-          <div>
-            <ContactAdvisorButton variant="default" />
-          </div>
-        </Card>
+        <CierreFinal id={c.oferta.id} v={c} rol="comprador" />
       </div>
-      <CierreFinal c={c} />
     </>
   )
 }
 
-/** Después de firmar: registro, desembolso del crédito (si hay) y giro al vendedor con la entrega. */
-function CierreFinal({ c }: { c: Cierre }) {
+/** Vendedor: acepta los costos, firma en la notaría y sigue el registro, el giro y la entrega. */
+export function NotariaVendedor({ p, o }: { p: Publicacion; o: Oferta }) {
+  const marca = marcaFirmaVendedor(o.id, 4)
   const marcas = useMarcas()
-  const id = c.oferta.id
-  const devuelto = marcas.includes(`${id}:registro-devuelto`)
-  const registrada = marcas.includes(`${id}:registrada`)
-  const credito = c.oferta.pago !== "contado"
-  const desembolsado = marcas.includes(`${id}:desembolsado`)
-  const entregado = marcas.includes(`${id}:entregado`)
-  const f = liquidacion(c)
-  const fila = (k: number) => formatCOP(f[k].valor ?? 0)
+  const cita = useCita(`vendedor:${o.id}:asisto`)
+  const porcentaje = COMISIONES[useTipoCliente()].urbano
+  const costos = estadoLiquidacion(o.id, marcas)
 
-  if (entregado)
+  if (marcas.includes(marca)) {
     return (
-      <>
-        <Banner tone="ok" title="Vendido: entregaron el inmueble">
-          La fiduciaria descontó la comisión y el IVA, y giró el resto al
-          vendedor. La entrega quedó con acta firmada. Avisamos a ambos.
-        </Banner>
-        <Card>
-          <h3 className="text-2xl">Cómo se giró el dinero</h3>
-          <Rows
-            items={[
-              ["Precio", formatCOP(c.acordado)],
-              ["Comisión de Serrano (5 %)", `− ${fila(1)}`],
-              ["IVA de la comisión", `− ${fila(2)}`],
-              ["Retención en la fuente", `− ${fila(5)}`],
-              ["Girado al vendedor", formatCOP(giroAlVendedor(c))],
-            ]}
-          />
-        </Card>
-      </>
+      <CierreFinal
+        id={o.id}
+        v={valores(o.monto, o.pago, o.financia)}
+        rol="vendedor"
+        porcentaje={porcentaje}
+      />
     )
+  }
 
-  const paso = !registrada
-    ? devuelto
-      ? "El registro devolvió el trámite"
-      : "En registro"
-    : credito && !desembolsado
-      ? "Esperando el desembolso del crédito"
-      : "Giro y entrega"
-  const texto = !registrada
-    ? devuelto
-      ? "La oficina de registro lo devolvió. El asesor corrige y lo presenta otra vez."
-      : "Se pide un certificado nuevo con el comprador como dueño."
-    : credito && !desembolsado
-      ? "El banco gira el crédito directo al vendedor tras el registro. El asesor lo confirma con soporte; si no llega, avisamos al banco y al comprador y no se entrega."
-      : "La fiduciaria descuenta la comisión y el IVA, gira el resto al vendedor y se entrega con acta firmada."
-
-  return (
-    <Card>
-      <h3 className="text-2xl">{paso}</h3>
-      <p>{texto}</p>
-      {!registrada && !devuelto && (
-        <button
-          type="button"
-          className={demo}
-          onClick={() => guardarMarca(`${id}:registro-devuelto`)}
-        >
-          Demostración: simular que el registro devuelve el trámite
-        </button>
-      )}
-      {!registrada && (
-        <button
-          type="button"
-          className={demo}
-          onClick={() => guardarMarca(`${id}:registrada`)}
-        >
-          Demostración: simular que quedó registrada
-        </button>
-      )}
-      {registrada && credito && !desembolsado && (
-        <button
-          type="button"
-          className={demo}
-          onClick={() => guardarMarca(`${id}:desembolsado`)}
-        >
-          Demostración: simular que el banco desembolsó el crédito
-        </button>
-      )}
-      {registrada && (!credito || desembolsado) && (
-        <button
-          type="button"
-          className={demo}
-          onClick={() => guardarMarca(`${id}:entregado`)}
-        >
-          Demostración: simular el giro y la entrega con acta
-        </button>
-      )}
-    </Card>
-  )
-}
-
-/** Vendedor: la cita para firmar en la notaría y, cuando ya firmaron, el aviso. */
-export function NotariaVendedor({
-  ofertaId,
-  proyecto,
-}: {
-  ofertaId: string
-  proyecto: boolean
-}) {
-  const marca = marcaFirmaVendedor(ofertaId, 4)
-  const firmadas = useMarcas().includes(marca)
-  const cita = useCita(`vendedor:${ofertaId}:asisto`)
-
-  if (firmadas) {
+  if (!costos.lista) {
+    const espera = costos.vendedor
     return (
-      <Banner tone="ok" title="Escrituras firmadas en la notaría">
-        El saldo se pagó antes de la cita. Coordina con tu asesor la entrega{" "}
-        {proyecto ? "de la unidad" : "del inmueble"}.
-      </Banner>
+      <Card className="gap-4">
+        <div>
+          <h2 className="text-2xl">
+            {espera
+              ? "Aceptaste los costos"
+              : "Te toca: aceptar los costos del cierre"}
+          </h2>
+          <p className="text-[14px]">
+            {espera
+              ? "Falta que el comprador los acepte. Después se abre la firma en la notaría."
+              : "Revisa quién paga qué y cuánto recibes. La firma en la notaría se abre cuando ambos aceptan."}
+          </p>
+        </div>
+        <div className="flex justify-end border-t border-border pt-5 max-sm:flex-col">
+          <Link
+            href={`/plataforma/vender/ofertas/${p.id}/${o.id}/costos`}
+            className={buttonVariants({
+              variant: espera ? "outline" : "default",
+            })}
+          >
+            {espera ? "Ver los costos" : "Revisar los costos"}
+          </Link>
+        </div>
+      </Card>
     )
   }
 
@@ -414,7 +344,7 @@ export function NotariaVendedor({
       <div>
         <h2 className="text-2xl">Te toca: firmar en la notaría</h2>
         <p className="text-[14px]">
-          Las escrituras se firman en persona. El comprador paga el saldo antes
+          Las escrituras se firman en persona. El comprador paga su saldo antes
           de la cita.
         </p>
       </div>
@@ -423,7 +353,7 @@ export function NotariaVendedor({
           ["Fecha y hora", `${NOTARIA.citaVendedor}, ${NOTARIA.hora}`],
           ["Notaría", NOTARIA.nombre],
           ["Dirección", NOTARIA.direccion],
-          ["Saldo del comprador", "Pendiente"],
+          ["Costos del cierre", "Aceptados por ambos"],
         ]}
       />
       <DocRow

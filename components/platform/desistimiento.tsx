@@ -17,22 +17,50 @@ import {
 import { Badge } from "@/components/ui/badge"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
-import { guardarMarca, useMarcas } from "@/lib/avance"
+import {
+  guardarMarca,
+  textoDesistimiento,
+  useMarcas,
+  type EstadoDesistimiento,
+} from "@/lib/avance"
 import { formatCOP } from "@/lib/format"
 
 const demo =
   "w-fit cursor-pointer text-left text-sm text-muted-foreground underline"
 
-const PROPIAS = [
-  "Cambié de decisión",
-  "Encontré otro inmueble",
-  "No puedo pagar lo que sigue",
-]
-const AJENAS = [
-  "Me negaron el crédito",
-  "Hay un problema legal con el inmueble",
-  "La otra parte presentó un documento falso",
-]
+type Rol = "comprador" | "vendedor"
+
+/** Motivos según quién desiste. Con «incumple» el asesor define qué pasa con lo pagado. */
+const MOTIVOS: Record<
+  Rol,
+  { propias: string[]; ajenas: string[]; incumple: string[] }
+> = {
+  comprador: {
+    propias: [
+      "Cambié de decisión",
+      "Encontré otro inmueble",
+      "No puedo pagar lo que sigue",
+    ],
+    ajenas: [
+      "Me negaron el crédito",
+      "Hay un problema legal con el inmueble",
+      "El vendedor presentó un documento falso",
+    ],
+    incumple: [],
+  },
+  vendedor: {
+    propias: [
+      "Cambié de decisión",
+      "Ya no necesito vender",
+      "Cambió mi situación familiar o económica",
+    ],
+    ajenas: ["Al comprador le negaron el crédito"],
+    incumple: [
+      "El comprador no cumplió los plazos o los pagos",
+      "El comprador presentó un documento falso",
+    ],
+  },
+}
 
 export type DatosDesistir = {
   /** Clave de las marcas de esta negociación. */
@@ -42,11 +70,11 @@ export type DatosDesistir = {
   monto: number
   apartado: boolean
   promesa: boolean
-  rol: "comprador" | "vendedor"
+  rol: Rol
   volver: string
 }
 
-/** Desistir de una compra de un usado: motivo, lo que se pierde o recupera, revisión del asesor y devolución. */
+/** Desistir de la compra o de la venta de un usado: motivo, lo que se pierde o recupera, revisión del asesor y devolución. */
 export function Desistimiento({ d }: { d: DatosDesistir }) {
   const marcas = useMarcas()
   const grupo = useId()
@@ -57,14 +85,17 @@ export function Desistimiento({ d }: { d: DatosDesistir }) {
 
   const uno = Math.round(d.monto * 0.01)
   const diez = Math.round(d.monto * 0.1)
-  const ajena = (x: string) => AJENAS.includes(x)
+  const compra = d.rol === "comprador"
+  const { propias, ajenas, incumple } = MOTIVOS[d.rol]
+  const ajena = (x: string) => ajenas.includes(x)
 
   /* Lo que pasa según el motivo elegido o guardado. */
   const calcula = (mot: string) => {
     if (!d.apartado)
       return {
         titulo: "Se cierra sin costo",
-        texto: "Todavía no se pagó el apartado: no pierdes ni se cobra nada.",
+        texto:
+          "Todavía no se pagó el apartado: no hay nada que devolver ni que cobrar.",
         revision: false,
         filas: [["Apartado (1 %)", "No se había pagado"]] as [string, string][],
       }
@@ -84,6 +115,22 @@ export function Desistimiento({ d }: { d: DatosDesistir }) {
             : []),
         ] as [string, string][],
       }
+    if (incumple.includes(mot))
+      return {
+        titulo: "El asesor revisa el incumplimiento",
+        texto:
+          "El asesor revisa los soportes y define qué pasa con lo que pagó el comprador. Por ahora no se devuelve nada.",
+        revision: true,
+        filas: [
+          ["Apartado (1 %)", `${formatCOP(uno)} · en revisión`],
+          ...(d.promesa
+            ? ([["Pago del 10 %", `${formatCOP(diez)} · en revisión`]] as [
+                string,
+                string,
+              ][])
+            : []),
+        ] as [string, string][],
+      }
     if (d.promesa)
       return {
         titulo: "El caso pasa al asesor",
@@ -95,7 +142,7 @@ export function Desistimiento({ d }: { d: DatosDesistir }) {
           ["Pago del 10 %", `${formatCOP(diez)} · en revisión`],
         ] as [string, string][],
       }
-    return d.rol === "comprador"
+    return compra
       ? {
           titulo: "Pierdes el apartado",
           texto:
@@ -129,7 +176,7 @@ export function Desistimiento({ d }: { d: DatosDesistir }) {
   return (
     <>
       <PageHead
-        title="Desistir de la compra"
+        title={compra ? "Desistir de la compra" : "Desistir de la venta"}
         subtitle={`${d.nombre} · ${d.ubicacion}`}
         actions={
           <>
@@ -153,7 +200,7 @@ export function Desistimiento({ d }: { d: DatosDesistir }) {
             <h2 className="text-[24px]">¿Por qué desistes?</h2>
             <fieldset className="flex flex-col gap-3">
               <legend className="mb-1 font-semibold">Decisión propia</legend>
-              {PROPIAS.map((x) => (
+              {propias.map((x) => (
                 <Opcion
                   key={x}
                   grupo={grupo}
@@ -165,7 +212,7 @@ export function Desistimiento({ d }: { d: DatosDesistir }) {
               <legend className="mt-3 mb-1 font-semibold">
                 Causa ajena a ti
               </legend>
-              {AJENAS.map((x) => (
+              {[...ajenas, ...incumple].map((x) => (
                 <Opcion
                   key={x}
                   grupo={grupo}
@@ -177,7 +224,9 @@ export function Desistimiento({ d }: { d: DatosDesistir }) {
             </fieldset>
             {!motivo && (
               <p className="text-[14px] text-muted-foreground">
-                Elige un motivo para ver qué pierdes o recuperas.
+                {compra
+                  ? "Elige un motivo para ver qué pierdes o recuperas."
+                  : "Elige un motivo para ver qué pasa con el dinero del comprador."}
               </p>
             )}
             {elegido && (
@@ -185,7 +234,7 @@ export function Desistimiento({ d }: { d: DatosDesistir }) {
                 <b className="text-[17px]">{elegido.titulo}</b>
                 <p className="text-[14px]">{elegido.texto}</p>
                 <Rows items={elegido.filas} />
-                {ajena(motivo) && d.apartado && (
+                {!propias.includes(motivo) && d.apartado && (
                   <p className="text-[14px] text-muted-foreground">
                     Para causa ajena el asesor te pide los soportes (por
                     ejemplo, la carta del banco).
@@ -306,7 +355,7 @@ export function Desistimiento({ d }: { d: DatosDesistir }) {
           ["Motivo", motivo],
           ...((elegido?.filas ?? []) as [string, string][]),
         ]}
-        cancelar="Seguir con la compra"
+        cancelar={compra ? "Seguir con la compra" : "Seguir con la venta"}
         confirmar="Sí, desistir"
         destructiva
         onConfirm={() => guardarMarca(m(`des=${motivo}`))}
@@ -347,5 +396,30 @@ export function EnlaceDesistir({ href }: { href: string }) {
     <Link href={href} className={buttonVariants({ variant: "outline" })}>
       Desistir
     </Link>
+  )
+}
+
+/** Aviso en la compra o la venta: hay un desistimiento pedido y nada avanza mientras tanto. */
+export function AvisoDesistimiento({
+  estado,
+  href,
+}: {
+  estado: EstadoDesistimiento
+  href: string
+}) {
+  return (
+    <Banner
+      tone={estado === "desistida" ? "info" : "warn"}
+      title={textoDesistimiento[estado]}
+      action={
+        <Link href={href} className={buttonVariants()}>
+          Ver el desistimiento
+        </Link>
+      }
+    >
+      {estado === "desistida"
+        ? "El negocio se cerró: ya no hay pagos ni firmas pendientes."
+        : "Mientras se resuelve, los pagos y las firmas quedan en pausa."}
+    </Banner>
   )
 }

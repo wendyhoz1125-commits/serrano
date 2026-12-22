@@ -3,12 +3,20 @@
 import { marcaFirmaVendedor } from "@/components/platform/firma-vendedor"
 import { OfertaCard } from "@/components/platform/oferta-card"
 import { Avatar } from "@/components/platform/parts"
-import { useMarcas } from "@/lib/avance"
+import {
+  avanceCierre,
+  claveVenta,
+  estadoDesistimiento,
+  estadoLiquidacion,
+  textoCierre,
+  textoDesistimiento,
+  useMarcas,
+} from "@/lib/avance"
 import { etapaVendedor, textoEtapa } from "@/lib/etapas"
 import { formaPagoLabel, type Publicacion } from "@/lib/ofertas"
 
 /** Lista de ofertas recibidas: «Continuar» cuando le toca al vendedor
-    (responder, firmar la promesa o ir a la notaría). */
+    (responder, firmar la promesa, aceptar los costos o ir a la notaría). */
 export function OfertasRecibidas({ p }: { p: Publicacion }) {
   const marcas = useMarcas()
   return (
@@ -18,7 +26,22 @@ export function OfertasRecibidas({ p }: { p: Publicacion }) {
         const firma = etapa === 3 || etapa === 4 ? etapa : null
         const firmo =
           firma !== null && marcas.includes(marcaFirmaVendedor(o.id, firma))
-        const vendida = etapa === 4 && firmo
+        const cierre =
+          etapa === 4 && firmo
+            ? avanceCierre(o.id, !!o.financia && o.pago !== "contado", marcas)
+            : null
+        const vendida = cierre !== null && !cierre.actual
+        const costos = estadoLiquidacion(o.id, marcas)
+        /* Ya aceptó los costos y falta el comprador: no le toca nada. */
+        const espera = etapa === 4 && costos.vendedor && !costos.lista
+        const desiste =
+          o.estado === "aceptada" && cierre === null
+            ? estadoDesistimiento(
+                claveVenta(p.id, o.id),
+                marcas,
+                (o.etapa ?? 2) >= 3
+              )
+            : null
         return (
           <OfertaCard
             key={o.id}
@@ -27,7 +50,15 @@ export function OfertasRecibidas({ p }: { p: Publicacion }) {
                 <Avatar initials={o.iniciales} />
               </div>
             }
-            estado={vendida ? "vendida" : o.estado}
+            estado={
+              desiste
+                ? desiste === "desistida"
+                  ? "desistida"
+                  : "desistimiento"
+                : vendida
+                  ? "vendida"
+                  : o.estado
+            }
             nombre={o.comprador}
             tipo={
               o.unidad ??
@@ -35,16 +66,26 @@ export function OfertasRecibidas({ p }: { p: Publicacion }) {
             }
             monto={o.monto}
             linea={
-              etapa === null
-                ? o.plazo
-                : vendida
-                  ? "Venta terminada"
-                  : etapa < 2
-                    ? `${textoEtapa(etapa)} · ${o.plazo}`
-                    : textoEtapa(etapa)
+              desiste
+                ? textoDesistimiento[desiste]
+                : etapa === null
+                  ? o.plazo
+                  : vendida
+                    ? "Venta terminada"
+                    : cierre?.actual
+                      ? textoCierre[cierre.actual]
+                      : espera
+                        ? "Aceptaste los costos · falta el comprador"
+                        : etapa < 2
+                          ? `${textoEtapa(etapa)} · ${o.plazo}`
+                          : textoEtapa(etapa)
             }
             href={`/plataforma/vender/ofertas/${p.id}/${o.id}`}
-            continuar={o.estado === "nueva" || (firma !== null && !firmo)}
+            continuar={
+              !desiste &&
+              !espera &&
+              (o.estado === "nueva" || (firma !== null && !firmo))
+            }
             className={o.estado === "nueva" ? "ring-primary" : undefined}
           />
         )

@@ -1,7 +1,10 @@
 "use client"
 
 import { Check, Tag, X } from "lucide-react"
-import { EnlaceDesistir } from "@/components/platform/desistimiento"
+import {
+  AvisoDesistimiento,
+  EnlaceDesistir,
+} from "@/components/platform/desistimiento"
 import { ConfirmDialog } from "@/components/platform/confirm-dialog"
 import {
   FirmaVendedor,
@@ -30,7 +33,12 @@ import { MAX_CONTRAOFERTAS } from "@/lib/negociacion"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { Select } from "@/components/ui/input"
-import { useMarcas } from "@/lib/avance"
+import {
+  avanceCierre,
+  claveVenta,
+  estadoDesistimiento,
+  useMarcas,
+} from "@/lib/avance"
 import { NOMBRES_ETAPAS, etapaVendedor } from "@/lib/etapas"
 import { formatCOP } from "@/lib/format"
 import {
@@ -68,12 +76,20 @@ export function OwnerOffer({ p, o }: { p: Publicacion; o: Oferta }) {
   const marcas = useMarcas()
   const firmado =
     etapaFirma !== null && marcas.includes(marcaFirmaVendedor(o.id, etapaFirma))
-  const firma =
-    etapaFirma === 3 ? (
-      <FirmaVendedor ofertaId={o.id} />
-    ) : etapaFirma === 4 ? (
-      <NotariaVendedor ofertaId={o.id} proyecto={p.tipo === "proyecto"} />
-    ) : null
+  const firmoEscrituras = etapa === 4 && firmado
+  const vendida =
+    firmoEscrituras &&
+    !avanceCierre(o.id, !!o.financia && o.pago !== "contado", marcas).actual
+  const hrefDesistir = `/plataforma/desistir/vendedor/${p.id}/${o.id}`
+  const desiste =
+    o.estado === "aceptada" && !firmoEscrituras
+      ? estadoDesistimiento(claveVenta(p.id, o.id), marcas, (o.etapa ?? 2) >= 3)
+      : null
+  const firma = desiste ? null : etapaFirma === 3 ? (
+    <FirmaVendedor ofertaId={o.id} />
+  ) : etapaFirma === 4 ? (
+    <NotariaVendedor p={p} o={o} />
+  ) : null
 
   /* Las otras ofertas que siguen vivas; al aceptar se cierran las del mismo inmueble o unidad. */
   const activas = p.ofertas.filter(
@@ -113,7 +129,7 @@ export function OwnerOffer({ p, o }: { p: Publicacion; o: Oferta }) {
               ? {
                   tone: "ok",
                   title: "Promesa firmada y 10 % pagado",
-                  text: `${o.comprador} pagó ${formatCOP(Math.round(o.monto * 0.1))}. Sigue la firma de las escrituras en la notaría.`,
+                  text: `${o.comprador} pagó ${formatCOP(Math.round(o.monto * 0.1))}. Siguen los costos del cierre y la firma en la notaría.`,
                 }
               : {
                   tone: "ok",
@@ -129,12 +145,18 @@ export function OwnerOffer({ p, o }: { p: Publicacion; o: Oferta }) {
         actions={
           <>
             <EstadoBadge
-              estado={etapa === 4 && firmado ? "vendida" : (hecho ?? o.estado)}
+              estado={
+                desiste
+                  ? desiste === "desistida"
+                    ? "desistida"
+                    : "desistimiento"
+                  : vendida
+                    ? "vendida"
+                    : (hecho ?? o.estado)
+              }
             />
-            {o.estado === "aceptada" && !(etapa === 4 && firmado) && (
-              <EnlaceDesistir
-                href={`/plataforma/desistir/vendedor/${p.id}/${o.id}`}
-              />
+            {o.estado === "aceptada" && !firmoEscrituras && !desiste && (
+              <EnlaceDesistir href={hrefDesistir} />
             )}
             <BackLink href={volver}>
               {proyecto ? "Ofertas del proyecto" : "Ofertas del inmueble"}
@@ -143,7 +165,9 @@ export function OwnerOffer({ p, o }: { p: Publicacion; o: Oferta }) {
         }
       />
 
-      {aviso && (
+      {desiste && <AvisoDesistimiento estado={desiste} href={hrefDesistir} />}
+
+      {aviso && !desiste && (
         <Banner tone={aviso.tone} title={aviso.title}>
           {aviso.text}
         </Banner>
@@ -283,7 +307,7 @@ export function OwnerOffer({ p, o }: { p: Publicacion; o: Oferta }) {
             </Card>
           )}
 
-          {etapa !== null && (
+          {etapa !== null && !desiste && (
             <Card className="gap-4">
               <div>
                 <h2 className="text-2xl">

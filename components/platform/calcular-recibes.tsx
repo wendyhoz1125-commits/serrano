@@ -13,30 +13,10 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet"
 import { formatCOP } from "@/lib/format"
+import { COMISIONES, IVA, NOTARIALES, gastosVendedor, pct } from "@/lib/gastos"
 import { useTipoCliente, type TipoCliente } from "@/lib/session"
 
-/** Comisión mínima de Serrano por tipo de cliente y zona del inmueble. El cliente puede ofrecer una mayor. */
-export const COMISIONES = {
-  propietario: { urbano: 0.05, rural: 0.03 },
-  inmobiliaria: { urbano: 0.0333, rural: 0.02 },
-}
-/** Derechos notariales de la escritura (≈ 0,3 % + IVA y recaudos): total 0,54 % del valor. Por costumbre, mitad vendedor y mitad comprador. */
-export const NOTARIALES = 0.0054
-/** Retención en la fuente: 1 % del valor, la asume el vendedor y se descuenta de su impuesto de renta. */
-export const RETENCION = 0.01
 export const PRECIO_BASE = 1_250_000_000
-
-export function gastosVendedor(
-  comision: number = COMISIONES.propietario.urbano
-) {
-  const notariales = NOTARIALES / 2
-  return {
-    comision,
-    notariales,
-    retencion: RETENCION,
-    total: comision + notariales + RETENCION,
-  }
-}
 
 export function CalcularRecibes() {
   const [texto, setTexto] = useState(PRECIO_BASE.toLocaleString("es-CO"))
@@ -55,8 +35,6 @@ export function CalcularRecibes() {
   const alta = otra !== "" && pedida > 0.2
   const g = gastosVendedor(otra === "" || baja || alta ? minima : pedida)
   const gastos = precio * g.total
-  const pct = (n: number) =>
-    (n * 100).toLocaleString("es-CO", { maximumFractionDigits: 2 })
   return (
     <Sheet>
       <SheetTrigger
@@ -151,6 +129,11 @@ export function CalcularRecibes() {
                 "Comisión de Serrano",
                 g.comision,
                 `Mínima para ${tipo}, inmueble ${zona}. Puedes ofrecer una mayor.`,
+              ],
+              [
+                `IVA de la comisión (${pct(IVA)} %)`,
+                g.iva,
+                "Se cobra sobre la comisión, en línea aparte.",
               ],
               [
                 "Gastos notariales (escrituración y papeleo)",

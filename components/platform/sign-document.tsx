@@ -94,7 +94,10 @@ export function SignDocument({ c }: { c: Cierre }) {
 
           <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-5">
             <ContactAdvisorButton />
-            <BotonFirma href={`${base}/pago`}>
+            <BotonFirma
+              href={`${base}/pago`}
+              marca={`${c.oferta.id}:promesa-firmada`}
+            >
               Firmar y continuar al pago
             </BotonFirma>
           </div>

@@ -20,7 +20,7 @@ export default async function Page({
   const c = getCierre(id)
   if (!c) notFound()
   return (
-    <ExigePaso c={c} paso="promesa">
+    <ExigePaso c={c} paso="costos">
       <PaymentFlow c={c} modo="saldo" />
     </ExigePaso>
   )

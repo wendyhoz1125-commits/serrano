@@ -19,7 +19,7 @@ type Crumb = { label: string; href?: string }
 
 /** Migas de pan según la ruta; los nombres de inmuebles y personas salen de los datos. */
 function migas(pathname: string): Crumb[] {
-  const [, , a = "", b = "", c = "", d = ""] = pathname.split("/")
+  const [, , a = "", b = "", c = "", d = "", e = ""] = pathname.split("/")
   const inicio: Crumb = { label: "Inicio", href: "/plataforma" }
   if (!a) return [{ label: "Inicio" }]
 
@@ -54,6 +54,7 @@ function migas(pathname: string): Crumb[] {
           apartado: "Apartar con el 1 %",
           promesa: "Firmar la promesa",
           pago: "Pagar el 10 %",
+          liquidacion: "Liquidación de costos",
           saldo: "Pagar el saldo",
           firmadas: "Escrituras firmadas",
           escrituras: "Cita en la notaría",
@@ -94,7 +95,15 @@ function migas(pathname: string): Crumb[] {
         ...base,
         ofertas,
         { label: "Ofertas", href: `/plataforma/vender/ofertas/${p.id}` },
-        { label: o?.comprador ?? "Oferta" },
+        ...(e === "costos"
+          ? [
+              {
+                label: o?.comprador ?? "Oferta",
+                href: `/plataforma/vender/ofertas/${p.id}/${d}`,
+              },
+              { label: "Liquidación de costos" },
+            ]
+          : [{ label: o?.comprador ?? "Oferta" }]),
       ]
     }
     case "agenda": {

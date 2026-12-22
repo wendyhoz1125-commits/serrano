@@ -3,9 +3,18 @@
 import {
   getMiOferta,
   getOfertable,
+  type FormaPago,
   type MiOferta,
   type Ofertable,
 } from "@/lib/ofertas"
+import {
+  COMISIONES,
+  IMPUESTO_REGISTRO,
+  IVA,
+  NOTARIALES,
+  RETENCION,
+  pct,
+} from "@/lib/gastos"
 
 /** Parte del precio con la que se aparta el inmueble apenas se acepta la oferta (por confirmar con Serrano). */
 export const PORCENTAJE_APARTADO = 0.01
@@ -22,17 +31,44 @@ export const NOTARIA = {
   hora: "10:00 a. m.",
 }
 
-export type Cierre = {
-  oferta: MiOferta
-  item: Ofertable
+/** Cómo se reparte el precio acordado. */
+export type Valores = {
   /** Precio acordado: la contraoferta aceptada o la oferta. */
   acordado: number
   /** Apartado (1 %): el primer pago, apenas se acepta la oferta. */
   apartado: number
   /** Pago de la promesa (10 %), en el mismo proceso de la firma. */
   primerPago: number
-  /** Saldo (89 %), antes de firmar las escrituras en la notaría. */
+  /** Saldo (89 %): el crédito más los recursos propios. */
   saldo: number
+  /** Parte del saldo que gira el banco directo al vendedor, después del registro. */
+  credito: number
+  /** Parte del saldo que paga el comprador antes de firmar las escrituras. */
+  saldoPropio: number
+}
+
+export function valores(
+  acordado: number,
+  pago: FormaPago,
+  financia = 0
+): Valores {
+  const apartado = Math.round(acordado * PORCENTAJE_APARTADO)
+  const primerPago = Math.round(acordado * PORCENTAJE_PRIMER_PAGO)
+  const saldo = acordado - apartado - primerPago
+  const credito = pago === "contado" ? 0 : Math.min(financia, saldo)
+  return {
+    acordado,
+    apartado,
+    primerPago,
+    saldo,
+    credito,
+    saldoPropio: saldo - credito,
+  }
+}
+
+export type Cierre = Valores & {
+  oferta: MiOferta
+  item: Ofertable
   escrituras: string
 }
 
@@ -41,16 +77,14 @@ export function getCierre(ofertaId: string): Cierre | undefined {
   if (!oferta || oferta.estado === "enviada") return undefined
   const item = getOfertable(oferta.ofertableId)
   if (!item) return undefined
-  const acordado = oferta.contra?.monto ?? oferta.monto
-  const apartado = Math.round(acordado * PORCENTAJE_APARTADO)
-  const primerPago = Math.round(acordado * PORCENTAJE_PRIMER_PAGO)
   return {
     oferta,
     item,
-    acordado,
-    apartado,
-    primerPago,
-    saldo: acordado - apartado - primerPago,
+    ...valores(
+      oferta.contra?.monto ?? oferta.monto,
+      oferta.pago,
+      oferta.financia
+    ),
     escrituras: oferta.contra?.escrituras ?? oferta.escrituras,
   }
 }
@@ -60,59 +94,34 @@ export const idsConCierre = ["of-002", "of-003", "of-004", "of-005"]
 
 /* ---- Liquidación de costos (flujo 7) ---- */
 
-const COMISION_URBANO = 0.05
-const IVA_COMISION = 0.19
-
-export type FilaLiquidacion = {
-  concepto: string
-  quien: string
-  valor: number | null
-  nota?: string
-}
-
 /** Lo que paga cada parte al cierre. Valores de ejemplo hasta que los entregue el servidor. */
-export function liquidacion(c: Cierre): FilaLiquidacion[] {
-  const comision = Math.round(c.acordado * COMISION_URBANO)
-  return [
-    { concepto: "Saldo del precio (89 %)", quien: "Comprador", valor: c.saldo },
-    {
-      concepto: "Comisión de Serrano (5 %)",
-      quien: "Vendedor",
-      valor: comision,
-    },
-    {
-      concepto: "IVA de la comisión (19 %)",
-      quien: "Vendedor",
-      valor: Math.round(comision * IVA_COMISION),
-      nota: "En línea aparte",
-    },
-    {
-      concepto: "Gastos de notaría (0,27 %)",
-      quien: "Por mitades",
-      valor: Math.round(c.acordado * 0.0027),
-    },
-    {
-      concepto: "Impuesto de beneficencia y registro",
-      quien: "Comprador",
-      valor: Math.round(c.acordado * 0.01),
-      nota: "Aproximado",
-    },
-    {
-      concepto: "Retención en la fuente (1 %)",
-      quien: "Vendedor",
-      valor: Math.round(c.acordado * 0.01),
-    },
-    {
-      concepto: "Pago de la hipoteca",
-      quien: "Vendedor",
-      valor: null,
-      nota: "No aplica",
-    },
-  ]
-}
-
-/** Lo que se gira al vendedor: el precio menos comisión, IVA y retención. */
-export function giroAlVendedor(c: Cierre) {
-  const f = liquidacion(c)
-  return c.acordado - (f[1].valor ?? 0) - (f[2].valor ?? 0) - (f[5].valor ?? 0)
+export function liquidacion(
+  v: Valores,
+  porcentaje: number = COMISIONES.propietario.urbano
+) {
+  const comision = Math.round(v.acordado * porcentaje)
+  const iva = Math.round(comision * IVA)
+  const notaria = Math.round(v.acordado * (NOTARIALES / 2))
+  const registro = Math.round(v.acordado * IMPUESTO_REGISTRO)
+  const retencion = Math.round(v.acordado * RETENCION)
+  const mitad = `Mitad de la notaría (${pct(NOTARIALES / 2)} %)`
+  const descuentos = comision + iva + notaria + retencion
+  return {
+    comprador: [
+      ["Saldo con recursos propios", v.saldoPropio],
+      [mitad, notaria],
+      ["Impuesto y registro (aprox.)", registro],
+    ] as [string, number][],
+    /** Lo que paga el comprador por la pasarela antes de las escrituras. */
+    aPagar: v.saldoPropio + notaria + registro,
+    vendedor: [
+      [`Comisión de Serrano (${pct(porcentaje)} %)`, comision],
+      [`IVA de la comisión (${pct(IVA)} %)`, iva],
+      [mitad, notaria],
+      [`Retención en la fuente (${pct(RETENCION)} %)`, retencion],
+    ] as [string, number][],
+    descuentos,
+    /** Lo que recibe el vendedor: del banco (el crédito) y de la fiduciaria (el resto). */
+    giro: v.acordado - descuentos,
+  }
 }
