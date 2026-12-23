@@ -135,11 +135,7 @@ export function ContratoCorretaje({ id }: { id: string }) {
               {[
                 "Te avisamos por correo y WhatsApp",
                 "Las visitas y ofertas llegan a tu cuenta",
-                ...(sesion
-                  ? [
-                      `Sesión de fotos ${textoSesion(sesion)}: te escribimos para acordar el día`,
-                    ]
-                  : []),
+                ...(sesion ? [`Sesión de fotos: ${textoSesion(sesion)}`] : []),
                 ...(p.exclusiva
                   ? ["Sale de primero en la búsqueda; no lo vendas por fuera"]
                   : []),

@@ -10,9 +10,12 @@ import { cn } from "@/lib/utils"
 export function DayPicker({
   value,
   onChange,
+  disponible = hayHorarios,
 }: {
   value: number | null
   onChange: (d: number) => void
+  /** Qué días tienen horas libres; por defecto, los de las visitas. */
+  disponible?: (d: number) => boolean
 }) {
   const dias = Array.from({ length: 30 }, (_, k) => k + 1)
   return (
@@ -44,7 +47,7 @@ export function DayPicker({
           <span key={`b${k}`} />
         ))}
         {dias.map((d) => {
-          const ok = hayHorarios(d)
+          const ok = disponible(d)
           const sel = value === d
           return (
             <button

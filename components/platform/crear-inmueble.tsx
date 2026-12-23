@@ -458,7 +458,7 @@ export function CrearInmueble({
       "Fotografías",
       fotos.length ? `${fotos.length} subidas` : "Sin fotos por ahora",
     ],
-    ["Fotógrafo", sesion ? `Pedido ${textoSesion(sesion)}` : "No"],
+    ["Fotógrafo", sesion ? textoSesion(sesion) : "No"],
   ]
 
   /* Todo lo que falta en el paso, por campo: así cada uno se marca en su sitio. */
@@ -662,11 +662,7 @@ export function CrearInmueble({
             <ul className="flex flex-col">
               {[
                 "Te avisamos por correo y WhatsApp",
-                ...(sesion
-                  ? [
-                      `Sesión de fotos ${textoSesion(sesion)}: te escribimos para acordar el día`,
-                    ]
-                  : []),
+                ...(sesion ? [`Sesión de fotos: ${textoSesion(sesion)}`] : []),
                 "Puedes ver el estado cuando quieras",
                 "Si falta algo, te pedimos ajustes aquí",
               ].map((t) => (

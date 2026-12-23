@@ -9,7 +9,7 @@ import {
   conRespuestas,
   useMarcas,
 } from "@/lib/avance"
-import type { SesionFotos } from "@/lib/fotos"
+import { textoSesion, type SesionFotos } from "@/lib/fotos"
 import { esDeCuenta, publicaciones, type Publicacion } from "@/lib/ofertas"
 import { leerSesion, useCorreo, useTipoCliente } from "@/lib/session"
 
@@ -68,7 +68,12 @@ function leer(): Datos {
   try {
     const raw = localStorage.getItem(KEY)
     if (raw === cache.raw) return cache.datos
-    cache = { raw, datos: raw ? { ...VACIO, ...JSON.parse(raw) } : VACIO }
+    const datos: Datos = raw ? { ...VACIO, ...JSON.parse(raw) } : VACIO
+    /* Las sesiones de antes de la agenda no tenían día ni hora: no cuentan. */
+    datos.fotos = Object.fromEntries(
+      Object.entries(datos.fotos).filter(([, s]) => typeof s.dia === "number")
+    )
+    cache = { raw, datos }
     return cache.datos
   } catch {
     return VACIO
@@ -295,7 +300,7 @@ export function pedirFotos(id: string, s: SesionFotos) {
     anotar(
       d,
       id,
-      d.fotos[id] ? "Cambió la sesión de fotos" : "Pidió una sesión de fotos"
+      `${d.fotos[id] ? "Cambió la sesión de fotos al" : "Agendó la sesión de fotos el"} ${textoSesion(s)}`
     )
     d.fotos[id] = s
   })

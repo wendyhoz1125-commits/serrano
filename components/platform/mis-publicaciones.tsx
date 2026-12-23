@@ -492,8 +492,7 @@ function Tarjeta({ p, cambios }: { p: Publicacion; cambios: Cambios }) {
         {sesion && !terminada && (
           <span className="flex items-center gap-2 text-[14px] text-muted-foreground">
             <Camera aria-hidden className="size-4 shrink-0" />
-            Sesión de fotos pedida, {textoSesion(sesion)}. Te escribimos para
-            acordar el día.
+            Sesión de fotos: {textoSesion(sesion)}
           </span>
         )}
         {conOfertaAceptada(p) &&
@@ -756,6 +755,7 @@ export function MisPublicaciones() {
       {conFotos && (
         <DialogoFotos
           key={conFotos.id}
+          id={conFotos.id}
           nombre={conFotos.nombre}
           sesion={datos.fotos[conFotos.id]}
           onClose={() => setConFotos(null)}

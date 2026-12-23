@@ -124,7 +124,7 @@ Los plazos en *días hábiles* no cuentan sábados, domingos ni festivos. La vig
 | Los datos de contacto salen de la cuenta: al crear o editar un inmueble o proyecto no se piden ni se muestran, y tampoco se pregunta por los propietarios | `crear-inmueble.tsx`, `crear-proyecto.tsx` |
 | Siempre hay un asesor de Serrano a cargo: se asigna solo al publicar, por zona y menor carga. El dueño solo elige si atiende él las visitas | `crear-inmueble.tsx`, `contrato-corretaje.tsx` |
 | Los documentos son obligatorios. Tras 2 rechazos se puede pedir un asesor | `crear-inmueble.tsx` |
-| Las fotos son opcionales. La sesión con fotógrafo es gratis, no frena la publicación y solo se ofrece en Bucaramanga, Floridablanca, Girón y Piedecuesta | `lib/fotos.ts` |
+| Las fotos son opcionales. La sesión con fotógrafo es gratis, no frena la publicación y solo se ofrece en Bucaramanga, Floridablanca, Girón y Piedecuesta. El dueño elige el día y la hora en la agenda del fotógrafo, igual que en las visitas, y queda reservada | `lib/fotos.ts` |
 | El contrato de corretaje dura 6 meses, se firma en 5 días hábiles y avisa desde 30 días antes de vencer | `lib/publicar.ts`, `lib/publicaciones.ts` |
 | Al crear se elige con o sin exclusividad, y se puede cambiar al firmar. La exclusividad no cambia la comisión ni el plazo: el inmueble sale destacado y no se puede vender por fuera | `components/platform/exclusividad.tsx` |
 | Editar no exige firmar de nuevo, salvo si cambia la ubicación o la matrícula. Si el cambio no pasa, sigue en línea la versión anterior | `crear-inmueble.tsx`, `crear-proyecto.tsx` |
@@ -214,6 +214,7 @@ Decisiones de Serrano. Una decisión nueva se agrega al final, con su fecha; si 
 | 21 dic. 2026 | La publicación es automática y el equipo solo atiende excepciones |
 | 21 dic. 2026 | Solo venta: sin arriendos |
 | 21 dic. 2026 | La sesión de fotos es opcional y gratis |
+| 22 dic. 2026 | La sesión de fotos se agenda como una visita: calendario y horas libres del fotógrafo. La agenda la define el administrador |
 | 21 dic. 2026 | En los proyectos se negocia el precio con una oferta |
 | 21 dic. 2026 | Los documentos del crédito van al solicitar, y el asesor trae las opciones |
 | 21 dic. 2026 | La exclusividad mantiene comisión y plazo; el inmueble sale destacado |
