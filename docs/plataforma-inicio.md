@@ -75,7 +75,7 @@ Vistas, visitas y ofertas se cuentan **desde que se publicó hasta hoy**. La gr�
 
 | Dato | De dónde viene hoy | Qué se espera |
 | --- | --- | --- |
-| Número de notificaciones sin leer | Notificaciones de ejemplo (`lib/notificaciones.ts`) menos las leídas en este navegador | Notificaciones reales de la cuenta |
+| Número de notificaciones sin leer | Notificaciones de ejemplo (`lib/notificaciones.ts`) menos las leídas en este navegador. Al cerrar sesión vuelven a quedar sin leer, para poder probar el contador | Notificaciones reales de la cuenta |
 | «Cuenta de demostración» | Texto fijo | Correo o tipo de cuenta |
 
 ## Vista sin publicaciones

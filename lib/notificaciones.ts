@@ -1,5 +1,8 @@
 /* Notificaciones de ejemplo de la cuenta de demostración. */
 
+/** Dónde se guardan las que ya se leyeron. */
+export const CLAVE_LEIDAS = "serrano:notif-leidas"
+
 export type CategoriaNotificacion =
   "visitas" | "ofertas" | "publicaciones" | "credito"
 

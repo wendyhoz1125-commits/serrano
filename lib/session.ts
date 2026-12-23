@@ -3,6 +3,7 @@
 import { useSyncExternalStore } from "react"
 
 import { CLAVE_VISITAS } from "@/lib/agenda"
+import { CLAVE_LEIDAS } from "@/lib/notificaciones"
 
 /* Sesión de demostración: solo guarda el nombre en este navegador.
    Se reemplaza por autenticación real cuando exista el servidor. */
@@ -86,6 +87,8 @@ export function cerrarSesion() {
     localStorage.removeItem(KEY_CORREO)
     /* Las visitas pedidas llevan datos personales: no quedan para la siguiente cuenta. */
     localStorage.removeItem(CLAVE_VISITAS)
+    /* Demostración: al volver a entrar, las notificaciones de ejemplo llegan otra vez sin leer. */
+    localStorage.removeItem(CLAVE_LEIDAS)
   } catch {}
   window.dispatchEvent(new Event("serrano:sesion"))
 }

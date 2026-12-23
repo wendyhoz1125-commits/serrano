@@ -73,7 +73,7 @@ const fijos: Item[] = [
     label: "Notificaciones",
     href: "/plataforma/notificaciones",
     icon: Bell,
-    badgeLabel: "nuevas",
+    badgeLabel: "sin leer",
   },
   { label: "Mi perfil", href: "/plataforma/perfil", icon: User },
   { label: "Ayuda", href: "/plataforma/ayuda", icon: CircleHelp },
@@ -321,7 +321,7 @@ export function PlatformShell({ children }: { children: React.ReactNode }) {
             type="button"
             aria-label={
               noLeidas
-                ? `Abrir el menú: ${noLeidas} notificaciones nuevas`
+                ? `Abrir el menú. Notificaciones sin leer: ${noLeidas}`
                 : "Abrir el menú"
             }
             aria-expanded={movilAbierto}

@@ -17,6 +17,7 @@ import { Button, buttonVariants } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import {
   categorias,
+  CLAVE_LEIDAS,
   notificaciones as todas,
   type CategoriaNotificacion,
   type Notificacion,
@@ -25,12 +26,11 @@ import { useTipoCliente } from "@/lib/session"
 import { cn } from "@/lib/utils"
 
 /* Qué notificaciones ya se leyeron: se guarda en el navegador (demo). */
-const CLAVE = "serrano:notif-leidas"
 const oyentes = new Set<() => void>()
 
 function leer() {
   try {
-    return localStorage.getItem(CLAVE) ?? ""
+    return localStorage.getItem(CLAVE_LEIDAS) ?? ""
   } catch {
     return ""
   }
@@ -46,7 +46,7 @@ function suscribir(f: () => void) {
 function marcar(ids: string[]) {
   const nuevas = Array.from(new Set([...leer().split(",").filter(Boolean), ...ids]))
   try {
-    localStorage.setItem(CLAVE, nuevas.join(","))
+    localStorage.setItem(CLAVE_LEIDAS, nuevas.join(","))
   } catch {
     /* sin almacenamiento: no se recuerda */
   }
