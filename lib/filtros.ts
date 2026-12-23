@@ -1,5 +1,5 @@
-/* Filtros del listado de ventas: viajan en la URL (así el buscador de la portada y las fichas de filtro coinciden). */
-import type { Property } from "@/lib/data"
+/* Filtros de los listados de usados y de proyectos: viajan en la URL (así el buscador de la portada y las fichas de filtro coinciden). */
+import { projects, type Project, type Property } from "@/lib/data"
 
 export type Filtros = {
   zona: string
@@ -13,6 +13,11 @@ export type Filtros = {
   areaDesde: number
   areaHasta: number
   car: string[]
+  /** Solo en proyectos. */
+  etapa: string
+  constructora: string
+  /** Año de entrega. */
+  entrega: string
 }
 
 export const PRECIO = { min: 100, max: 1500, step: 10 }
@@ -60,6 +65,42 @@ export const caracteristicas: [string, string[]][] = [
   ],
 ]
 
+export const etapas = ["Sobre planos", "En construcción", "Entrega inmediata"]
+
+export const constructoras = [...new Set(projects.map((p) => p.developer))]
+
+/** Año de "Entrega dic. 2027"; los que ya están listos no tienen. */
+const anioEntrega = (p: Project) => p.delivery.match(/\d{4}/)?.[0] ?? ""
+
+export const aniosEntrega = [...new Set(projects.map(anioEntrega))]
+  .filter(Boolean)
+  .sort()
+
+export const zonasComunes: [string, string[]][] = [
+  [
+    "Para disfrutar",
+    [
+      "Piscina",
+      "Gimnasio",
+      "Salón social",
+      "Juegos infantiles",
+      "Zona BBQ",
+      "Coworking",
+      "Terraza",
+      "Zonas verdes",
+    ],
+  ],
+  [
+    "Servicios",
+    [
+      "Portería 24 horas",
+      "Parqueadero de visitantes",
+      "Parqueadero de bicicletas",
+      "Zona de mascotas",
+    ],
+  ],
+]
+
 export const sinFiltros: Filtros = {
   zona: "",
   inmueble: "",
@@ -70,6 +111,9 @@ export const sinFiltros: Filtros = {
   areaDesde: AREA.min,
   areaHasta: AREA.max,
   car: [],
+  etapa: "",
+  constructora: "",
+  entrega: "",
 }
 
 export function leerFiltros(q: { get(k: string): string | null }): Filtros {
@@ -84,6 +128,9 @@ export function leerFiltros(q: { get(k: string): string | null }): Filtros {
     areaDesde: num("area-desde", AREA.min),
     areaHasta: num("area-hasta", AREA.max),
     car: q.get("car")?.split(",").filter(Boolean) ?? [],
+    etapa: etapas.find((e) => e === q.get("etapa")) ?? "",
+    constructora: q.get("constructora") ?? "",
+    entrega: q.get("entrega") ?? "",
   }
 }
 
@@ -97,6 +144,9 @@ export function escribirFiltros(f: Filtros, q = new URLSearchParams()) {
   if (f.areaDesde > AREA.min) q.set("area-desde", String(f.areaDesde))
   if (f.areaHasta < AREA.max) q.set("area-hasta", String(f.areaHasta))
   if (f.car.length) q.set("car", f.car.join(","))
+  if (f.etapa) q.set("etapa", f.etapa)
+  if (f.constructora) q.set("constructora", f.constructora)
+  if (f.entrega) q.set("entrega", f.entrega)
   return q
 }
 
@@ -129,5 +179,35 @@ export function cumple(p: Property, f: Filtros) {
     f.car.every((c) =>
       c === "Parqueadero" ? p.parking > 0 : tiene.includes(normaliza(c))
     )
+  )
+}
+
+/** "62 a 108 m²" → [62, 108]; "3 hab." → [3, 3]. */
+const extremos = (texto: string): [number, number] => {
+  const n = texto.match(/\d+/g)?.map(Number) ?? [0]
+  return [n[0], n[n.length - 1]]
+}
+
+/** Un proyecto cumple si alguna de sus unidades puede cumplir. */
+export function cumpleProyecto(p: Project, f: Filtros) {
+  const millones = p.priceFrom / 1_000_000
+  const [habMin, habMax] = extremos(p.bedsRange)
+  const [areaMin, areaMax] = extremos(p.areaRange)
+  const hab = parseInt(f.hab)
+  const tiene = normaliza(p.amenities.join(" | "))
+  return (
+    (!f.zona ||
+      normaliza(`${p.name} ${p.city} ${p.address}`).includes(
+        normaliza(f.zona)
+      )) &&
+    (!f.etapa || p.stage === f.etapa) &&
+    (!f.constructora || p.developer === f.constructora) &&
+    (!f.entrega || anioEntrega(p) === f.entrega) &&
+    (f.desde <= PRECIO.min || millones >= f.desde) &&
+    (f.hasta >= PRECIO.max || millones <= f.hasta) &&
+    (!f.hab || (habMax >= hab && (f.hab.endsWith("+") || habMin <= hab))) &&
+    (f.areaDesde <= AREA.min || areaMax >= f.areaDesde) &&
+    (f.areaHasta >= AREA.max || areaMin <= f.areaHasta) &&
+    f.car.every((c) => tiene.includes(normaliza(c)))
   )
 }

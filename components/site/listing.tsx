@@ -1,11 +1,10 @@
-import Link, { SoloSitio } from "@/components/site/link"
+import Link from "@/components/site/link"
 import { Check, ChevronDown } from "lucide-react"
 
 import { ProjectCard, PropertyCard } from "@/components/site/cards"
 import { AccountBand, Container } from "@/components/site/blocks"
-import { Chip, FilterBar, FiltrosActivos } from "@/components/site/filter-bar"
+import { FilterBar, FiltrosActivos } from "@/components/site/filter-bar"
 import { FiltersSheet } from "@/components/site/filters-sheet"
-import { ProyectoChips } from "@/components/site/proyecto-chips"
 import {
   ListingSplit,
   VistaCards,
@@ -17,8 +16,8 @@ import { formatCOP, formatMillions } from "@/lib/format"
 import { projects, properties, type Stage } from "@/lib/data"
 import {
   cumple,
+  cumpleProyecto,
   escribirFiltros,
-  normaliza,
   sinFiltros,
   type Filtros,
 } from "@/lib/filtros"
@@ -26,9 +25,9 @@ import { cn } from "@/lib/utils"
 
 export type ListingProps = {
   kind: "ventas" | "proyectos"
-  /** Filtro rápido por la URL: tipo (nuevo|usado) en ventas, etapa en proyectos. */
+  /** Filtro rápido por la URL: tipo (nuevo|usado) en ventas. */
   filter?: string
-  /** Filtros de la URL (barra de ventas y buscador de la portada). */
+  /** Filtros de la URL (barra de filtros y buscador de la portada). */
   filtros?: Filtros
   /** Orden elegido en la URL (?orden=). */
   orden?: string
@@ -67,26 +66,17 @@ export function Listing({
   const isProjects = kind === "proyectos"
   const base = `${enPlataforma ? "/plataforma" : ""}${isProjects ? "/proyectos" : "/ventas"}`
   const sortKey = orden ?? "recientes"
-  const href = (opts: { filtro?: string; orden?: string }) => {
+  const href = (o: string) => {
     const q = escribirFiltros(filtros)
-    const f = opts.filtro ?? filter
-    if (f) q.set(isProjects ? "etapa" : "tipo", f)
-    const o = opts.orden ?? orden
-    if (o && o !== "recientes") q.set("orden", o)
+    if (filter) q.set("tipo", filter)
+    if (o !== "recientes") q.set("orden", o)
     const s = q.toString()
     return s ? `${base}?${s}` : base
   }
 
   const items = isProjects
     ? projects
-        .filter(
-          (p) =>
-            (!filter || p.stage === filter) &&
-            (!filtros.zona ||
-              normaliza(`${p.name} ${p.city} ${p.address}`).includes(
-                normaliza(filtros.zona)
-              ))
-        )
+        .filter((p) => cumpleProyecto(p, filtros))
         .sort((a, b) =>
           sortKey === "precio-asc"
             ? a.priceFrom - b.priceFrom
@@ -169,7 +159,7 @@ export function Listing({
         {sorts.map(([v, l]) => (
           <Link
             key={v}
-            href={href({ orden: v })}
+            href={href(v)}
             aria-current={sortKey === v ? "true" : undefined}
             className={cn(
               "flex min-h-8 items-center justify-between gap-3 rounded-md px-2 text-sm hover:bg-accent",
@@ -192,12 +182,6 @@ export function Listing({
         {total} {isProjects ? "proyectos" : "inmuebles"}
       </b>{" "}
       encontrados.
-      <SoloSitio>
-        {" "}
-        {isProjects
-          ? "Para agendar una visita o negociar, inicia sesión."
-          : "Para agendar o negociar, inicia sesión."}
-      </SoloSitio>
     </p>
   )
   const filtrosYVista = (
@@ -231,52 +215,20 @@ export function Listing({
     </>
   )
 
-  const cabeceraProyectos = (
-    <>
-      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
-        <h1 className="text-[clamp(28px,3.6vw,36px)]">Proyectos</h1>
-        {ordenar}
-      </div>
-      {encontrados}
-      {filtrosYVista}
-      <div role="group" aria-label="Etapa" className="flex flex-wrap gap-2">
-        {["", ...Object.keys(stageRank).reverse()].map((etapa) => (
-          <Link
-            key={etapa}
-            href={href({ filtro: etapa })}
-            aria-current={(filter ?? "") === etapa ? "true" : undefined}
-            className={buttonVariants({
-              variant: (filter ?? "") === etapa ? "default" : "outline",
-            })}
-          >
-            {etapa || "Todas"}
-          </Link>
-        ))}
-      </div>
-      <div className="flex flex-wrap items-center gap-2">
-        {filtros.zona ? (
-          <Chip
-            label={filtros.zona}
-            href={filter ? `${base}?etapa=${filter}` : base}
-          />
-        ) : (
-          <ProyectoChips />
-        )}
-      </div>
-    </>
-  )
-
-  const cabeceraVentas = (
+  /* En el sitio, usados y proyectos comparten título, barra de filtros y etiquetas. */
+  const cabeceraSitio = (
     <>
       <nav aria-label="Ruta" className="text-sm text-muted-foreground">
         <Link href="/" className="underline-offset-4 hover:underline">
           Inicio
         </Link>{" "}
-        › <span aria-current="page">Usados</span>
+        › <span aria-current="page">{isProjects ? "Proyectos" : "Usados"}</span>
       </nav>
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
         <div className="flex flex-wrap items-baseline gap-x-3">
-          <h1 className="font-sans text-[19px]">Inmuebles en venta</h1>
+          <h1 className="font-sans text-[19px]">
+            {isProjects ? "Proyectos en venta" : "Inmuebles en venta"}
+          </h1>
           <p className="text-sm text-muted-foreground">
             <b className="text-foreground">{total}</b>{" "}
             {total === 1 ? "resultado" : "resultados"}
@@ -290,6 +242,7 @@ export function Listing({
           inicial={filtros}
           base={base}
           tipo={filter}
+          proyectos={isProjects}
         />
         <VistaToggle />
       </div>
@@ -302,14 +255,7 @@ export function Listing({
       <div className={enPlataforma ? "@container" : undefined}>
         <ListingSplit
           enPlataforma={enPlataforma}
-          cabecera={
-            enPlataforma
-              ? undefined
-              : isProjects
-                ? cabeceraProyectos
-                : cabeceraVentas
-          }
-          cabeceraAncha={!isProjects}
+          cabecera={enPlataforma ? undefined : cabeceraSitio}
           resultados={
             <section
               aria-label="Resultados"

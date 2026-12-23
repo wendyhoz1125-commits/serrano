@@ -9,15 +9,20 @@ import { buttonVariants } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from "@/components/ui/input"
 import { Slider } from "@/components/ui/slider"
-import { properties } from "@/lib/data"
+import { projects, properties } from "@/lib/data"
 import {
+  aniosEntrega,
   AREA,
   caracteristicas,
+  constructoras,
   cumple,
+  cumpleProyecto,
   escribirFiltros,
+  etapas,
   PRECIO,
   sinFiltros,
   tiposInmueble,
+  zonasComunes,
   type Filtros,
 } from "@/lib/filtros"
 import { cn } from "@/lib/utils"
@@ -171,25 +176,38 @@ function Rango({
   )
 }
 
+/** Lista con «Cualquiera» de primero. */
+const conCualquiera = (
+  lista: string[],
+  todas = "Cualquiera"
+): [string, string][] => [
+  ["", todas],
+  ...lista.map((x): [string, string] => [x, x]),
+]
+
 export const precioM = (n: number) =>
   `$ ${n.toLocaleString("es-CO", { useGrouping: "always" })} M`
 
-/** Barra de filtros del listado de ventas. Se aplica al pulsar "Ver N". */
+/** Barra de filtros de usados y de proyectos: la misma, con las opciones de cada uno. Se aplica al pulsar "Ver N". */
 export function FilterBar({
   inicial,
   base,
   tipo,
+  proyectos = false,
 }: {
   inicial: Filtros
   base: string
   tipo?: string
+  proyectos?: boolean
 }) {
   const router = useRouter()
   const [f, setF] = useState(inicial)
   const cambia = (c: Partial<Filtros>) => setF((x) => ({ ...x, ...c }))
-  const total = properties.filter(
-    (p) => (!tipo || p.type.toLowerCase() === tipo) && cumple(p, f)
-  ).length
+  const total = proyectos
+    ? projects.filter((p) => cumpleProyecto(p, f)).length
+    : properties.filter(
+        (p) => (!tipo || p.type.toLowerCase() === tipo) && cumple(p, f)
+      ).length
 
   const ir = (x: Filtros) => {
     const q = new URLSearchParams()
@@ -201,7 +219,7 @@ export function FilterBar({
   return (
     <form
       role="search"
-      aria-label="Filtrar inmuebles"
+      aria-label={proyectos ? "Filtrar proyectos" : "Filtrar inmuebles"}
       onSubmit={(e) => {
         e.preventDefault()
         e.currentTarget
@@ -218,8 +236,8 @@ export function FilterBar({
       >
         {(
           [
-            ["Nuevos", "/proyectos", tipo === "nuevo"],
-            ["Usados", "/ventas", tipo !== "nuevo"],
+            ["Nuevos", "/proyectos", proyectos || tipo === "nuevo"],
+            ["Usados", "/ventas", !proyectos && tipo !== "nuevo"],
           ] as const
         ).map(([l, href, actual]) => (
           <Link
@@ -236,24 +254,33 @@ export function FilterBar({
       <Desplegable label="Ubicación" activos={f.zona ? 1 : 0}>
         <Input
           aria-label="Ubicación"
-          placeholder="Ej. Floridablanca"
+          placeholder={proyectos ? "Ej. Bucaramanga" : "Ej. Floridablanca"}
           value={f.zona}
           onChange={(e) => cambia({ zona: e.target.value })}
         />
       </Desplegable>
 
-      <Desplegable label="Tipo" activos={f.inmueble ? 1 : 0}>
-        <Opciones
-          name="inmueble"
-          enColumna
-          valor={f.inmueble}
-          onChange={(inmueble) => cambia({ inmueble })}
-          opciones={[
-            ["", "Cualquiera"],
-            ...tiposInmueble.map((t) => [t, t] as [string, string]),
-          ]}
-        />
-      </Desplegable>
+      {proyectos ? (
+        <Desplegable label="Etapa" activos={f.etapa ? 1 : 0}>
+          <Opciones
+            name="etapa"
+            enColumna
+            valor={f.etapa}
+            onChange={(etapa) => cambia({ etapa })}
+            opciones={conCualquiera(etapas)}
+          />
+        </Desplegable>
+      ) : (
+        <Desplegable label="Tipo" activos={f.inmueble ? 1 : 0}>
+          <Opciones
+            name="inmueble"
+            enColumna
+            valor={f.inmueble}
+            onChange={(inmueble) => cambia({ inmueble })}
+            opciones={conCualquiera(tiposInmueble)}
+          />
+        </Desplegable>
+      )}
 
       <Desplegable
         label="Precio"
@@ -273,29 +300,23 @@ export function FilterBar({
           name="hab"
           valor={f.hab}
           onChange={(hab) => cambia({ hab })}
-          opciones={[
-            ["", "Todas"],
-            ["1", "1"],
-            ["2", "2"],
-            ["3", "3"],
-            ["4+", "4+"],
-          ]}
+          opciones={conCualquiera(
+            proyectos ? ["1", "2", "3+"] : ["1", "2", "3", "4+"],
+            "Todas"
+          )}
         />
       </Desplegable>
 
-      <Desplegable label="Baños" activos={f.banos ? 1 : 0}>
-        <Opciones
-          name="banos"
-          valor={f.banos}
-          onChange={(banos) => cambia({ banos })}
-          opciones={[
-            ["", "Todos"],
-            ["1", "1"],
-            ["2", "2"],
-            ["3+", "3+"],
-          ]}
-        />
-      </Desplegable>
+      {!proyectos && (
+        <Desplegable label="Baños" activos={f.banos ? 1 : 0}>
+          <Opciones
+            name="banos"
+            valor={f.banos}
+            onChange={(banos) => cambia({ banos })}
+            opciones={conCualquiera(["1", "2", "3+"], "Todos")}
+          />
+        </Desplegable>
+      )}
 
       <Desplegable
         label="Área"
@@ -312,31 +333,64 @@ export function FilterBar({
         />
       </Desplegable>
 
-      <Desplegable label="Características" activos={f.car.length} ancho>
+      {proyectos && (
+        <>
+          <Desplegable label="Constructora" activos={f.constructora ? 1 : 0}>
+            <Opciones
+              name="constructora"
+              enColumna
+              valor={f.constructora}
+              onChange={(constructora) => cambia({ constructora })}
+              opciones={conCualquiera(constructoras)}
+            />
+          </Desplegable>
+          <Desplegable label="Entrega" activos={f.entrega ? 1 : 0}>
+            <Opciones
+              name="entrega"
+              valor={f.entrega}
+              onChange={(entrega) => cambia({ entrega })}
+              opciones={conCualquiera(aniosEntrega)}
+            />
+          </Desplegable>
+        </>
+      )}
+
+      <Desplegable
+        label={proyectos ? "Zonas comunes" : "Características"}
+        activos={f.car.length}
+        ancho
+      >
         <div className="flex max-h-[300px] flex-col gap-3 overflow-auto overscroll-contain">
-          {caracteristicas.map(([grupo, lista]) => (
-            <fieldset key={grupo} className="grid grid-cols-2 gap-x-3 gap-y-2">
-              <legend className="mb-2 text-xs font-semibold text-muted-foreground">
-                {grupo}
-              </legend>
-              {lista.map((c) => (
-                <label
-                  key={c}
-                  className="flex cursor-pointer items-center gap-2 text-sm"
-                >
-                  <Checkbox
-                    checked={f.car.includes(c)}
-                    onCheckedChange={(on) =>
-                      cambia({
-                        car: on ? [...f.car, c] : f.car.filter((x) => x !== c),
-                      })
-                    }
-                  />
-                  {c}
-                </label>
-              ))}
-            </fieldset>
-          ))}
+          {(proyectos ? zonasComunes : caracteristicas).map(
+            ([grupo, lista]) => (
+              <fieldset
+                key={grupo}
+                className="grid grid-cols-2 gap-x-3 gap-y-2"
+              >
+                <legend className="mb-2 text-xs font-semibold text-muted-foreground">
+                  {grupo}
+                </legend>
+                {lista.map((c) => (
+                  <label
+                    key={c}
+                    className="flex cursor-pointer items-center gap-2 text-sm"
+                  >
+                    <Checkbox
+                      checked={f.car.includes(c)}
+                      onCheckedChange={(on) =>
+                        cambia({
+                          car: on
+                            ? [...f.car, c]
+                            : f.car.filter((x) => x !== c),
+                        })
+                      }
+                    />
+                    {c}
+                  </label>
+                ))}
+              </fieldset>
+            )
+          )}
         </div>
         <div className="flex items-center justify-between gap-3 border-t border-border pt-2.5">
           <button
@@ -384,6 +438,7 @@ export function FiltrosActivos({
   const chips: [string, Partial<Filtros>][] = []
   if (f.zona) chips.push([f.zona, { zona: "" }])
   if (f.inmueble) chips.push([f.inmueble, { inmueble: "" }])
+  if (f.etapa) chips.push([f.etapa, { etapa: "" }])
   if (f.desde > PRECIO.min)
     chips.push([`Desde ${precioM(f.desde)}`, { desde: PRECIO.min }])
   if (f.hasta < PRECIO.max)
@@ -394,6 +449,8 @@ export function FiltrosActivos({
     chips.push([`Desde ${f.areaDesde} m²`, { areaDesde: AREA.min }])
   if (f.areaHasta < AREA.max)
     chips.push([`Hasta ${f.areaHasta} m²`, { areaHasta: AREA.max }])
+  if (f.constructora) chips.push([f.constructora, { constructora: "" }])
+  if (f.entrega) chips.push([`Entrega ${f.entrega}`, { entrega: "" }])
   f.car.forEach((c) => chips.push([c, { car: f.car.filter((x) => x !== c) }]))
   if (!chips.length) return null
 

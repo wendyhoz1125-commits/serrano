@@ -70,15 +70,12 @@ export function VistaToggle() {
 export function ListingSplit({
   enPlataforma,
   cabecera,
-  cabeceraAncha,
   resultados,
   mapa,
 }: {
   enPlataforma: boolean
-  /** Título y filtros sobre las cards: así el mapa empieza a la altura de la primera. */
+  /** Título y filtros a todo el ancho: el mapa empieza a la altura de la primera card. */
   cabecera?: ReactNode
-  /** La cabecera ocupa las dos columnas (barra de filtros). */
-  cabeceraAncha?: boolean
   resultados: ReactNode
   mapa: ReactNode
 }) {
@@ -95,12 +92,7 @@ export function ListingSplit({
         )}
       >
         {cabecera && (
-          <div
-            className={cn(
-              "flex min-w-0 flex-col gap-3",
-              cabeceraAncha ? "col-span-full" : "col-start-1"
-            )}
-          >
+          <div className="col-span-full flex min-w-0 flex-col gap-3">
             {cabecera}
           </div>
         )}

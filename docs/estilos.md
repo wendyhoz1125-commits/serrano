@@ -102,7 +102,7 @@ El texto sobre fondos oscuros usa los grises ya presentes: `#e4e7ea` (texto), `#
 - **Campo sobre oscuro:** `campoOscuro` (de `components/ui/input.tsx`) para `Input` y `Select` sobre foto o franja oscura.
 - **Tarjetas de inmueble y proyecto:** texto compacto (título `text-xl`, precio `text-[19px]`, datos `text-sm` sin líneas, `p-4`), corazón (`Favorito`), tres fotos con flechas y puntos (`FotosCard`) y toda la tarjeta abre la ficha. No llevan insignia "Destacado".
 - **Preguntas frecuentes:** `<Faq sueltas />` (cada pregunta en su recuadro, una abierta a la vez).
-- **Filtros de ventas:** `FilterBar`, `FiltrosActivos` y `Chip` (`filter-bar.tsx`); los filtros viven en la URL (`lib/filtros.ts`).
+- **Filtros de usados y de proyectos (la misma barra):** `FilterBar`, `FiltrosActivos` y `Chip` (`filter-bar.tsx`); los filtros viven en la URL (`lib/filtros.ts`).
 - **Cotizadores:** `components/site/cotizadores.tsx` (marco de franja oscura y resultado en tarjeta blanca), `cotizador-campos.tsx` (campos y errores), `cotizador-credito.tsx` y `cotizador-seguro.tsx`.
 
 ## Estados, accesibilidad y movimiento
