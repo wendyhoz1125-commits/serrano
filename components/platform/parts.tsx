@@ -8,7 +8,7 @@ import { Photo } from "@/components/photo"
 import { Badge } from "@/components/ui/badge"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
-import { Input } from "@/components/ui/input"
+import { Input, Label } from "@/components/ui/input"
 import { formatCOP } from "@/lib/format"
 import type { EstadoMiOferta, EstadoOferta, Ofertable } from "@/lib/ofertas"
 import { cn } from "@/lib/utils"
@@ -53,61 +53,6 @@ export function BackLink({
       <ArrowLeft aria-hidden />
       {children}
     </Link>
-  )
-}
-
-/** Pasos del asistente: hecho, actual y pendiente. */
-export function Stepper({ steps, now }: { steps: string[]; now: number }) {
-  return (
-    <Card className="px-7 py-5 max-sm:px-4">
-      <ol aria-label="Pasos" className="flex items-start">
-        {steps.map((s, k) => {
-          const state = k < now ? "done" : k === now ? "now" : "todo"
-          return (
-            <li
-              key={s}
-              aria-current={state === "now" ? "step" : undefined}
-              className="relative flex min-w-0 flex-1 flex-col items-center gap-2 text-center"
-            >
-              {k > 0 && (
-                <span
-                  aria-hidden
-                  className={cn(
-                    "absolute top-4 right-1/2 h-[3px] w-full -translate-y-1/2 rounded bg-border",
-                    k <= now && "bg-success"
-                  )}
-                />
-              )}
-              <span
-                className={cn(
-                  "relative z-10 flex size-8 items-center justify-center rounded-full border-[2.5px] border-border bg-background text-sm font-bold text-muted-foreground",
-                  state === "done" &&
-                    "border-success bg-success text-background",
-                  state === "now" &&
-                    "border-primary bg-primary text-primary-foreground"
-                )}
-              >
-                {state === "done" ? (
-                  <Check aria-hidden className="size-4" strokeWidth={3} />
-                ) : (
-                  k + 1
-                )}
-              </span>
-              <b
-                className={cn(
-                  "text-sm",
-                  state === "now"
-                    ? "font-semibold whitespace-nowrap text-foreground"
-                    : "font-medium text-muted-foreground max-sm:sr-only"
-                )}
-              >
-                {s}
-              </b>
-            </li>
-          )
-        })}
-      </ol>
-    </Card>
   )
 }
 
@@ -345,21 +290,23 @@ export function Field({
 }) {
   const id = useId()
   return (
-    <div className="flex flex-col gap-1.5">
-      <label htmlFor={id} className="font-semibold whitespace-nowrap">
+    <div className="flex flex-col gap-1">
+      <Label htmlFor={id}>
         <Etiqueta texto={label} />
-      </label>
+      </Label>
       {children(id)}
       {error ? (
         <span
           role="alert"
-          className="text-[14px] font-semibold text-destructive"
+          className="text-sm leading-snug font-medium text-destructive"
         >
           {error}
         </span>
       ) : (
         hint && (
-          <span className="text-[14px] text-muted-foreground">{hint}</span>
+          <span className="text-sm leading-snug text-muted-foreground">
+            {hint}
+          </span>
         )
       )}
     </div>
@@ -393,77 +340,6 @@ export function MoneyInput({
         onChange(Number.isFinite(n) ? n : 0)
       }}
     />
-  )
-}
-
-/** Opciones en tarjetas, una sola elegida. */
-export function RadioTiles<T extends string>({
-  label,
-  value,
-  onChange,
-  options,
-  cols = 3,
-}: {
-  label: string
-  value: T
-  onChange: (v: T) => void
-  /** Sin `icon`, la opción muestra un círculo de selección (p. ej. Sí / No). */
-  options: { value: T; title: string; text?: string; icon?: React.ReactNode }[]
-  cols?: 2 | 3
-}) {
-  return (
-    <div
-      role="radiogroup"
-      aria-label={label}
-      className={cn(
-        "grid gap-3",
-        cols === 2 ? "grid-cols-2" : "sm:grid-cols-3"
-      )}
-    >
-      {options.map((o) => {
-        const on = o.value === value
-        return (
-          <button
-            key={o.value}
-            type="button"
-            role="radio"
-            aria-checked={on}
-            onClick={() => onChange(o.value)}
-            className={cn(
-              "flex cursor-pointer items-center gap-3 rounded-xl border border-border bg-background p-3 text-left transition-colors hover:border-primary",
-              on && "border-primary bg-accent shadow-[0_0_0_1px_var(--primary)]"
-            )}
-          >
-            {o.icon ? (
-              <span
-                className={cn(
-                  "flex size-[34px] shrink-0 items-center justify-center rounded-full bg-accent [&_svg]:size-[18px]",
-                  on && "bg-primary text-primary-foreground"
-                )}
-              >
-                {o.icon}
-              </span>
-            ) : (
-              <span
-                aria-hidden
-                className={cn(
-                  "flex size-5 shrink-0 items-center justify-center rounded-full border-2 border-input bg-background",
-                  on && "border-primary"
-                )}
-              >
-                {on && <span className="size-2.5 rounded-full bg-primary" />}
-              </span>
-            )}
-            <span className="flex min-w-0 flex-col">
-              <b className="text-[14px]">{o.title}</b>
-              {o.text && (
-                <span className="text-sm text-muted-foreground">{o.text}</span>
-              )}
-            </span>
-          </button>
-        )
-      })}
-    </div>
   )
 }
 

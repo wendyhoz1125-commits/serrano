@@ -1,4 +1,4 @@
-/* Piezas de los formularios compactos: crear inmueble o proyecto, hacer una oferta, crédito y seguro. */
+/* Piezas de los formularios compactos: crear inmueble o proyecto, ofertas, crédito, seguro, visita, pago y perfil. */
 import { cn } from "@/lib/utils"
 
 /** Rejilla de campos: 3 o 2 columnas en computador, una en celular. */

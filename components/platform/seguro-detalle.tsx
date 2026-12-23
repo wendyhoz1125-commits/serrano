@@ -249,15 +249,15 @@ function Falta({ s }: { s: SolicitudSeguro }) {
         <Requisitos falta="fotos" />
         <label
           id="subir"
-          className="flex cursor-pointer scroll-mt-6 flex-col items-center gap-2 rounded-xl border-2 border-dashed border-input px-6 py-8 text-center transition-colors hover:border-primary hover:bg-accent"
+          className="flex cursor-pointer scroll-mt-6 items-center gap-3 rounded-xl border border-dashed border-input bg-muted/40 px-4 py-3.5 transition-colors hover:border-primary hover:bg-accent"
         >
-          <span className="flex size-12 items-center justify-center rounded-full bg-accent">
-            <Upload aria-hidden className="size-6" />
-          </span>
-          <b>Elige o arrastra tus fotos aquí</b>
-          <span className="text-[14px] text-muted-foreground">
-            JPG o PNG, hasta 10 MB cada una. Necesitamos 2: la fachada y la
-            cocina.
+          <Upload aria-hidden className="size-5 shrink-0" />
+          <span className="flex flex-col">
+            <b>Elige o arrastra tus fotos aquí</b>
+            <span className="text-sm text-muted-foreground">
+              JPG o PNG, hasta 10 MB cada una. Necesitamos 2: la fachada y la
+              cocina.
+            </span>
           </span>
           <input
             type="file"

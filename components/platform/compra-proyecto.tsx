@@ -286,14 +286,16 @@ function Detalle({ o, c }: { o: Ofertable; c: Compra }) {
                 ]}
               />
               {c.estado === "contraoferta" && respondiendo && (
-                <Field
-                  label="Tu nueva oferta"
-                  hint={`Te ${restan === 1 ? "queda" : "quedan"} ${restan} de ${MAX_CONTRAOFERTAS}. ${nueva > 0 ? `${diferenciaPct(nueva, c.unidad.precio)}.` : ""}`}
-                >
-                  {(id) => (
-                    <MoneyInput id={id} value={nueva} onChange={setNueva} />
-                  )}
-                </Field>
+                <div className="max-w-[360px]">
+                  <Field
+                    label="Tu nueva oferta"
+                    hint={`Te ${restan === 1 ? "queda" : "quedan"} ${restan} de ${MAX_CONTRAOFERTAS}. ${nueva > 0 ? `${diferenciaPct(nueva, c.unidad.precio)}.` : ""}`}
+                  >
+                    {(id) => (
+                      <MoneyInput id={id} value={nueva} onChange={setNueva} />
+                    )}
+                  </Field>
+                </div>
               )}
               <div className="flex flex-wrap gap-3 max-sm:flex-col">
                 {c.estado === "contraoferta" &&

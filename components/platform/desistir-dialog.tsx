@@ -3,7 +3,12 @@
 import { useId, useState } from "react"
 
 import { Button } from "@/components/ui/button"
-import { Dialog, DialogClose, DialogContent, DialogFooter } from "@/components/ui/dialog"
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogFooter,
+} from "@/components/ui/dialog"
 
 /**
  * Confirmación para desistir de una solicitud (créditos y seguros).
@@ -31,10 +36,15 @@ export function DesistirDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent title="¿Desistir de esta solicitud?" description={detalle}>
         <p>{texto}</p>
-        <fieldset className="flex flex-col gap-3">
-          <legend className="mb-2.5 font-semibold">¿Por qué desistes? (opcional)</legend>
+        <fieldset className="flex flex-col gap-2.5">
+          <legend className="mb-2.5 font-semibold">
+            ¿Por qué desistes? (opcional)
+          </legend>
           {motivos.map((m) => (
-            <label key={m} className="flex cursor-pointer items-center gap-2.5">
+            <label
+              key={m}
+              className="flex cursor-pointer items-center gap-2.5 text-sm"
+            >
               <input
                 type="radio"
                 name={name}
@@ -66,7 +76,13 @@ export function DesistirDialog({
 }
 
 /** Caja con el motivo de un cierre o de una respuesta negativa. */
-export function Motivo({ titulo, children }: { titulo: string; children?: React.ReactNode }) {
+export function Motivo({
+  titulo,
+  children,
+}: {
+  titulo: string
+  children?: React.ReactNode
+}) {
   return (
     <div className="flex items-start gap-3 rounded-lg border border-border bg-muted px-4 py-3">
       <span

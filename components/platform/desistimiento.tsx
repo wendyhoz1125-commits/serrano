@@ -195,33 +195,39 @@ export function Desistimiento({ d }: { d: DatosDesistir }) {
       />
 
       {!solicitado && (
-        <div className="grid items-start gap-7 lg:grid-cols-[minmax(0,1fr)_340px]">
-          <Card className="gap-5">
-            <h2 className="text-[24px]">¿Por qué desistes?</h2>
-            <fieldset className="flex flex-col gap-3">
-              <legend className="mb-1 font-semibold">Decisión propia</legend>
-              {propias.map((x) => (
-                <Opcion
-                  key={x}
-                  grupo={grupo}
-                  x={x}
-                  motivo={motivo}
-                  set={setMotivo}
-                />
-              ))}
-              <legend className="mt-3 mb-1 font-semibold">
-                Causa ajena a ti
-              </legend>
-              {[...ajenas, ...incumple].map((x) => (
-                <Opcion
-                  key={x}
-                  grupo={grupo}
-                  x={x}
-                  motivo={motivo}
-                  set={setMotivo}
-                />
-              ))}
-            </fieldset>
+        <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_300px]">
+          <Card className="min-w-0 gap-5 p-5 sm:p-6">
+            <h2 className="text-2xl leading-tight">¿Por qué desistes?</h2>
+            <div className="grid gap-x-6 gap-y-5 md:grid-cols-2">
+              <fieldset className="flex flex-col gap-2.5">
+                <legend className="mb-2.5 font-semibold">
+                  Decisión propia
+                </legend>
+                {propias.map((x) => (
+                  <Opcion
+                    key={x}
+                    grupo={grupo}
+                    x={x}
+                    motivo={motivo}
+                    set={setMotivo}
+                  />
+                ))}
+              </fieldset>
+              <fieldset className="flex flex-col gap-2.5">
+                <legend className="mb-2.5 font-semibold">
+                  Causa ajena a ti
+                </legend>
+                {[...ajenas, ...incumple].map((x) => (
+                  <Opcion
+                    key={x}
+                    grupo={grupo}
+                    x={x}
+                    motivo={motivo}
+                    set={setMotivo}
+                  />
+                ))}
+              </fieldset>
+            </div>
             {!motivo && (
               <p className="text-[14px] text-muted-foreground">
                 {compra
@@ -231,7 +237,7 @@ export function Desistimiento({ d }: { d: DatosDesistir }) {
             )}
             {elegido && (
               <div className="flex flex-col gap-3 rounded-lg border border-border bg-muted p-4">
-                <b className="text-[17px]">{elegido.titulo}</b>
+                <b>{elegido.titulo}</b>
                 <p className="text-[14px]">{elegido.texto}</p>
                 <Rows items={elegido.filas} />
                 {!propias.includes(motivo) && d.apartado && (
@@ -242,14 +248,14 @@ export function Desistimiento({ d }: { d: DatosDesistir }) {
                 )}
               </div>
             )}
-            <div className="flex flex-wrap gap-3 border-t border-border pt-5 max-sm:flex-col-reverse">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-5 max-sm:flex-col-reverse max-sm:items-stretch">
               <ContactAdvisorButton />
               <Button disabled={!motivo} onClick={() => setConfirma(true)}>
                 Pedir el desistimiento
               </Button>
             </div>
           </Card>
-          <aside className="flex flex-col gap-5">
+          <aside className="flex flex-col gap-4 lg:sticky lg:top-6">
             <Card className="gap-3 p-5">
               <h3 className="text-xl">Qué pasa después</h3>
               <Timeline
@@ -306,7 +312,7 @@ export function Desistimiento({ d }: { d: DatosDesistir }) {
             </Banner>
           )}
           <Card className="gap-4">
-            <h2 className="text-[24px]">{final.titulo}</h2>
+            <h2 className="text-2xl leading-tight">{final.titulo}</h2>
             <Motivo titulo="Tu motivo">{solicitado}</Motivo>
             <Rows items={final.filas} />
             {d.apartado && !confirmada && !legal && (
@@ -376,14 +382,14 @@ function Opcion({
   set: (v: string) => void
 }) {
   return (
-    <label className="flex cursor-pointer items-center gap-2.5">
+    <label className="flex cursor-pointer items-center gap-2.5 text-sm">
       <input
         type="radio"
         name={grupo}
         value={x}
         checked={motivo === x}
         onChange={() => set(x)}
-        className="size-4 cursor-pointer accent-primary"
+        className="size-4 shrink-0 cursor-pointer accent-primary"
       />
       {x}
     </label>

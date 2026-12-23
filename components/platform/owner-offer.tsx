@@ -1,6 +1,5 @@
 "use client"
 
-import { Check, Tag, X } from "lucide-react"
 import {
   AvisoDesistimiento,
   EnlaceDesistir,
@@ -27,7 +26,7 @@ import {
   PageHead,
   Rows,
 } from "@/components/platform/parts"
-import { RadioTiles } from "@/components/platform/parts"
+import { g2, Opciones } from "@/components/platform/formulario"
 import { Photo } from "@/components/photo"
 import { conIdentidad } from "@/components/site/access-modal"
 import { MAX_CONTRAOFERTAS } from "@/lib/negociacion"
@@ -223,7 +222,7 @@ export function OwnerOffer({
 
       {firmado && firma}
 
-      <div className="grid items-start gap-7 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
+      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_300px]">
         <div className="flex flex-col gap-5">
           {!firmado && firma}
 
@@ -299,14 +298,14 @@ export function OwnerOffer({
           </Card>
 
           {abierta && !hecho && (
-            <Card className="gap-5">
-              <div>
-                <h2 className="text-2xl">¿Qué quieres hacer?</h2>
-                <p className="text-[14px]">
+            <Card className="gap-5 p-5 sm:p-6">
+              <div className="flex flex-col gap-1">
+                <h2 className="text-2xl leading-tight">¿Qué quieres hacer?</h2>
+                <p className="text-muted-foreground">
                   El asesor de Serrano te acompaña en la negociación.
                 </p>
               </div>
-              <RadioTiles<Respuesta>
+              <Opciones<Respuesta>
                 label="Respuesta"
                 value={resp}
                 onChange={setResp}
@@ -315,7 +314,6 @@ export function OwnerOffer({
                     value: "aceptar",
                     title: "Aceptar",
                     text: "Cierras el trato.",
-                    icon: <Check aria-hidden />,
                   },
                   ...(sinContras
                     ? []
@@ -324,14 +322,12 @@ export function OwnerOffer({
                           value: "contraofertar" as const,
                           title: "Contraofertar",
                           text: `Contraoferta ${gastadas + 1} de ${MAX_CONTRAOFERTAS}.`,
-                          icon: <Tag aria-hidden />,
                         },
                       ]),
                   {
                     value: "rechazar",
                     title: "Rechazar",
                     text: "No te interesa.",
-                    icon: <X aria-hidden />,
                   },
                 ]}
               />
@@ -342,7 +338,7 @@ export function OwnerOffer({
                 </p>
               )}
               {resp === "contraofertar" && (
-                <div className="grid gap-5 md:grid-cols-2">
+                <div className={g2}>
                   <Field label="Tu contraoferta">
                     {(id) => (
                       <MoneyInput id={id} value={contra} onChange={setContra} />
@@ -414,7 +410,7 @@ export function OwnerOffer({
           )}
         </div>
 
-        <aside className="flex flex-col gap-5">
+        <aside className="flex flex-col gap-4 lg:sticky lg:top-6">
           <Card className="gap-3 p-5">
             <div className="flex items-center gap-4">
               <div className="relative size-[72px] shrink-0 overflow-hidden rounded-xl">

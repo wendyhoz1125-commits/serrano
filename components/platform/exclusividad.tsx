@@ -1,6 +1,7 @@
 "use client"
 
-import { RadioTiles } from "@/components/platform/parts"
+import { Ayuda, Opciones } from "@/components/platform/formulario"
+import { Field, Label } from "@/components/ui/input"
 
 /** El dueño la elige al crear y así queda en el contrato. No cambia la comisión ni el plazo. */
 export function Exclusividad({
@@ -11,13 +12,12 @@ export function Exclusividad({
   onChange: (v: "si" | "no") => void
 }) {
   return (
-    <div className="flex flex-col gap-2">
-      <b>Exclusividad</b>
-      <RadioTiles
+    <Field className="gap-2">
+      <Label>Exclusividad</Label>
+      <Opciones
         label="Exclusividad"
         value={valor}
         onChange={onChange}
-        cols={2}
         options={[
           {
             value: "no",
@@ -31,11 +31,11 @@ export function Exclusividad({
           },
         ]}
       />
-      <p className="text-[14px] text-muted-foreground">
+      <Ayuda>
         Queda así en el contrato que firmas. La comisión y el plazo son iguales.
         {valor === "si" &&
           " Mientras dure el contrato no puedes venderlo por fuera de Serrano."}
-      </p>
-    </div>
+      </Ayuda>
+    </Field>
   )
 }

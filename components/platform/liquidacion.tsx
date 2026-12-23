@@ -15,6 +15,8 @@ import { ContactAdvisorButton } from "@/components/platform/contact-advisor-butt
 import Link from "@/components/site/link"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
+import { Field, Label } from "@/components/ui/input"
+import { Textarea } from "@/components/ui/textarea"
 import {
   estadoLiquidacion,
   guardarMarca,
@@ -215,16 +217,14 @@ function PantallaCostos({
           )}
           {comentando ? (
             <div className="flex flex-col gap-3">
-              <label htmlFor="liq-nota" className="font-semibold">
-                ¿Qué debe ajustar el asesor?
-              </label>
-              <textarea
-                id="liq-nota"
-                value={nota}
-                onChange={(ev) => setNota(ev.target.value)}
-                rows={3}
-                className="w-full resize-y rounded-lg border border-input bg-background px-3 py-2 text-base outline-none hover:border-primary focus:border-primary focus:ring-[3px] focus:ring-ring/40"
-              />
+              <Field>
+                <Label htmlFor="liq-nota">¿Qué debe ajustar el asesor?</Label>
+                <Textarea
+                  id="liq-nota"
+                  value={nota}
+                  onChange={(ev) => setNota(ev.target.value)}
+                />
+              </Field>
               <div className="flex flex-wrap gap-3 max-sm:flex-col">
                 <Button
                   disabled={!nota.trim()}

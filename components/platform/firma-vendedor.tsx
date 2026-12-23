@@ -65,7 +65,7 @@ export function FirmaVendedor({
         <p className="text-[14px]">{t.texto}</p>
       </div>
       <DocRow archivo={t.archivo} detalle={t.detalle} />
-      <label className="flex items-start gap-3">
+      <label className="flex items-start gap-3 text-sm">
         <Checkbox
           checked={revisado}
           onCheckedChange={(v) => setRevisado(v === true)}

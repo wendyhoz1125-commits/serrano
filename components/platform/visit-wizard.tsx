@@ -1,26 +1,37 @@
 "use client"
 
 import Link from "@/components/site/link"
-import { Clock, MapPin, CalendarDays } from "lucide-react"
 import { useEffect, useState } from "react"
 
 import { CampoTipologia } from "@/components/platform/campo-tipologia"
+import {
+  Campo,
+  ErroresDeCampos,
+  Field,
+  PhoneInput,
+} from "@/components/platform/campos"
 import { DayPicker, HourPicker } from "@/components/platform/day-picker"
 import {
+  Ayuda,
+  Datos,
+  g2,
+  Resumen,
+  Seccion,
+} from "@/components/platform/formulario"
+import {
   BackLink,
-  Field,
   Note,
   OfertableCard,
   PageHead,
   ResultCard,
-  Rows,
-  Stepper,
   Timeline,
 } from "@/components/platform/parts"
+import { Pasos } from "@/components/platform/pasos"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { Checkbox } from "@/components/ui/checkbox"
-import { PhoneInput } from "@/components/ui/input"
+import { Input, Label } from "@/components/ui/input"
+import { Textarea } from "@/components/ui/textarea"
 import {
   CLAVE_AGENDA_PENDIENTE,
   CODIGO_VISITA,
@@ -31,6 +42,7 @@ import {
   horasCercanas,
   horasLibres,
   hora12,
+  nombreCorto,
   nombreDia,
   quitarVisita,
   quiereAviso,
@@ -190,7 +202,7 @@ export function VisitWizard({ o }: { o: Ofertable }) {
                 : "Ya le avisamos a quien atiende."
           }
         />
-        <Stepper steps={pasos} now={2} />
+        <Pasos pasos={pasos} paso={2} label="Pasos de la visita" />
         {propuesta && (
           <Card className="gap-4">
             <h3 className="text-2xl">Las 3 horas libres más cercanas</h3>
@@ -309,18 +321,18 @@ export function VisitWizard({ o }: { o: Ofertable }) {
         subtitle={`Paso ${paso + 1} de 3 · ${o.name}`}
         actions={<BackLink href={ficha}>Volver a la ficha</BackLink>}
       />
-      <Stepper steps={pasos} now={paso} />
+      <Pasos pasos={pasos} paso={paso} label="Pasos de la visita" />
 
-      <div className="grid items-start gap-7 lg:grid-cols-[minmax(0,1fr)_340px]">
+      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_300px]">
         {paso === 0 ? (
-          <Card className="gap-6">
-            <div>
-              <h2 className="text-[24px]">
+          <Card key="p0" className="step-in min-w-0 gap-5 p-5 sm:p-6">
+            <div className="flex flex-col gap-1">
+              <h2 className="text-2xl leading-tight">
                 {o.tipologias
                   ? "Elige la tipología, el día y la hora"
                   : "Elige el día y la hora"}
               </h2>
-              <p className="mt-1 text-[14px]">
+              <p className="text-muted-foreground">
                 Estos son los horarios que dejó disponibles quien muestra {sala}
                 . Cada visita dura 45 minutos.
               </p>
@@ -343,20 +355,20 @@ export function VisitWizard({ o }: { o: Ofertable }) {
               </p>
             )}
             {o.tipologias && (
-              <div className="md:max-w-[360px]">
-                <Field label="Tipología que quieres conocer">
-                  {(id) => (
-                    <CampoTipologia
-                      id={id}
-                      tipologias={o.tipologias!}
-                      value={tipologia}
-                      onChange={setTipologia}
-                    />
-                  )}
-                </Field>
-              </div>
+              <Campo
+                id="vi-tipologia"
+                label="Tipología que quieres conocer"
+                className="md:max-w-[340px]"
+              >
+                <CampoTipologia
+                  id="vi-tipologia"
+                  tipologias={o.tipologias}
+                  value={tipologia}
+                  onChange={setTipologia}
+                />
+              </Campo>
             )}
-            <div className="grid gap-8 md:grid-cols-[minmax(0,360px)_minmax(0,1fr)]">
+            <div className="grid gap-x-7 gap-y-5 border-t border-border pt-5 md:grid-cols-[minmax(0,340px)_minmax(0,1fr)]">
               <DayPicker
                 value={dia}
                 onChange={(d) => {
@@ -372,23 +384,17 @@ export function VisitWizard({ o }: { o: Ofertable }) {
                 </b>
                 {dia && (
                   <>
-                    <span className="text-sm text-muted-foreground">
-                      Elige una hora
-                    </span>
+                    <Ayuda>Elige una hora</Ayuda>
                     <HourPicker
                       horas={libres}
                       value={hora ? [hora] : []}
                       onToggle={(h) => setHora(h)}
                     />
-                    <span className="text-sm text-muted-foreground">
-                      Las horas que ya fueron tomadas no aparecen.
-                    </span>
+                    <Ayuda>Las horas que ya fueron tomadas no aparecen.</Ayuda>
                   </>
                 )}
                 <div className="mt-2 flex flex-col gap-2 border-t border-border pt-3">
-                  <span className="text-sm text-muted-foreground">
-                    ¿No ves un día que te sirva?
-                  </span>
+                  <Ayuda>¿No ves un día que te sirva?</Ayuda>
                   {avisado ? (
                     <b role="status" className="text-success">
                       Listo: te avisamos cuando se abran más horarios.
@@ -412,7 +418,7 @@ export function VisitWizard({ o }: { o: Ofertable }) {
             <div className="flex items-center justify-between gap-3 border-t border-border pt-5 max-sm:flex-col-reverse max-sm:items-stretch">
               <Link
                 href={ficha}
-                className={buttonVariants({ variant: "outline" })}
+                className={buttonVariants({ variant: "ghost" })}
               >
                 Cancelar
               </Link>
@@ -431,113 +437,112 @@ export function VisitWizard({ o }: { o: Ofertable }) {
             </div>
           </Card>
         ) : (
-          <Card className="gap-6">
-            <div>
-              <h2 className="text-[24px]">Confirma tu solicitud</h2>
-              <p className="mt-1 text-[14px]">
+          <Card key="p1" className="step-in min-w-0 gap-5 p-5 sm:p-6">
+            <div className="flex flex-col gap-1">
+              <h2 className="text-2xl leading-tight">Confirma tu solicitud</h2>
+              <p className="text-muted-foreground">
                 Revisa los datos de la visita y cuéntale a quien atiende quién
                 va.
               </p>
             </div>
-            <section className="rounded-xl border border-border p-5">
-              <div className="mb-1 flex items-center justify-between">
-                <b className="text-lg">
-                  {tipologia ? "Tipología, día y hora" : "Día y hora"}
-                </b>
-                <button
-                  type="button"
-                  onClick={() => setPaso(0)}
-                  className="cursor-pointer font-semibold underline"
-                >
-                  Cambiar
-                </button>
-              </div>
-              <Rows
+            <Resumen
+              titulo={tipologia ? "Tipología, día y hora" : "Día y hora"}
+              paso={0}
+              ir={setPaso}
+            >
+              <Datos
                 items={[
                   ...(tipologia
                     ? ([["Tipología", tipologia]] as [string, string][])
                     : []),
                   ["Día", dia ? nombreDia(dia) : ""],
                   ["Hora", hora ? `${hora12(hora)} · dura 45 minutos` : ""],
-                  [
-                    "Dónde",
-                    `${o.city.split(",")[0]}. La dirección exacta se comparte al confirmarse.`,
-                  ],
+                  ["Dónde", o.city.split(",")[0]],
                 ]}
               />
-            </section>
-            <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,max(320px,calc(50%_-_10px))),1fr))] gap-5">
-              <Field label="Personas que van" hint="Contándote a ti.">
-                {() => (
-                  <div className="flex w-fit items-center rounded-lg border border-input">
-                    <button
-                      type="button"
-                      aria-label="Una persona menos"
-                      disabled={personas <= 1}
-                      onClick={() => setPersonas((p) => p - 1)}
-                      className="size-9 cursor-pointer text-lg font-bold disabled:opacity-40"
-                    >
-                      −
-                    </button>
-                    <b className="w-10 text-center">{personas}</b>
-                    <button
-                      type="button"
-                      aria-label="Una persona más"
-                      disabled={personas >= 6}
-                      onClick={() => setPersonas((p) => p + 1)}
-                      className="size-9 cursor-pointer text-lg font-bold disabled:opacity-40"
-                    >
-                      +
-                    </button>
-                  </div>
-                )}
-              </Field>
-              <Field label="Teléfono para avisarte" hint="Es el de tu cuenta.">
-                {(id) => (
-                  <PhoneInput
-                    id={id}
-                    value={telefono}
-                    onChange={(e) => setTelefono(e.target.value)}
-                  />
-                )}
-              </Field>
-            </div>
-            <Field
-              label="Mensaje (opcional)"
-              hint="Quien atiende lo lee antes de confirmar."
+              <Ayuda>
+                La dirección exacta se comparte al confirmarse la visita.
+              </Ayuda>
+            </Resumen>
+            <ErroresDeCampos
+              value={errorCodigo ? { "vi-codigo": errorCodigo } : {}}
             >
-              {(id) => (
-                <textarea
-                  id={id}
-                  value={mensaje}
-                  onChange={(e) => setMensaje(e.target.value)}
-                  rows={3}
-                  className="w-full resize-y rounded-lg border border-input bg-background px-3 py-2 text-base outline-none hover:border-primary focus:border-primary focus:ring-[3px] focus:ring-ring/40"
-                />
-              )}
-            </Field>
-            {necesitaCodigo && (
-              <Field
-                label="Código de confirmación"
-                hint="Tuviste 2 inasistencias: confirma cada cita nueva con el código que enviamos a tu celular (de prueba: 482913)."
-                error={errorCodigo}
-              >
-                {(id) => (
-                  <input
-                    id={id}
-                    inputMode="numeric"
-                    value={codigo}
-                    aria-invalid={!!errorCodigo}
-                    onChange={(e) => {
-                      setCodigo(e.target.value)
-                      setErrorCodigo("")
-                    }}
-                    className="h-8 w-40 rounded-lg border border-input bg-background px-3 text-sm outline-none hover:border-primary focus:border-primary focus:ring-[3px] focus:ring-ring/40 aria-invalid:border-destructive"
+              <Seccion titulo="Quién va">
+                <div className={g2}>
+                  <Field>
+                    <Label>Personas que van</Label>
+                    <div className="flex w-fit items-center rounded-lg border border-input">
+                      <button
+                        type="button"
+                        aria-label="Una persona menos"
+                        disabled={personas <= 1}
+                        onClick={() => setPersonas((p) => p - 1)}
+                        className="h-7.5 w-9 cursor-pointer font-bold disabled:opacity-40"
+                      >
+                        −
+                      </button>
+                      <b className="w-8 text-center text-sm">{personas}</b>
+                      <button
+                        type="button"
+                        aria-label="Una persona más"
+                        disabled={personas >= 6}
+                        onClick={() => setPersonas((p) => p + 1)}
+                        className="h-7.5 w-9 cursor-pointer font-bold disabled:opacity-40"
+                      >
+                        +
+                      </button>
+                    </div>
+                    <Ayuda>Contándote a ti.</Ayuda>
+                  </Field>
+                  <Campo
+                    id="vi-telefono"
+                    label="Teléfono para avisarte"
+                    ayuda="Es el de tu cuenta."
+                  >
+                    <PhoneInput
+                      id="vi-telefono"
+                      value={telefono}
+                      onChange={(e) => setTelefono(e.target.value)}
+                    />
+                  </Campo>
+                </div>
+                <Campo
+                  id="vi-mensaje"
+                  label="Mensaje"
+                  opcional
+                  ayuda="Quien atiende lo lee antes de confirmar."
+                >
+                  <Textarea
+                    id="vi-mensaje"
+                    value={mensaje}
+                    onChange={(e) => setMensaje(e.target.value)}
                   />
+                </Campo>
+                {necesitaCodigo && (
+                  <Campo
+                    id="vi-codigo"
+                    label="Código de confirmación"
+                    ayuda="Tuviste 2 inasistencias: confirma cada cita nueva con el código que enviamos a tu celular (de prueba: 482913)."
+                  >
+                    <Input
+                      id="vi-codigo"
+                      inputMode="numeric"
+                      value={codigo}
+                      aria-invalid={!!errorCodigo || undefined}
+                      aria-describedby={
+                        errorCodigo ? "vi-codigo-error" : undefined
+                      }
+                      onChange={(e) => {
+                        setCodigo(e.target.value)
+                        setErrorCodigo("")
+                      }}
+                      className="max-w-40"
+                    />
+                  </Campo>
                 )}
-              </Field>
-            )}
-            <label className="flex items-start gap-3">
+              </Seccion>
+            </ErroresDeCampos>
+            <label className="flex items-start gap-3 text-sm">
               <Checkbox
                 checked={acepta}
                 onCheckedChange={(v) => setAcepta(v === true)}
@@ -549,7 +554,7 @@ export function VisitWizard({ o }: { o: Ofertable }) {
               </span>
             </label>
             <div className="flex items-center justify-between gap-3 border-t border-border pt-5 max-sm:flex-col-reverse max-sm:items-stretch">
-              <Button variant="outline" onClick={() => setPaso(0)}>
+              <Button variant="ghost" onClick={() => setPaso(0)}>
                 ← Atrás
               </Button>
               <Button
@@ -562,8 +567,17 @@ export function VisitWizard({ o }: { o: Ofertable }) {
           </Card>
         )}
 
-        <aside className="flex flex-col gap-5 lg:sticky lg:top-6">
-          <OfertableCard o={o} />
+        <aside className="flex flex-col gap-4 lg:sticky lg:top-6">
+          <OfertableCard
+            o={o}
+            extra={[
+              ...(o.tipologias
+                ? ([["Tipología", tipologia || "—"]] as [string, string][])
+                : []),
+              ["Día", dia ? nombreCorto(dia) : "—"],
+              ["Hora", hora ? hora12(hora) : "—"],
+            ]}
+          />
           <Note
             title={
               atiendeDueno(o.id)
@@ -575,25 +589,6 @@ export function VisitWizard({ o }: { o: Ofertable }) {
               ? "El dueño la acepta, propone otra hora o la rechaza en 1 día hábil; si no responde, pasa al asesor. Te avisamos por correo y WhatsApp."
               : "Si el asesor tiene la hora libre, se confirma sola; si no, te proponemos las 3 horas libres más cercanas."}
           </Note>
-          {paso === 1 && cuando && (
-            <Card className="gap-2 p-5">
-              <h3 className="text-xl">Tu visita</h3>
-              <ul className="flex flex-col gap-1.5 font-semibold">
-                <li className="flex items-center gap-2">
-                  <CalendarDays aria-hidden className="size-4" />
-                  {dia && nombreDia(dia)}
-                </li>
-                <li className="flex items-center gap-2">
-                  <Clock aria-hidden className="size-4" />
-                  {hora && hora12(hora)}
-                </li>
-                <li className="flex items-center gap-2">
-                  <MapPin aria-hidden className="size-4" />
-                  {o.city.split(",")[0]}
-                </li>
-              </ul>
-            </Card>
-          )}
         </aside>
       </div>
     </>

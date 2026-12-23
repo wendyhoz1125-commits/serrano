@@ -11,6 +11,7 @@ import {
 } from "@/components/platform/desistimiento"
 import { useState } from "react"
 
+import { g2 } from "@/components/platform/formulario"
 import {
   BackLink,
   Banner,
@@ -154,7 +155,7 @@ function OtroPrecio({ o, onCerrar }: { o: MiOferta; onCerrar: () => void }) {
         : undefined
   return (
     <div className="flex flex-col gap-5 border-t border-border pt-5">
-      <div className="grid gap-5 md:grid-cols-2">
+      <div className={g2}>
         <Field
           label="Tu nueva oferta"
           error={error}

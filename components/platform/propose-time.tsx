@@ -4,6 +4,7 @@ import Link from "@/components/site/link"
 import { useState } from "react"
 
 import { DayPicker, HourPicker } from "@/components/platform/day-picker"
+import { Ayuda } from "@/components/platform/formulario"
 import {
   Avatar,
   BackLink,
@@ -15,6 +16,7 @@ import {
 } from "@/components/platform/parts"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
+import { Textarea } from "@/components/ui/textarea"
 import {
   horasLibres,
   hora12,
@@ -83,16 +85,18 @@ export function ProposeTime({ v: solicitud }: { v: Visita }) {
           <BackLink href="/plataforma/agenda">Volver a la agenda</BackLink>
         }
       />
-      <div className="grid items-start gap-7 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
-        <Card className="gap-6">
-          <div>
-            <h2 className="text-[24px]">Elige otro día y otra hora</h2>
-            <p className="mt-1 text-[14px]">
+      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_300px]">
+        <Card className="min-w-0 gap-5 p-5 sm:p-6">
+          <div className="flex flex-col gap-1">
+            <h2 className="text-2xl leading-tight">
+              Elige otro día y otra hora
+            </h2>
+            <p className="text-muted-foreground">
               Solo aparecen los horarios libres de tu agenda. {primero} elige si
               le sirve.
             </p>
           </div>
-          <div className="grid gap-8 md:grid-cols-[minmax(0,360px)_minmax(0,1fr)]">
+          <div className="grid gap-x-7 gap-y-5 border-t border-border pt-5 md:grid-cols-[minmax(0,340px)_minmax(0,1fr)]">
             <DayPicker value={dia} onChange={setDia} />
             <div className="flex flex-col gap-3">
               <b>
@@ -102,9 +106,7 @@ export function ProposeTime({ v: solicitud }: { v: Visita }) {
               </b>
               {dia && (
                 <>
-                  <span className="text-sm text-muted-foreground">
-                    Elige una o más horas
-                  </span>
+                  <Ayuda>Elige una o más horas</Ayuda>
                   <HourPicker
                     horas={horasLibres(dia)}
                     value={elegidas
@@ -112,9 +114,7 @@ export function ProposeTime({ v: solicitud }: { v: Visita }) {
                       .map((x) => x.hora)}
                     onToggle={alternar}
                   />
-                  <span className="text-sm text-muted-foreground">
-                    Puedes proponer hasta {MAX} horas.
-                  </span>
+                  <Ayuda>Puedes proponer hasta {MAX} horas.</Ayuda>
                 </>
               )}
               {elegidas.length > 0 && (
@@ -134,19 +134,17 @@ export function ProposeTime({ v: solicitud }: { v: Visita }) {
           </div>
           <Field label={`Mensaje para ${primero} (opcional)`}>
             {(id) => (
-              <textarea
+              <Textarea
                 id={id}
                 value={mensaje}
                 onChange={(e) => setMensaje(e.target.value)}
-                rows={3}
-                className="w-full resize-y rounded-lg border border-input bg-background px-3 py-2 text-base outline-none hover:border-primary focus:border-primary focus:ring-[3px] focus:ring-ring/40"
               />
             )}
           </Field>
           <div className="flex items-center justify-between gap-3 border-t border-border pt-5 max-sm:flex-col-reverse max-sm:items-stretch">
             <Link
               href="/plataforma/agenda"
-              className={buttonVariants({ variant: "outline" })}
+              className={buttonVariants({ variant: "ghost" })}
             >
               ← Volver
             </Link>
@@ -158,7 +156,7 @@ export function ProposeTime({ v: solicitud }: { v: Visita }) {
             </Button>
           </div>
         </Card>
-        <aside className="flex flex-col gap-5">
+        <aside className="flex flex-col gap-4 lg:sticky lg:top-6">
           <Card className="gap-3 p-5">
             <div className="flex items-center gap-3">
               <Avatar initials={v.iniciales} />

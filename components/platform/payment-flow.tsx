@@ -3,37 +3,63 @@
 import Link from "@/components/site/link"
 import { FlujoOferta } from "@/components/platform/flujo-oferta"
 import { ContactAdvisorButton } from "@/components/platform/contact-advisor-button"
-import { CreditCard, Landmark, ShieldCheck, TriangleAlert } from "lucide-react"
+import { CreditCard, ShieldCheck, TriangleAlert } from "lucide-react"
 import { useState } from "react"
 
 import {
+  AvisoErrores,
+  Campo,
+  ErroresDeCampos,
+  Field,
+  Input,
+  MoneyInput,
+  pedir,
+  PhoneInput,
+  Select,
+  useMarcas,
+  type ErroresCampos,
+} from "@/components/platform/campos"
+import {
+  Ayuda,
+  g2,
+  g3,
+  Opciones,
+  Seccion,
+  Segmentado,
+} from "@/components/platform/formulario"
+import {
   Banner,
   BackLink,
-  Field,
-  MoneyInput,
   OfertableCard,
   PageHead,
-  RadioTiles,
   ResultCard,
   GastosAgregados,
   Rows,
-  Stepper,
   Timeline,
 } from "@/components/platform/parts"
+import { Pasos } from "@/components/platform/pasos"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { Checkbox } from "@/components/ui/checkbox"
-import { Input, PhoneInput, Select } from "@/components/ui/input"
+import { Label } from "@/components/ui/input"
 import { guardarMarca, marcaPago, useCierre } from "@/lib/avance"
 import { liquidacion, type Cierre } from "@/lib/cierre"
 import { useCreditoCompra } from "@/lib/creditos"
 import { formatCOP } from "@/lib/format"
 import { PLAZOS } from "@/lib/plazos"
-import { cn } from "@/lib/utils"
 
 const pasos = ["Forma de pago", "Datos", "Listo"]
 
 type Metodo = "pse" | "tarjeta"
+
+const metodos: { value: Metodo; title: string; text: string }[] = [
+  {
+    value: "pse",
+    title: "PSE",
+    text: "Pagas desde tu cuenta bancaria.",
+  },
+  { value: "tarjeta", title: "Tarjeta", text: "Crédito o débito." },
+]
 type Etapa = "forma" | "datos" | "pasarela" | "recibido" | "fallido"
 
 /* Solo se guardan los últimos 4 dígitos: el número completo lo recibe la pasarela. */
@@ -73,8 +99,8 @@ function Resumen({ c, modo }: { c: Cierre; modo: Modo }) {
       ? c.apartado
       : c.primerPago
   return (
-    <Card className="gap-2.5 max-lg:order-first">
-      <h3 className="text-xl">Lo que pagas hoy</h3>
+    <Card className="gap-2.5 p-5 max-lg:order-first">
+      <h3 className="text-lg font-semibold">Lo que pagas hoy</h3>
       <b className="font-heading text-3xl font-semibold">{formatCOP(monto)}</b>
       <Rows
         items={[
@@ -110,12 +136,12 @@ function Seguro({ modo }: { modo: Modo }) {
   return (
     <div
       role="note"
-      className="flex gap-3 rounded-lg border-l-4 border-primary bg-accent px-4 py-3.5"
+      className="flex gap-3 rounded-lg border-l-4 border-primary bg-accent px-4 py-3 text-sm"
     >
       <ShieldCheck aria-hidden className="mt-0.5 size-5 shrink-0" />
       <div className="flex flex-col gap-0.5">
         <b>Pago seguro con pasarela de pagos</b>
-        <span className="text-[14px]">
+        <span>
           El pago lo procesa una pasarela de pagos certificada. Serrano no ve ni
           guarda los datos de tu tarjeta ni de tu cuenta, y el pago queda
           protegido{" "}
@@ -125,39 +151,6 @@ function Seguro({ modo }: { modo: Modo }) {
           .
         </span>
       </div>
-    </div>
-  )
-}
-
-function Metodos({
-  value,
-  onChange,
-}: {
-  value: Metodo
-  onChange: (m: Metodo) => void
-}) {
-  return (
-    <div className="flex flex-col gap-2.5">
-      <b>¿Cómo quieres pagar?</b>
-      <RadioTiles<Metodo>
-        label="Forma de pago"
-        value={value}
-        onChange={onChange}
-        options={[
-          {
-            value: "pse",
-            title: "PSE",
-            text: "Pagas desde tu cuenta bancaria.",
-            icon: <Landmark aria-hidden />,
-          },
-          {
-            value: "tarjeta",
-            title: "Tarjeta",
-            text: "Crédito o débito.",
-            icon: <CreditCard aria-hidden />,
-          },
-        ]}
-      />
     </div>
   )
 }
@@ -215,27 +208,65 @@ export function PaymentFlow({
   const asignado = tarjetas.reduce((s, t) => s + t.valor, 0)
   const falta = Math.max(monto - asignado, 0)
   const [valor, setValor] = useState(monto)
-  const [errorTarjeta, setErrorTarjeta] = useState("")
-  const [intentoTarjeta, setIntentoTarjeta] = useState(false)
 
   const digitos = numero.replace(/\D/g, "")
-  const tarjetaValida =
-    digitos.length >= 13 &&
-    titular.trim() &&
-    /^\d{2}\s?\/\s?\d{2}$/.test(vence) &&
-    /^\d{3,4}$/.test(cvv)
+  const pendientesTarjeta: ErroresCampos = {
+    ...(digitos.length < 13 && {
+      "pg-numero": pedir(numero, "Escribe el número completo de la tarjeta."),
+    }),
+    ...(!titular.trim() && {
+      "pg-titular": pedir(titular, "Escribe el nombre de la tarjeta."),
+    }),
+    ...(!/^\d{2}\/\d{2}$/.test(vence) && {
+      "pg-vence": pedir(vence, "Usa el formato 11/25."),
+    }),
+    ...(!/^\d{3,4}$/.test(cvv) && {
+      "pg-cvv": pedir(cvv, "Son 3 o 4 dígitos."),
+    }),
+    ...((valor <= 0 || valor > falta) && {
+      "pg-valor": `El valor debe estar entre $ 1 y ${formatCOP(falta)}.`,
+    }),
+  }
+  const tarjetaValida = !Object.keys(pendientesTarjeta).length
+  const marcasTarjeta = useMarcas(pendientesTarjeta)
+
+  const pendientes: ErroresCampos = {
+    ...(metodo === "pse" && {
+      ...(!nombres.trim() && {
+        "pg-nombres": pedir(nombres, "Escribe tus nombres."),
+      }),
+      ...(!apellidos.trim() && {
+        "pg-apellidos": pedir(apellidos, "Escribe tus apellidos."),
+      }),
+      ...(!banco && { "pg-banco": pedir(banco, "Elige tu banco.") }),
+    }),
+    ...(!doc.trim() && {
+      "pg-doc": pedir(doc, "Escribe tu número de documento."),
+    }),
+    ...(!/\S+@\S+\.\S+/.test(correo) && {
+      "pg-correo": pedir(correo, "Revisa tu correo."),
+    }),
+    ...(celular.replace(/\D/g, "").length < 10 && {
+      "pg-celular": pedir(celular, "Escribe tu celular con 10 dígitos."),
+    }),
+    ...(metodo === "tarjeta" && {
+      ...(!direccion.trim() && {
+        "pg-direccion": pedir(direccion, "Escribe la dirección."),
+      }),
+      ...(!ciudad.trim() && {
+        "pg-ciudad": pedir(ciudad, "Escribe la ciudad."),
+      }),
+    }),
+  }
+  const marcas = useMarcas(pendientes)
+  const errores = {
+    ...(metodo === "tarjeta" && falta > 0 && marcasTarjeta.errores),
+    ...marcas.errores,
+  }
 
   function agregarTarjeta() {
-    setErrorTarjeta("")
-    setIntentoTarjeta(true)
     if (!tarjetaValida) {
-      setErrorTarjeta(
-        "Completa el número, el nombre, el vencimiento y el código de seguridad."
-      )
-      return false
-    }
-    if (valor <= 0 || valor > falta) {
-      setErrorTarjeta(`El valor debe estar entre $ 1 y ${formatCOP(falta)}.`)
+      marcasTarjeta.marcar()
       return false
     }
     setTarjetas((t) => [
@@ -253,23 +284,20 @@ export function PaymentFlow({
     setVence("")
     setCvv("")
     setValor(falta - valor)
-    setIntentoTarjeta(false)
+    marcasTarjeta.limpiar()
     return true
   }
 
-  const datosPagador =
-    nombres.trim() &&
-    apellidos.trim() &&
-    doc.trim() &&
-    /\S+@\S+\.\S+/.test(correo) &&
-    celular.replace(/\D/g, "").length >= 10
-  const completoPse = datosPagador && banco
-  const completoTarjeta =
-    datosPagador &&
-    direccion.trim() &&
-    ciudad.trim() &&
-    falta === 0 &&
-    tarjetas.length > 0
+  function pagar() {
+    setIntento(true)
+    /* Si la tarjeta está llena pero no se pulsó «Agregar», se agrega sola. */
+    let asignada = metodo === "pse" || falta === 0
+    if (!asignada && (valor === falta || !tarjetaValida))
+      asignada = agregarTarjeta()
+    if (Object.keys(pendientes).length) return marcas.marcar()
+    marcas.limpiar()
+    if (asignada && acepta) setEtapa("pasarela")
+  }
 
   const stepIndex = etapa === "forma" ? 0 : etapa === "recibido" ? 2 : 1
 
@@ -283,7 +311,7 @@ export function PaymentFlow({
             <BackLink href="/plataforma/mis-ofertas">Mis ofertas</BackLink>
           }
         />
-        <Stepper steps={pasos} now={2} />
+        <Pasos pasos={pasos} paso={2} label="Pasos del pago" />
         <ResultCard title="Recibimos tu pago" chip={referencia}>
           {saldo ? (
             <>
@@ -385,7 +413,7 @@ export function PaymentFlow({
     return (
       <>
         <PageHead title={titulo} subtitle="Estás por salir de Serrano" />
-        <Stepper steps={pasos} now={1} />
+        <Pasos pasos={pasos} paso={1} label="Pasos del pago" />
         <Card className="items-center gap-3 px-8 py-10 text-center">
           <span className="flex size-[72px] items-center justify-center rounded-full bg-accent">
             <ShieldCheck aria-hidden className="size-9" />
@@ -485,7 +513,7 @@ export function PaymentFlow({
           <BackLink href="/plataforma/mis-ofertas">Mis ofertas</BackLink>
         }
       />
-      <Stepper steps={pasos} now={stepIndex} />
+      <Pasos pasos={pasos} paso={stepIndex} label="Pasos del pago" />
 
       {etapa === "fallido" && (
         <Banner tone="warn" title="No pudimos completar tu pago">
@@ -496,12 +524,12 @@ export function PaymentFlow({
         </Banner>
       )}
 
-      <div className="grid items-start gap-7 lg:grid-cols-[minmax(0,1fr)_340px]">
-        <Card className="gap-6">
+      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_300px]">
+        <Card key={stepIndex} className="step-in min-w-0 gap-5 p-5 sm:p-6">
           {etapa === "forma" || etapa === "fallido" ? (
             <>
-              <div>
-                <h2 className="text-[24px]">
+              <div className="flex flex-col gap-1">
+                <h2 className="text-2xl leading-tight">
                   {etapa === "fallido"
                     ? "Intenta de nuevo"
                     : saldo
@@ -510,7 +538,7 @@ export function PaymentFlow({
                         ? "Aparta el inmueble con el 1 %"
                         : "Paga el 10 % de tu compra"}
                 </h2>
-                <p className="mt-1 text-[14px]">
+                <p className="text-muted-foreground">
                   {etapa === "fallido"
                     ? `Tu proceso sigue abierto mientras el pago esté pendiente: te quedan 2 días hábiles del plazo de ${apartado ? "3" : "5"}. Puedes usar otro medio de pago.`
                     : saldo
@@ -520,7 +548,14 @@ export function PaymentFlow({
                         : "Ya firmaste la promesa de compraventa. Con este pago del 10 % avanzas hacia las escrituras. Puedes pagar con PSE o con tarjeta."}
                 </p>
               </div>
-              <Metodos value={metodo} onChange={setMetodo} />
+              <Seccion titulo="¿Cómo quieres pagar?">
+                <Opciones
+                  label="Forma de pago"
+                  value={metodo}
+                  onChange={setMetodo}
+                  options={metodos}
+                />
+              </Seccion>
               <div className="flex items-center justify-between gap-3 border-t border-border pt-5 max-sm:flex-col-reverse max-sm:items-stretch">
                 <ContactAdvisorButton />
                 <Button onClick={() => setEtapa("datos")}>
@@ -530,142 +565,123 @@ export function PaymentFlow({
             </>
           ) : (
             <>
-              <div>
-                <h2 className="text-[24px]">
+              <div className="flex flex-col gap-1">
+                <h2 className="text-2xl leading-tight">
                   {metodo === "pse"
                     ? "Datos para pagar con PSE"
                     : "Datos de tu tarjeta"}
                 </h2>
-                <p className="mt-1 text-[14px]">
+                <p className="text-muted-foreground">
                   {metodo === "pse"
                     ? "Son los datos que pide la pasarela de pagos para identificarte y llevarte a tu banco."
                     : "Son los datos que pide la pasarela de pagos. Los llenas en campos seguros."}
                 </p>
               </div>
-              <Metodos value={metodo} onChange={setMetodo} />
+              <ErroresDeCampos value={errores}>
+                <Field>
+                  <Label>Forma de pago</Label>
+                  <Segmentado
+                    label="Forma de pago"
+                    value={metodos.find((m) => m.value === metodo)!.title}
+                    onChange={(t) =>
+                      setMetodo(metodos.find((m) => m.title === t)!.value)
+                    }
+                    options={metodos.map((m) => m.title)}
+                  />
+                </Field>
 
-              {metodo === "tarjeta" && (
-                <section className="flex flex-col gap-3">
-                  <b>Tarjetas de este pago</b>
-                  <span className="text-[14px] text-muted-foreground">
-                    Puedes pagar con una o varias tarjetas: reparte el valor
-                    entre ellas.
-                  </span>
-                  {tarjetas.map((t, k) => (
-                    <div
-                      key={k}
-                      className="flex items-center gap-3 rounded-xl border border-border px-4 py-3"
-                    >
-                      <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-accent">
-                        <CreditCard aria-hidden className="size-5" />
-                      </span>
-                      <div className="flex min-w-0 flex-1 flex-col">
-                        <b>Tarjeta •••• {t.ultimos}</b>
-                        <span className="text-sm text-muted-foreground">
-                          {t.titular} · vence {t.vence} ·{" "}
-                          {t.cuotas.split(",")[0]}
-                        </span>
-                      </div>
-                      <b className="font-heading text-lg">
-                        {formatCOP(t.valor)}
+                {metodo === "tarjeta" && (
+                  <Seccion
+                    titulo="Tarjetas de este pago"
+                    accion={
+                      <b className="text-sm">
+                        {falta === 0 ? "Listo" : `Falta ${formatCOP(falta)}`}
                       </b>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setTarjetas((x) => x.filter((_, i) => i !== k))
-                          setValor(falta + t.valor)
-                        }}
-                        className="cursor-pointer font-semibold underline"
+                    }
+                  >
+                    {tarjetas.map((t, k) => (
+                      <div
+                        key={k}
+                        className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-border px-3.5 py-2.5 text-sm"
                       >
-                        Quitar
-                      </button>
-                    </div>
-                  ))}
-                  <div className="flex justify-between gap-3 text-[14px] text-muted-foreground">
-                    <span>
-                      Asignado {formatCOP(asignado)} de {formatCOP(monto)}
-                    </span>
-                    <b className="text-foreground">
-                      {falta === 0 ? "Listo" : `Falta ${formatCOP(falta)}`}
-                    </b>
-                  </div>
-                  <div
-                    role="progressbar"
-                    aria-valuemin={0}
-                    aria-valuemax={100}
-                    aria-valuenow={Math.round((asignado / monto) * 100)}
-                    className="h-3.5 overflow-hidden rounded-full bg-border"
-                  >
-                    <i
-                      className="block h-full bg-primary"
-                      style={{ width: `${(asignado / monto) * 100}%` }}
-                    />
-                  </div>
-                </section>
-              )}
-
-              {metodo === "tarjeta" && falta > 0 && (
-                <section className="flex flex-col gap-4">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <b>
-                      {tarjetas.length === 0
-                        ? "Tarjeta de crédito o débito"
-                        : `Tarjeta ${tarjetas.length + 1}`}
-                    </b>
-                    <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-success">
-                      <ShieldCheck aria-hidden className="size-4" /> Campos
-                      seguros de la pasarela de pagos
-                    </span>
-                  </div>
-                  <Field
-                    label="Número de la tarjeta"
-                    error={
-                      intentoTarjeta && digitos.length < 13
-                        ? "Escribe el número completo de la tarjeta."
-                        : undefined
-                    }
-                  >
-                    {(id) => (
-                      <Input
-                        id={id}
-                        inputMode="numeric"
-                        autoComplete="off"
-                        placeholder="0000 0000 0000 0000"
-                        value={numero}
-                        onChange={(e) => setNumero(e.target.value)}
-                      />
-                    )}
-                  </Field>
-                  <Field
-                    label="Nombre como aparece en la tarjeta"
-                    error={
-                      intentoTarjeta && !titular.trim()
-                        ? "Escribe el nombre de la tarjeta."
-                        : undefined
-                    }
-                  >
-                    {(id) => (
-                      <Input
-                        id={id}
-                        autoComplete="off"
-                        placeholder="Como está escrito en la tarjeta"
-                        value={titular}
-                        onChange={(e) => setTitular(e.target.value)}
-                      />
-                    )}
-                  </Field>
-                  <div className="grid gap-4 sm:grid-cols-3">
-                    <Field
-                      label="Vencimiento"
-                      error={
-                        intentoTarjeta && !/^\d{2}\/\d{2}$/.test(vence)
-                          ? "Usa el formato 11/25."
-                          : undefined
-                      }
+                        <CreditCard aria-hidden className="size-5 shrink-0" />
+                        <div className="flex min-w-44 flex-1 flex-col">
+                          <b>Tarjeta •••• {t.ultimos}</b>
+                          <span className="text-muted-foreground">
+                            {t.titular} · vence {t.vence} ·{" "}
+                            {t.cuotas.split(",")[0]}
+                          </span>
+                        </div>
+                        <b>{formatCOP(t.valor)}</b>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setTarjetas((x) => x.filter((_, i) => i !== k))
+                            setValor(falta + t.valor)
+                          }}
+                          className="cursor-pointer font-medium underline underline-offset-4"
+                        >
+                          Quitar
+                        </button>
+                      </div>
+                    ))}
+                    <div
+                      role="progressbar"
+                      aria-label="Valor asignado a tarjetas"
+                      aria-valuemin={0}
+                      aria-valuemax={100}
+                      aria-valuenow={Math.round((asignado / monto) * 100)}
+                      className="h-2 overflow-hidden rounded-full bg-border"
                     >
-                      {(id) => (
+                      <i
+                        className="block h-full bg-primary"
+                        style={{ width: `${(asignado / monto) * 100}%` }}
+                      />
+                    </div>
+                    <Ayuda>
+                      Asignado {formatCOP(asignado)} de {formatCOP(monto)}.
+                      Puedes repartir el valor entre varias tarjetas.
+                    </Ayuda>
+                  </Seccion>
+                )}
+
+                {metodo === "tarjeta" && falta > 0 && (
+                  <Seccion
+                    titulo={
+                      tarjetas.length === 0
+                        ? "Tarjeta de crédito o débito"
+                        : `Tarjeta ${tarjetas.length + 1}`
+                    }
+                    accion={
+                      <span className="inline-flex items-center gap-1.5 text-sm font-medium text-success">
+                        <ShieldCheck aria-hidden className="size-4 shrink-0" />{" "}
+                        Campos seguros de la pasarela de pagos
+                      </span>
+                    }
+                  >
+                    <div className={g3}>
+                      <Campo id="pg-numero" label="Número de la tarjeta">
                         <Input
-                          id={id}
+                          id="pg-numero"
+                          inputMode="numeric"
+                          autoComplete="off"
+                          placeholder="0000 0000 0000 0000"
+                          value={numero}
+                          onChange={(e) => setNumero(e.target.value)}
+                        />
+                      </Campo>
+                      <Campo id="pg-titular" label="Nombre en la tarjeta">
+                        <Input
+                          id="pg-titular"
+                          autoComplete="off"
+                          placeholder="Como está escrito en ella"
+                          value={titular}
+                          onChange={(e) => setTitular(e.target.value)}
+                        />
+                      </Campo>
+                      <Campo id="pg-vence" label="Vencimiento">
+                        <Input
+                          id="pg-vence"
                           inputMode="numeric"
                           autoComplete="off"
                           placeholder="MM/AA"
@@ -675,31 +691,20 @@ export function PaymentFlow({
                             setVence(formatoVence(e.target.value))
                           }
                         />
-                      )}
-                    </Field>
-                    <Field
-                      label="Código de seguridad"
-                      error={
-                        intentoTarjeta && !/^\d{3,4}$/.test(cvv)
-                          ? "3 o 4 dígitos."
-                          : undefined
-                      }
-                    >
-                      {(id) => (
+                      </Campo>
+                      <Campo id="pg-cvv" label="Código de seguridad">
                         <Input
-                          id={id}
+                          id="pg-cvv"
                           inputMode="numeric"
                           autoComplete="off"
                           placeholder="3 o 4 dígitos"
                           value={cvv}
                           onChange={(e) => setCvv(e.target.value)}
                         />
-                      )}
-                    </Field>
-                    <Field label="Cuotas">
-                      {(id) => (
+                      </Campo>
+                      <Campo id="pg-cuotas" label="Cuotas">
                         <Select
-                          id={id}
+                          id="pg-cuotas"
                           value={cuotas}
                           onChange={(e) => setCuotas(e.target.value)}
                         >
@@ -708,70 +713,51 @@ export function PaymentFlow({
                           <option>6 cuotas</option>
                           <option>12 cuotas</option>
                         </Select>
-                      )}
-                    </Field>
-                  </div>
-                  <Field
-                    label="Valor a pagar con esta tarjeta"
-                    hint="Es lo que falta por asignar."
-                    error={
-                      errorTarjeta.startsWith("El valor")
-                        ? errorTarjeta
-                        : undefined
-                    }
-                  >
-                    {(id) => (
-                      <MoneyInput id={id} value={valor} onChange={setValor} />
-                    )}
-                  </Field>
-                  <Button
-                    variant="outline"
-                    className="w-fit"
-                    onClick={agregarTarjeta}
-                  >
-                    Agregar esta tarjeta
-                  </Button>
-                  {errorTarjeta && !errorTarjeta.startsWith("El valor") && (
-                    <p
-                      role="alert"
-                      className="flex items-center gap-2 font-semibold text-destructive"
+                      </Campo>
+                      <Campo id="pg-valor" label="Valor con esta tarjeta">
+                        <MoneyInput
+                          id="pg-valor"
+                          value={valor}
+                          onChange={setValor}
+                        />
+                      </Campo>
+                    </div>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="self-start"
+                      onClick={agregarTarjeta}
                     >
-                      <TriangleAlert aria-hidden className="size-4" />
-                      {errorTarjeta}
-                    </p>
-                  )}
-                </section>
-              )}
-
-              <section className="flex flex-col gap-4">
-                <b>{metodo === "pse" ? "Tus datos" : "Datos del titular"}</b>
-                {metodo === "pse" && (
-                  <div className="grid gap-4 sm:grid-cols-2">
-                    <Field label="Nombres">
-                      {(id) => (
-                        <Input
-                          id={id}
-                          value={nombres}
-                          onChange={(e) => setNombres(e.target.value)}
-                        />
-                      )}
-                    </Field>
-                    <Field label="Apellidos">
-                      {(id) => (
-                        <Input
-                          id={id}
-                          value={apellidos}
-                          onChange={(e) => setApellidos(e.target.value)}
-                        />
-                      )}
-                    </Field>
-                  </div>
+                      Agregar esta tarjeta
+                    </Button>
+                  </Seccion>
                 )}
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <Field label="Tipo de documento">
-                    {(id) => (
+
+                <Seccion
+                  titulo={metodo === "pse" ? "Tus datos" : "Datos del titular"}
+                >
+                  <div className={g3}>
+                    {metodo === "pse" && (
+                      <>
+                        <Campo id="pg-nombres" label="Nombres">
+                          <Input
+                            id="pg-nombres"
+                            value={nombres}
+                            onChange={(e) => setNombres(e.target.value)}
+                          />
+                        </Campo>
+                        <Campo id="pg-apellidos" label="Apellidos">
+                          <Input
+                            id="pg-apellidos"
+                            value={apellidos}
+                            onChange={(e) => setApellidos(e.target.value)}
+                          />
+                        </Campo>
+                      </>
+                    )}
+                    <Campo id="pg-tipodoc" label="Tipo de documento">
                       <Select
-                        id={id}
+                        id="pg-tipodoc"
                         value={tipoDoc}
                         onChange={(e) => setTipoDoc(e.target.value)}
                       >
@@ -779,164 +765,95 @@ export function PaymentFlow({
                           <option key={t}>{t}</option>
                         ))}
                       </Select>
-                    )}
-                  </Field>
-                  <Field
-                    label="Número de documento"
-                    error={
-                      intento && !doc.trim()
-                        ? "Escribe tu número de documento."
-                        : undefined
-                    }
-                  >
-                    {(id) => (
+                    </Campo>
+                    <Campo id="pg-doc" label="Número de documento">
                       <Input
-                        id={id}
+                        id="pg-doc"
                         inputMode="numeric"
                         placeholder="Solo números"
                         value={doc}
                         onChange={(e) => setDoc(e.target.value)}
-                        aria-invalid={(intento && !doc.trim()) || undefined}
                       />
-                    )}
-                  </Field>
-                </div>
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <Field
-                    label="Correo electrónico"
-                    hint="Aquí te llega el comprobante."
-                    error={
-                      intento && !/\S+@\S+\.\S+/.test(correo)
-                        ? "Revisa tu correo."
-                        : undefined
-                    }
-                  >
-                    {(id) => (
+                    </Campo>
+                    <Campo
+                      id="pg-correo"
+                      label="Correo electrónico"
+                      ayuda="Aquí te llega el comprobante."
+                    >
                       <Input
-                        id={id}
+                        id="pg-correo"
                         type="email"
                         value={correo}
                         onChange={(e) => setCorreo(e.target.value)}
                       />
-                    )}
-                  </Field>
-                  <Field
-                    label="Celular"
-                    error={
-                      intento && celular.replace(/\D/g, "").length < 10
-                        ? "Escribe tu celular con 10 dígitos."
-                        : undefined
-                    }
-                  >
-                    {(id) => (
+                    </Campo>
+                    <Campo id="pg-celular" label="Celular">
                       <PhoneInput
-                        id={id}
+                        id="pg-celular"
                         placeholder="300 000 0000"
                         value={celular}
                         onChange={(e) => setCelular(e.target.value)}
                       />
+                    </Campo>
+                    {metodo === "tarjeta" && (
+                      <>
+                        <Campo
+                          id="pg-direccion"
+                          label="Dirección de facturación"
+                        >
+                          <Input
+                            id="pg-direccion"
+                            placeholder="Calle, carrera y número"
+                            value={direccion}
+                            onChange={(e) => setDireccion(e.target.value)}
+                          />
+                        </Campo>
+                        <Campo id="pg-ciudad" label="Ciudad">
+                          <Input
+                            id="pg-ciudad"
+                            value={ciudad}
+                            onChange={(e) => setCiudad(e.target.value)}
+                          />
+                        </Campo>
+                      </>
                     )}
-                  </Field>
-                </div>
-                {metodo === "tarjeta" && (
-                  <div className="grid gap-4 sm:grid-cols-2">
-                    <Field
-                      label="Dirección de facturación"
-                      error={
-                        intento && !direccion.trim()
-                          ? "Escribe la dirección."
-                          : undefined
-                      }
-                    >
-                      {(id) => (
-                        <Input
-                          id={id}
-                          placeholder="Calle, carrera y número"
-                          value={direccion}
-                          onChange={(e) => setDireccion(e.target.value)}
-                        />
-                      )}
-                    </Field>
-                    <Field
-                      label="Ciudad"
-                      error={
-                        intento && !ciudad.trim()
-                          ? "Escribe la ciudad."
-                          : undefined
-                      }
-                    >
-                      {(id) => (
-                        <Input
-                          id={id}
-                          value={ciudad}
-                          onChange={(e) => setCiudad(e.target.value)}
-                        />
-                      )}
-                    </Field>
                   </div>
-                )}
+                </Seccion>
+
                 {metodo === "pse" && (
-                  <div className="grid gap-4 sm:grid-cols-2">
-                    <div
-                      role="radiogroup"
-                      aria-label="Tipo de persona"
-                      className="flex flex-col gap-1.5"
-                    >
-                      <span className="font-semibold">Tipo de persona</span>
-                      <div className="inline-flex w-fit overflow-hidden rounded-lg border-2 border-input">
-                        {(["Natural", "Jurídica"] as const).map((p) => (
-                          <button
-                            key={p}
-                            type="button"
-                            role="radio"
-                            aria-checked={persona === p}
-                            onClick={() => setPersona(p)}
-                            className={cn(
-                              "cursor-pointer px-4 py-1.5 font-semibold",
-                              persona === p
-                                ? "bg-primary text-primary-foreground"
-                                : "bg-background"
-                            )}
-                          >
-                            {p}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                    <Field
-                      label="Banco"
-                      error={intento && !banco ? "Elige tu banco." : undefined}
-                    >
-                      {(id) => (
+                  <Seccion titulo="Tu banco">
+                    <div className={g2}>
+                      <Field>
+                        <Label>Tipo de persona</Label>
+                        <Segmentado
+                          label="Tipo de persona"
+                          value={persona}
+                          onChange={setPersona}
+                          options={["Natural", "Jurídica"]}
+                        />
+                      </Field>
+                      <Campo
+                        id="pg-banco"
+                        label="Banco"
+                        ayuda="Al continuar te llevamos a su página para que autorices el pago. Luego vuelves aquí."
+                      >
                         <Select
-                          id={id}
+                          id="pg-banco"
                           value={banco}
                           onChange={(e) => setBanco(e.target.value)}
-                          aria-invalid={(intento && !banco) || undefined}
                         >
                           <option value="">Selecciona tu banco</option>
                           <option>Banco de ejemplo A</option>
                           <option>Banco de ejemplo B</option>
                           <option>Banco de ejemplo C</option>
                         </Select>
-                      )}
-                    </Field>
-                  </div>
+                      </Campo>
+                    </div>
+                  </Seccion>
                 )}
-              </section>
+              </ErroresDeCampos>
 
-              {metodo === "pse" && (
-                <div
-                  role="note"
-                  className="rounded-lg border-l-4 border-primary bg-accent px-4 py-3.5 text-[14px]"
-                >
-                  <b>Termina en el sitio de tu banco.</b> Al continuar te
-                  llevamos a la página de tu banco para que autorices el pago.
-                  Luego vuelves aquí.
-                </div>
-              )}
-
-              <label className="flex items-start gap-3">
+              <label className="flex items-start gap-3 border-t border-border pt-5 text-sm">
                 <Checkbox
                   checked={acepta}
                   onCheckedChange={(v) => setAcepta(v === true)}
@@ -959,60 +876,40 @@ export function PaymentFlow({
                 </span>
               </label>
 
+              <AvisoErrores errores={errores} />
+              {intento &&
+                metodo === "tarjeta" &&
+                falta > 0 &&
+                tarjetaValida && (
+                  <p
+                    role="alert"
+                    className="flex items-center gap-2 font-semibold text-destructive"
+                  >
+                    <TriangleAlert aria-hidden className="size-4" />
+                    Falta asignar {formatCOP(falta)} a una tarjeta.
+                  </p>
+                )}
+              {intento && !acepta && (
+                <p
+                  role="alert"
+                  className="flex items-center gap-2 font-semibold text-destructive"
+                >
+                  <TriangleAlert aria-hidden className="size-4" />
+                  Marca la casilla de condiciones para continuar.
+                </p>
+              )}
+
               <div className="flex items-center justify-between gap-3 border-t border-border pt-5 max-sm:flex-col-reverse max-sm:items-stretch">
-                <Button variant="outline" onClick={() => setEtapa("forma")}>
+                <Button variant="ghost" onClick={() => setEtapa("forma")}>
                   ← Atrás
                 </Button>
-                <Button
-                  onClick={() => {
-                    setIntento(true)
-                    if (!acepta) return
-                    if (metodo === "pse") {
-                      if (completoPse) setEtapa("pasarela")
-                      return
-                    }
-                    /* Si la tarjeta está llena pero no se pulsó «Agregar», se agrega sola. */
-                    let ok = falta === 0 && tarjetas.length > 0
-                    if (!ok && falta > 0 && tarjetaValida && valor === falta)
-                      ok = agregarTarjeta()
-                    if (ok && datosPagador && direccion.trim() && ciudad.trim())
-                      setEtapa("pasarela")
-                  }}
-                >
-                  Ir a pagar {formatCOP(monto)}
-                </Button>
+                <Button onClick={pagar}>Ir a pagar {formatCOP(monto)}</Button>
               </div>
-              {intento && (
-                <>
-                  {!acepta && (
-                    <p
-                      role="alert"
-                      className="flex items-center gap-2 font-semibold text-destructive"
-                    >
-                      <TriangleAlert aria-hidden className="size-4" />
-                      Marca la casilla de condiciones para continuar.
-                    </p>
-                  )}
-                  {acepta &&
-                    !(metodo === "pse" ? completoPse : completoTarjeta) &&
-                    !(metodo === "tarjeta" && tarjetaValida && falta > 0) && (
-                      <p
-                        role="alert"
-                        className="flex items-center gap-2 font-semibold text-destructive"
-                      >
-                        <TriangleAlert aria-hidden className="size-4" />
-                        {metodo === "tarjeta" && falta > 0
-                          ? `Falta asignar ${formatCOP(falta)} a una tarjeta.`
-                          : "Revisa los campos marcados."}
-                      </p>
-                    )}
-                </>
-              )}
             </>
           )}
         </Card>
 
-        <aside className="flex flex-col gap-5 max-lg:contents lg:sticky lg:top-6">
+        <aside className="flex flex-col gap-4 max-lg:contents lg:sticky lg:top-6">
           <Resumen c={c} modo={modo} />
           <Seguro modo={modo} />
           {etapa !== "forma" && (
