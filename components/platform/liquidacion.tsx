@@ -5,6 +5,7 @@ import { useState } from "react"
 import {
   BackLink,
   Banner,
+  GastosAgregados,
   Note,
   OfertableCard,
   PageHead,
@@ -171,12 +172,11 @@ function PantallaCostos({
             <>
               <div>
                 <h2 className="text-[24px]">Pagas tú</h2>
-                <Rows
-                  items={[
-                    ...pesos(l.comprador),
-                    ["Total a pagar", formatCOP(l.aPagar)],
-                  ]}
-                />
+                <Rows items={pesos(l.comprador)} />
+                <GastosAgregados filas={l.gastos.comprador.filas} />
+                <div className="border-t border-border">
+                  <Rows items={[["Total a pagar", formatCOP(l.aPagar)]]} />
+                </div>
               </div>
               {v.credito > 0 && (
                 <Note title={`Tu crédito: ${formatCOP(v.credito)}`}>
@@ -187,6 +187,7 @@ function PantallaCostos({
               <div>
                 <h2 className="text-[24px]">Paga el vendedor</h2>
                 <Rows items={pesos(l.vendedor)} />
+                <GastosAgregados filas={l.gastos.vendedor.filas} />
               </div>
             </>
           ) : (
@@ -199,13 +200,16 @@ function PantallaCostos({
                     ...l.vendedor.map(
                       ([k, n]) => [k, `− ${formatCOP(n)}`] as [string, string]
                     ),
-                    ...filasGiro(v, l.giro),
                   ]}
                 />
+                <GastosAgregados filas={l.gastos.vendedor.filas} descuento />
+                <div className="border-t border-border">
+                  <Rows items={filasGiro(v, l.giro)} />
+                </div>
               </div>
               <div>
-                <h2 className="text-[24px]">Paga el comprador</h2>
-                <Rows items={pesos(l.comprador.slice(1))} />
+                <h2 className="text-[24px]">Gastos agregados del comprador</h2>
+                <Rows items={pesos(l.gastos.comprador.filas)} />
               </div>
             </>
           )}

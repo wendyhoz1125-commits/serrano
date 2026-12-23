@@ -15,6 +15,7 @@ import {
   PageHead,
   RadioTiles,
   ResultCard,
+  GastosAgregados,
   Rows,
   Stepper,
   Timeline,
@@ -90,6 +91,7 @@ function Resumen({ c, modo }: { c: Cierre; modo: Modo }) {
           ["Costo del pago", "$ 0"],
         ]}
       />
+      {saldo && <GastosAgregados filas={l.gastos.comprador.filas} />}
       <span className="text-sm text-muted-foreground">
         {saldo
           ? c.credito

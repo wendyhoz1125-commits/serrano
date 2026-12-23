@@ -22,18 +22,27 @@ import { useEffect, useRef, useState } from "react"
 
 import { Photo } from "@/components/photo"
 import {
-  BackLink,
+  atributosError,
+  AvisoErrores,
+  ErrorCampo,
+  ErroresDeCampos,
+  Field,
+  Input,
   MoneyInput,
-  Opcional,
-  PageHead,
-} from "@/components/platform/parts"
+  pedir,
+  Select,
+  useMarcas,
+  useAtributosError,
+  type ErroresCampos,
+} from "@/components/platform/campos"
+import { BackLink, Opcional, PageHead } from "@/components/platform/parts"
 import { conIdentidad } from "@/components/site/access-modal"
 import { Badge } from "@/components/ui/badge"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { Checkbox } from "@/components/ui/checkbox"
-import { Field, Input, Label, Select } from "@/components/ui/input"
-import { COMISIONES, NOTARIALES, RETENCION } from "@/lib/gastos"
+import { Label } from "@/components/ui/input"
+import { COMISIONES } from "@/lib/gastos"
 import { ContactAdvisorButton } from "@/components/platform/contact-advisor-button"
 import { PublicarFinal } from "@/components/platform/publicar-final"
 import { PedirFotos } from "@/components/platform/sesion-fotos"
@@ -49,13 +58,13 @@ import {
   zonaDe,
 } from "@/lib/publicar"
 import { crearPub } from "@/lib/publicaciones"
-import { leerSesion, useTipoCliente } from "@/lib/session"
+import { useTipoCliente } from "@/lib/session"
 import { cn } from "@/lib/utils"
 
 const pasos = [
   "Inmueble",
   "Precio y disponibilidad",
-  "Contacto y propietario",
+  "Propietario",
   "Documentos y fotos",
   "Resumen",
 ]
@@ -145,11 +154,16 @@ export function Contador({
   onChange: (n: number) => void
   label: string
 }) {
+  const error = useAtributosError(id)
   return (
     <div
       role="group"
       aria-labelledby={id}
-      className="flex h-9 items-center overflow-hidden rounded-lg border border-input bg-background"
+      aria-describedby={error["aria-describedby"]}
+      className={cn(
+        "flex h-9 items-center overflow-hidden rounded-lg border border-input bg-background",
+        error["aria-invalid"] && "border-destructive"
+      )}
     >
       <button
         type="button"
@@ -280,7 +294,6 @@ export function CrearInmueble({
   const [enviado, setEnviado] = useState(false)
   /* Número con el que quedó guardada la publicación nueva. */
   const [idNueva, setIdNueva] = useState("")
-  const [error, setError] = useState("")
 
   // 1 · Información del inmueble
   const [matricula, setMatricula] = useState(editar ? "300-999999" : "")
@@ -325,11 +338,7 @@ export function CrearInmueble({
   const [atiendeVisitas, setAtiendeVisitas] = useState<"Sí" | "No">("Sí")
   const [quiereAsesor, setQuiereAsesor] = useState<"Sí" | "No">("No")
 
-  // 3 · Contacto y propietario
-  const [nombreC, setNombreC] = useState("")
-  const [apellidoC, setApellidoC] = useState("")
-  const [correoC, setCorreoC] = useState(() => leerSesion().correo)
-  const [telC, setTelC] = useState("")
+  // 3 · Propietario. Los datos de contacto salen de la cuenta: no se piden ni se muestran.
   const [observ, setObserv] = useState("")
   const [refirmado, setRefirmado] = useState(false)
   /* Lo que había al abrir: al editar se compara para saber qué cambió. */
@@ -353,7 +362,6 @@ export function CrearInmueble({
       setRechazos((r) => ({ ...r, [titulo]: (r[titulo] ?? 0) + 1 }))
     setSubidos((s) => ({ ...s, [titulo]: f.name }))
     setArchivos((a) => ({ ...a, [titulo]: f }))
-    setError("")
   }
   function descargar(titulo: string, nombre: string) {
     const blob =
@@ -433,10 +441,7 @@ export function CrearInmueble({
       ? ([["Canon", formatCOP(canon)]] as [string, string][])
       : []),
   ]
-  const datosContacto: [string, string][] = [
-    ["Contacto", `${nombreC} ${apellidoC}`.trim() || "—"],
-    ["Correo", correoC || "—"],
-    ["Teléfono", telC || "—"],
+  const datosPropietario: [string, string][] = [
     ["Propietario", ["Tú", ...nombresOtros].join(", ")],
   ]
   const datosDocs: [string, string][] = [
@@ -451,69 +456,86 @@ export function CrearInmueble({
     ["Fotógrafo", sesion ? `Pedido ${textoSesion(sesion)}` : "No"],
   ]
 
-  function validar(): string {
+  /* Todo lo que falta en el paso, por campo: así cada uno se marca en su sitio. */
+  function revisar(): ErroresCampos {
+    const e: ErroresCampos = {}
     if (paso === 0) {
       if (matricula.trim().length < 5)
-        return "Escribe la matrícula inmobiliaria."
-      if (duplicada)
-        return "Este inmueble ya tiene un anuncio activo. Si el otro anuncio no es tuyo, pide que un asesor lo revise."
-      if (barrio.trim().length < 2) return "Escribe el barrio."
+        e["ci-matricula"] = pedir(matricula, "Escribe la matrícula completa.")
+      else if (duplicada) e["ci-matricula"] = ""
+      if (barrio.trim().length < 2)
+        e["ci-barrio"] = pedir(barrio, "Escribe el barrio.")
       if (esApto && conjunto.trim().length < 2)
-        return "Escribe el nombre del conjunto o edificio."
-      if (direccion.trim().length < 5) return "Escribe la dirección."
-      if (numero.trim().length < 1) return "Escribe el número del inmueble."
+        e["ci-conjunto"] = pedir(
+          conjunto,
+          "Escribe el nombre del conjunto o edificio."
+        )
+      if (numero.trim().length < 1)
+        e["ci-numero"] = pedir(numero, "Escribe el número del inmueble.")
+      if (direccion.trim().length < 5)
+        e["ci-direccion"] = pedir(direccion, "Escribe la dirección completa.")
       if (esLote) {
-        if (!(Number(areaL) > 0)) return "Escribe el área del lote en m²."
+        if (!(Number(areaL) > 0))
+          e["ci-al"] = pedir(areaL, "Escribe el área del lote en m².")
       } else {
-        if (!(Number(areaC) > 0)) return "Escribe el área construida en m²."
-        if (!(Number(anio) >= 1900 && Number(anio) <= AÑO_ACTUAL))
-          return `Escribe un año de construcción entre 1900 y ${AÑO_ACTUAL}.`
+        if (!(Number(areaC) > 0))
+          e["ci-ac"] = pedir(areaC, "Escribe el área construida en m².")
         if ((esCasa || esApto) && hab < 1)
-          return "Indica cuántas habitaciones tiene."
-        if (banos < 1) return "Indica cuántos baños tiene."
+          e["ci-hab"] = "Campo obligatorio. Indica cuántas habitaciones tiene."
+        if (banos < 1)
+          e["ci-banos"] = "Campo obligatorio. Indica cuántos baños tiene."
+        if (!(Number(anio) >= 1900 && Number(anio) <= AÑO_ACTUAL))
+          e["ci-anio"] = pedir(
+            anio,
+            `Escribe un año entre 1900 y ${AÑO_ACTUAL}.`
+          )
       }
     }
     if (paso === 1) {
-      if (!(venta > 0)) return "Escribe el precio de venta."
-      if (mayor !== "" && pedida < minima)
-        return `La comisión no puede ser menor a ${pct(minima)} %.`
-      if (mayor !== "" && pedida > 0.2)
-        return "La comisión no puede ser mayor a 20 %."
+      if (!(venta > 0))
+        e["ci-venta"] = "Campo obligatorio. Escribe el precio de venta."
+      if (mayor !== "" && !(pedida >= minima))
+        e["ci-mayor"] = `La comisión no puede ser menor a ${pct(minima)} %.`
+      else if (mayor !== "" && pedida > 0.2)
+        e["ci-mayor"] = "La comisión no puede ser mayor a 20 %."
     }
     if (paso === 2) {
-      if (nombreC.trim().length < 2) return "Escribe tu nombre."
-      if (apellidoC.trim().length < 2) return "Escribe tu apellido."
-      if (!correoValido(correoC))
-        return "Escribe tu correo: ahí te enviamos el contrato."
-      if (telC.replace(/\D/g, "").length < 7) return "Escribe tu teléfono."
-      if (
-        masDuenos === "Sí" &&
-        otros.some(
-          (o) =>
-            o.nombre.trim().length < 2 ||
-            o.doc.replace(/\D/g, "").length < 5 ||
-            !correoValido(o.correo)
+      if (masDuenos === "Sí")
+        otros.forEach((o, k) => {
+          if (o.nombre.trim().length < 2)
+            e[`ci-on${k}`] = pedir(o.nombre, "Escribe el nombre completo.")
+          if (o.doc.replace(/\D/g, "").length < 5)
+            e[`ci-od${k}`] = pedir(
+              o.doc,
+              "Escribe el documento, de al menos 5 números."
+            )
+          if (!correoValido(o.correo))
+            e[`ci-oc${k}`] = pedir(
+              o.correo,
+              "Escribe un correo válido, por ejemplo nombre@correo.com."
+            )
+        })
+    }
+    if (paso === 3)
+      for (const t of docsInmueble) {
+        if (!subidos[t]) e[t] = "Documento obligatorio. Súbelo para continuar."
+        /* El motivo del rechazo ya se lee en la fila. */
+        else if (
+          resultados[t]?.estado === "bloqueado" ||
+          resultados[t]?.estado === "rechazado"
         )
-      )
-        return "Escribe el nombre, el documento y el correo de cada propietario."
-    }
-    if (paso === 3) {
-      const falta = docsInmueble.filter((t) => !subidos[t])
-      if (falta.length)
-        return `Para enviar, sube todos los documentos. Faltan ${falta.length}.`
-      if (docsInmueble.some((t) => resultados[t]?.estado === "bloqueado"))
-        return "Con embargo, demanda o extinción de dominio no se puede publicar."
-      if (docsInmueble.some((t) => resultados[t]?.estado === "rechazado"))
-        return "Cambia los documentos marcados: no pasaron la validación."
-    }
-    if (paso === 4 && !declaro) return "Marca la declaración para enviar."
-    return ""
+          e[t] = ""
+      }
+    if (paso === 4 && !declaro)
+      e["ci-declaro"] = "Campo obligatorio. Marca la declaración para enviar."
+    return e
   }
+  const pendientes = revisar()
+  const { errores, marcar, limpiar } = useMarcas(pendientes)
 
   function continuar() {
-    const e = validar()
-    setError(e)
-    if (e) return
+    if (Object.keys(pendientes).length) return marcar()
+    limpiar()
     if (paso === 4)
       conIdentidad(() => {
         if (!editar)
@@ -533,7 +555,7 @@ export function CrearInmueble({
                     titulo: "Financiera y disponibilidad",
                     items: datosPrecio,
                   },
-                  { titulo: "Contacto y propietario", items: datosContacto },
+                  { titulo: "Propietario", items: datosPropietario },
                   { titulo: "Documentos y fotografías", items: datosDocs },
                 ],
               },
@@ -546,7 +568,7 @@ export function CrearInmueble({
   }
 
   function ir(p: number) {
-    setError("")
+    limpiar()
     setPaso(p)
   }
 
@@ -701,15 +723,19 @@ export function CrearInmueble({
     return (
       <div
         key={id}
+        data-campo-error={id in errores ? id : undefined}
         className="flex flex-wrap items-center gap-4 border-t border-border py-4 first:border-t-0"
       >
         <span
           className={cn(
             "flex size-11 shrink-0 items-center justify-center rounded-full bg-accent",
-            archivo && "bg-success text-background"
+            archivo && "bg-success text-background",
+            id in errores && "bg-destructive text-background"
           )}
         >
-          {archivo ? (
+          {id in errores ? (
+            <TriangleAlert aria-hidden className="size-5" />
+          ) : archivo ? (
             <Check aria-hidden className="size-5" strokeWidth={3} />
           ) : (
             <FileText aria-hidden className="size-5" />
@@ -718,6 +744,7 @@ export function CrearInmueble({
         <div className="flex min-w-0 flex-1 basis-56 flex-col gap-0.5">
           <b>{t}</b>
           <span className="text-muted-foreground">{archivo ?? d}</span>
+          <ErrorCampo id={id} />
           {archivo && resultados[id]?.estado === "ok" && (
             <span className="text-[14px] font-semibold text-success">
               Validado: cumple
@@ -792,7 +819,8 @@ export function CrearInmueble({
           className={cn(
             buttonVariants({ variant: "outline" }),
             "cursor-pointer",
-            archivo && "@max-[559px]:hidden"
+            archivo && "@max-[559px]:hidden",
+            id in errores && "border-destructive"
           )}
         >
           {archivo ? "Cambiar" : "Subir"}
@@ -801,6 +829,7 @@ export function CrearInmueble({
             accept=".pdf,image/jpeg,image/png"
             className="sr-only"
             aria-label={`${archivo ? "Cambiar" : "Subir"} ${t}`}
+            {...atributosError(errores, id)}
             onChange={(e) => elegirArchivo(id, e.target.files?.[0])}
           />
         </label>
@@ -819,7 +848,7 @@ export function CrearInmueble({
         </p>
       </div>
 
-      <Field>
+      <Field campo="ci-matricula">
         <Label htmlFor="ci-matricula">Matrícula inmobiliaria</Label>
         <Input
           id="ci-matricula"
@@ -916,7 +945,7 @@ export function CrearInmueble({
             onChange={(e) => setComuna(e.target.value)}
           />
         </Field>
-        <Field>
+        <Field campo="ci-barrio">
           <Label htmlFor="ci-barrio">Barrio</Label>
           <Input
             id="ci-barrio"
@@ -925,7 +954,7 @@ export function CrearInmueble({
             onChange={(e) => setBarrio(e.target.value)}
           />
         </Field>
-        <Field className="sm:col-span-2">
+        <Field campo="ci-conjunto">
           <Label htmlFor="ci-conjunto">
             Nombre del conjunto
             {!esApto && <Opcional />}
@@ -936,7 +965,7 @@ export function CrearInmueble({
             onChange={(e) => setConjunto(e.target.value)}
           />
         </Field>
-        <Field>
+        <Field campo="ci-numero">
           <Label htmlFor="ci-numero">Número del inmueble</Label>
           <Input
             id="ci-numero"
@@ -945,7 +974,7 @@ export function CrearInmueble({
             onChange={(e) => setNumero(e.target.value)}
           />
         </Field>
-        <Field className="sm:col-span-3">
+        <Field campo="ci-direccion">
           <Label htmlFor="ci-direccion">Dirección</Label>
           <Input
             id="ci-direccion"
@@ -1034,7 +1063,7 @@ export function CrearInmueble({
                 onChange={(e) => setAreaP(e.target.value.replace(/\D/g, ""))}
               />
             </Field>
-            <Field>
+            <Field campo="ci-ac">
               <Label htmlFor="ci-ac">Área construida (m²)</Label>
               <Input
                 id="ci-ac"
@@ -1045,7 +1074,7 @@ export function CrearInmueble({
             </Field>
           </>
         )}
-        <Field>
+        <Field campo="ci-al">
           <Label htmlFor="ci-al">
             Área del lote (m²)
             {!esLote && <Opcional />}
@@ -1058,7 +1087,7 @@ export function CrearInmueble({
           />
         </Field>
         {(esCasa || esApto) && (
-          <Field>
+          <Field campo="ci-hab">
             <Label id="ci-hab">Habitaciones</Label>
             <Contador
               id="ci-hab"
@@ -1070,7 +1099,7 @@ export function CrearInmueble({
         )}
         {!esLote && (
           <>
-            <Field>
+            <Field campo="ci-banos">
               <Label id="ci-banos">Baños</Label>
               <Contador
                 id="ci-banos"
@@ -1097,7 +1126,7 @@ export function CrearInmueble({
                 options={["Sí", "No"] as const}
               />
             </Field>
-            <Field>
+            <Field campo="ci-anio">
               <Label htmlFor="ci-anio">Año de construcción</Label>
               <Input
                 id="ci-anio"
@@ -1152,7 +1181,7 @@ export function CrearInmueble({
       <div className="flex flex-col gap-4">
         <b className="text-lg">Información financiera</b>
         <div className={g2}>
-          <Field>
+          <Field campo="ci-venta">
             <Label htmlFor="ci-venta">Precio de venta</Label>
             <MoneyInput id="ci-venta" value={venta} onChange={setVenta} />
             <Ayuda>En pesos colombianos.</Ayuda>
@@ -1173,36 +1202,6 @@ export function CrearInmueble({
                 <option key={o}>{o}</option>
               ))}
             </Select>
-          </Field>
-          <Field>
-            <Label htmlFor="ci-notariales">
-              Gastos notariales (escrituración y papeleo), {pct(NOTARIALES / 2)}{" "}
-              %
-            </Label>
-            <output
-              id="ci-notariales"
-              className="flex min-h-10 w-full items-center rounded-lg bg-muted px-3 text-base font-medium"
-            >
-              {formatCOP(Math.round(venta * (NOTARIALES / 2)))}
-            </output>
-            <Ayuda>
-              Es la mitad del {pct(NOTARIALES)} % total. La otra mitad la paga
-              el comprador.
-            </Ayuda>
-          </Field>
-          <Field>
-            <Label htmlFor="ci-retencion">
-              Retención en la fuente, {pct(RETENCION)} %
-            </Label>
-            <output
-              id="ci-retencion"
-              className="flex min-h-10 w-full items-center rounded-lg bg-muted px-3 text-base font-medium"
-            >
-              {formatCOP(Math.round(venta * RETENCION))}
-            </output>
-            <Ayuda>
-              La paga el vendedor y es un anticipo de su impuesto de renta.
-            </Ayuda>
           </Field>
           {!libre && (
             <>
@@ -1251,13 +1250,12 @@ export function CrearInmueble({
               {formatCOP(Math.round(venta * minima))}
             </output>
             <Ayuda>
-              Por ser{" "}
-              {tipoCuenta} y
-              estar en zona {zonaInmueble === "rural" ? "rural" : "urbana"}. Se
-              cobra al firmar la escritura de venta.
+              Por ser {tipoCuenta} y estar en zona{" "}
+              {zonaInmueble === "rural" ? "rural" : "urbana"}. Se cobra al
+              firmar la escritura de venta.
             </Ayuda>
           </Field>
-          <Field>
+          <Field campo="ci-mayor">
             <Label htmlFor="ci-mayor">
               Ofrecer una comisión mayor, en %
               <Opcional />
@@ -1353,66 +1351,20 @@ export function CrearInmueble({
       </div>
     </div>,
 
-    /* 3 · Contacto y propietario */
+    /* 3 · Propietario */
     <div key="2" className="flex flex-col gap-[22px]">
       <div className="flex flex-col gap-1">
-        <h2 className="text-[26px] leading-tight">Contacto y propietario</h2>
+        <h2 className="text-[26px] leading-tight">Propietario</h2>
         <p className="text-muted-foreground">
-          Con estos datos te avisamos y te enviamos el contrato.
+          Te avisamos y te enviamos el contrato al correo de tu cuenta.
         </p>
       </div>
 
-      <div className="flex flex-col gap-4">
-        <b className="text-lg">Tus datos de contacto</b>
-        <div className={g2}>
-          <Field>
-            <Label htmlFor="ci-nc">Nombre</Label>
-            <Input
-              id="ci-nc"
-              value={nombreC}
-              onChange={(e) => setNombreC(e.target.value)}
-            />
-          </Field>
-          <Field>
-            <Label htmlFor="ci-ac2">Apellido</Label>
-            <Input
-              id="ci-ac2"
-              value={apellidoC}
-              onChange={(e) => setApellidoC(e.target.value)}
-            />
-          </Field>
-          <Field>
-            <Label htmlFor="ci-ec">Correo electrónico</Label>
-            <Input
-              id="ci-ec"
-              type="email"
-              value={correoC}
-              onChange={(e) => setCorreoC(e.target.value)}
-            />
-            <Ayuda>
-              Es el de tu cuenta. Ahí te llegan el contrato y los avisos.
-            </Ayuda>
-          </Field>
-          <Field>
-            <Label htmlFor="ci-tc">Teléfono</Label>
-            <Input
-              id="ci-tc"
-              type="tel"
-              inputMode="tel"
-              value={telC}
-              onChange={(e) => setTelC(e.target.value)}
-            />
-          </Field>
-        </div>
-      </div>
-
-      <div className="flex flex-col gap-3">
-        <b className="text-lg">Propietario</b>
-        <Note title="Solo el dueño puede publicar">
-          El inmueble debe estar a tu nombre en el certificado de tradición y
-          libertad, o al de tu empresa si la cuenta es de ella. Lo comprobamos al validar tus documentos.
-        </Note>
-      </div>
+      <Note title="Solo el dueño puede publicar">
+        El inmueble debe estar a tu nombre en el certificado de tradición y
+        libertad, o al de tu empresa si la cuenta es de ella. Lo comprobamos al
+        validar tus documentos.
+      </Note>
 
       <div className="flex flex-col gap-3">
         <b>¿Hay más propietarios?</b>
@@ -1429,7 +1381,7 @@ export function CrearInmueble({
             </Ayuda>
             {otros.map((o, k) => (
               <div key={k} className={g2}>
-                <Field>
+                <Field campo={`ci-on${k}`}>
                   <Label htmlFor={`ci-on${k}`}>
                     Nombre del propietario {k + 2}
                   </Label>
@@ -1445,7 +1397,7 @@ export function CrearInmueble({
                     }
                   />
                 </Field>
-                <Field>
+                <Field campo={`ci-od${k}`}>
                   <Label htmlFor={`ci-od${k}`}>Documento</Label>
                   <Input
                     id={`ci-od${k}`}
@@ -1462,7 +1414,7 @@ export function CrearInmueble({
                     }
                   />
                 </Field>
-                <Field>
+                <Field campo={`ci-oc${k}`}>
                   <Label htmlFor={`ci-oc${k}`}>Correo electrónico</Label>
                   <Input
                     id={`ci-oc${k}`}
@@ -1639,19 +1591,25 @@ export function CrearInmueble({
       <Resumen titulo="Financiera y disponibilidad" paso={1} ir={ir}>
         <Datos items={datosPrecio} />
       </Resumen>
-      <Resumen titulo="Contacto y propietario" paso={2} ir={ir}>
-        <Datos items={datosContacto} />
+      <Resumen titulo="Propietario" paso={2} ir={ir}>
+        <Datos items={datosPropietario} />
       </Resumen>
       <Resumen titulo="Documentos y fotografías" paso={3} ir={ir}>
         <Datos items={datosDocs} />
       </Resumen>
-      <label className="flex cursor-pointer items-start gap-2.5">
-        <Checkbox checked={declaro} onCheckedChange={(c) => setDeclaro(!!c)} />
-        <span>
-          Declaro que soy el propietario de este inmueble y que la información
-          es verdadera.
-        </span>
-      </label>
+      <Field campo="ci-declaro">
+        <label className="flex cursor-pointer items-start gap-2.5">
+          <Checkbox
+            {...atributosError(errores, "ci-declaro")}
+            checked={declaro}
+            onCheckedChange={(c) => setDeclaro(!!c)}
+          />
+          <span>
+            Declaro que soy el propietario de este inmueble y que la información
+            es verdadera.
+          </span>
+        </label>
+      </Field>
     </div>,
   ]
 
@@ -1791,13 +1749,9 @@ export function CrearInmueble({
                 </div>
               </div>
             ))}
-          {portada[paso]}
+          <ErroresDeCampos value={errores}>{portada[paso]}</ErroresDeCampos>
 
-          {error && (
-            <p role="alert" className="font-semibold text-destructive">
-              {error}
-            </p>
-          )}
+          <AvisoErrores errores={errores} documentos={paso === 3} />
 
           <div className="flex flex-col-reverse gap-3 border-t border-border pt-5 sm:flex-row sm:items-center sm:justify-between">
             {paso > 0 || editar ? (

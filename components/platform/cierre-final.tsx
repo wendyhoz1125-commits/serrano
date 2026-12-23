@@ -1,7 +1,12 @@
 "use client"
 
 import { filasGiro } from "@/components/platform/liquidacion"
-import { Banner, Rows, Timeline } from "@/components/platform/parts"
+import {
+  Banner,
+  GastosAgregados,
+  Rows,
+  Timeline,
+} from "@/components/platform/parts"
 import { Card } from "@/components/ui/card"
 import {
   avanceCierre,
@@ -135,9 +140,12 @@ export function CierreFinal({
                 ...l.vendedor.map(
                   ([k, n]) => [k, `− ${formatCOP(n)}`] as [string, string]
                 ),
-                ...filasGiro(v, l.giro),
               ]}
             />
+            <GastosAgregados filas={l.gastos.vendedor.filas} descuento />
+            <div className="border-t border-border">
+              <Rows items={filasGiro(v, l.giro)} />
+            </div>
           </Card>
         )}
       </div>

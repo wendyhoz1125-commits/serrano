@@ -254,6 +254,31 @@ export function Rows({ items }: { items: [string, React.ReactNode][] }) {
   )
 }
 
+/** Gastos que se suman al finalizar la compra, aparte del precio y la comisión. */
+export function GastosAgregados({
+  filas,
+  descuento,
+}: {
+  filas: [string, number][]
+  /** Se le restan a quien vende. */
+  descuento?: boolean
+}) {
+  return (
+    <section
+      aria-label="Gastos agregados"
+      className="border-t border-border pt-3"
+    >
+      <b className="text-lg">Gastos agregados</b>
+      <Rows
+        items={filas.map(([k, n]) => [
+          k,
+          `${descuento ? "− " : ""}${formatCOP(n)}`,
+        ])}
+      />
+    </section>
+  )
+}
+
 /** Tarjeta del inmueble o proyecto sobre el que se ofrece. */
 export function OfertableCard({
   o,
@@ -347,17 +372,21 @@ export function MoneyInput({
   value,
   onChange,
   invalid,
+  describedBy,
 }: {
   id: string
   value: number
   onChange: (n: number) => void
   invalid?: boolean
+  /** id del texto que explica el error. */
+  describedBy?: string
 }) {
   return (
     <Input
       id={id}
       inputMode="numeric"
       aria-invalid={invalid || undefined}
+      aria-describedby={describedBy}
       value={`$ ${value ? value.toLocaleString("es-CO") : ""}`}
       onChange={(e) => {
         const n = Number(e.target.value.replace(/\D/g, ""))

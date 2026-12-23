@@ -49,14 +49,6 @@ function secciones(p: Publicacion): Seccion[] {
         ],
       },
       {
-        titulo: "Contacto y representante",
-        items: [
-          ["Contacto", "Andrés Prada"],
-          ["Teléfono", "300 765 4321"],
-          ["Representante legal", "Tú"],
-        ],
-      },
-      {
         titulo: "Documentos y fotografías",
         items: [
           ["Documentos", "8 de 8 subidos"],
@@ -93,10 +85,8 @@ function secciones(p: Publicacion): Seccion[] {
       ],
     },
     {
-      titulo: "Contacto y propietario",
+      titulo: "Propietario",
       items: [
-        ["Contacto", "Camila Rodríguez"],
-        ["Teléfono", "300 123 4567"],
         ["Propietario", "Tú"],
       ],
     },

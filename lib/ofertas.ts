@@ -516,7 +516,7 @@ export const publicaciones: Publicacion[] = [
     tone: 3,
     tipo: "proyecto",
     estado: "Borrador",
-    texto: "Llevas 2 de 5 pasos. Faltan contacto, documentos y el envío.",
+    texto: "Llevas 2 de 4 pasos. Faltan los documentos y el envío.",
     ofertas: [],
   },
   {

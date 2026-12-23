@@ -13,6 +13,7 @@ import {
   Banner,
   EstadoBadge,
   Field,
+  GastosAgregados,
   MoneyInput,
   Note,
   OfertableCard,
@@ -24,6 +25,7 @@ import Link from "@/components/site/link"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { guardarMarca, useMarcas } from "@/lib/avance"
+import { gastosAgregados } from "@/lib/cierre"
 import { formatCOP } from "@/lib/format"
 import {
   MAX_CONTRAOFERTAS,
@@ -109,6 +111,7 @@ function Detalle({ o, c }: { o: Ofertable; c: Compra }) {
   const marcas = useMarcas()
   const a = avanceCompra(c, plan, marcas)
   const v = montos(c.monto, plan, c.cuotaInicial)
+  const gastos = gastosAgregados(c.monto).comprador
   const marcar = (k: string) => guardarMarca(marcaCompra(id, k))
   const cambiar = (x: Partial<Compra>) => guardarCompra({ ...c, ...x })
   const unidad = nombreUnidad(c.unidad)
@@ -496,10 +499,24 @@ function Detalle({ o, c }: { o: Ofertable; c: Compra }) {
               {a.costos && (
                 <>
                   <p>
-                    Los costos ya están validados. Falta pagar el saldo de{" "}
-                    {formatCOP(v.entrega)}, firmar la escritura y recibir la
-                    unidad. La constructora te informa la fecha.
+                    Los costos ya están validados. Falta pagar el saldo y los
+                    gastos agregados, firmar la escritura y recibir la unidad.
+                    La constructora te informa la fecha.
                   </p>
+                  <div>
+                    <Rows items={[["Saldo", formatCOP(v.entrega)]]} />
+                    <GastosAgregados filas={gastos.filas} />
+                    <div className="border-t border-border">
+                      <Rows
+                        items={[
+                          [
+                            "Total al cerrar la compra",
+                            formatCOP(v.entrega + gastos.total),
+                          ],
+                        ]}
+                      />
+                    </div>
+                  </div>
                   <div className="flex flex-col gap-1">
                     <Demo onClick={() => marcar("retraso")}>
                       simular un retraso de obra

@@ -93,6 +93,30 @@ export const idsConCierre = ["of-002", "of-003", "of-004", "of-005"]
 
 /* ---- Liquidación de costos (flujo 7) ---- */
 
+/** Gastos que se suman al finalizar la compra. No se cobran ni se muestran al crear la publicación. */
+export function gastosAgregados(valor: number) {
+  const notaria = Math.round(valor * (NOTARIALES / 2))
+  const registro = Math.round(valor * IMPUESTO_REGISTRO)
+  const retencion = Math.round(valor * RETENCION)
+  const mitad = `Mitad de la notaría (${pct(NOTARIALES / 2)} %)`
+  return {
+    comprador: {
+      filas: [
+        [mitad, notaria],
+        ["Impuesto y registro (aprox.)", registro],
+      ] as [string, number][],
+      total: notaria + registro,
+    },
+    vendedor: {
+      filas: [
+        [mitad, notaria],
+        [`Retención en la fuente (${pct(RETENCION)} %)`, retencion],
+      ] as [string, number][],
+      total: notaria + retencion,
+    },
+  }
+}
+
 /** Lo que paga cada parte al cierre. Valores de ejemplo hasta que los entregue el servidor. */
 export function liquidacion(
   v: Valores,
@@ -100,24 +124,20 @@ export function liquidacion(
 ) {
   const comision = Math.round(v.acordado * porcentaje)
   const iva = Math.round(comision * IVA)
-  const notaria = Math.round(v.acordado * (NOTARIALES / 2))
-  const registro = Math.round(v.acordado * IMPUESTO_REGISTRO)
-  const retencion = Math.round(v.acordado * RETENCION)
-  const mitad = `Mitad de la notaría (${pct(NOTARIALES / 2)} %)`
-  const descuentos = comision + iva + notaria + retencion
+  const gastos = gastosAgregados(v.acordado)
+  const descuentos = comision + iva + gastos.vendedor.total
   return {
-    comprador: [
-      ["Saldo con recursos propios", v.saldoPropio],
-      [mitad, notaria],
-      ["Impuesto y registro (aprox.)", registro],
-    ] as [string, number][],
+    comprador: [["Saldo con recursos propios", v.saldoPropio]] as [
+      string,
+      number,
+    ][],
+    /** Notaría, impuesto y registro (comprador); notaría y retención (vendedor). */
+    gastos,
     /** Lo que paga el comprador por la pasarela antes de las escrituras. */
-    aPagar: v.saldoPropio + notaria + registro,
+    aPagar: v.saldoPropio + gastos.comprador.total,
     vendedor: [
       [`Comisión de Serrano (${pct(porcentaje)} %)`, comision],
       [`IVA de la comisión (${pct(IVA)} %)`, iva],
-      [mitad, notaria],
-      [`Retención en la fuente (${pct(RETENCION)} %)`, retencion],
     ] as [string, number][],
     descuentos,
     /** Lo que recibe el vendedor: del banco (el crédito) y de la fiduciaria (el resto). */

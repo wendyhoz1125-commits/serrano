@@ -24,30 +24,36 @@ import {
   Segmentado,
   textarea,
 } from "@/components/platform/crear-inmueble"
-import { COMISIONES, NOTARIALES, RETENCION } from "@/lib/gastos"
+import {
+  atributosError,
+  AvisoErrores,
+  ErrorCampo,
+  ErroresDeCampos,
+  Field,
+  Input,
+  MoneyInput,
+  pedir,
+  Select,
+  useMarcas,
+  type ErroresCampos,
+} from "@/components/platform/campos"
+import { COMISIONES } from "@/lib/gastos"
 import { PublicarFinal } from "@/components/platform/publicar-final"
 import { crearPub } from "@/lib/publicaciones"
-import { correoValido, zonaDe } from "@/lib/publicar"
-import { leerSesion } from "@/lib/session"
-import {
-  BackLink,
-  MoneyInput,
-  Opcional,
-  PageHead,
-} from "@/components/platform/parts"
+import { zonaDe } from "@/lib/publicar"
+import { BackLink, Opcional, PageHead } from "@/components/platform/parts"
 import { conIdentidad } from "@/components/site/access-modal"
 import { Badge } from "@/components/ui/badge"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { Checkbox } from "@/components/ui/checkbox"
-import { Field, Input, Label, Select } from "@/components/ui/input"
+import { Label } from "@/components/ui/input"
 import { formatCOP } from "@/lib/format"
 import { cn } from "@/lib/utils"
 
 const pasos = [
   "Proyecto",
   "Tipologías y precios",
-  "Contacto y representante",
   "Documentos y fotos",
   "Resumen",
 ]
@@ -249,9 +255,6 @@ const textoTorre = (f: Fila) =>
   f.torre === 0 ? "Todas las torres" : `Torre ${f.torre}`
 const corto = (n: number) => formatCOP(n).replace(/\.000\.000$/, " M")
 
-const pct = (n: number) =>
-  (n * 100).toLocaleString("es-CO", { maximumFractionDigits: 2 })
-
 const grid3 =
   "grid gap-5 grid-cols-[repeat(auto-fit,minmax(min(100%,max(260px,calc((100%_-_40px)/3))),1fr))]"
 const grid2 =
@@ -271,7 +274,6 @@ export function CrearProyecto({
   const [enviado, setEnviado] = useState(false)
   /* Número con el que quedó guardada la publicación nueva. */
   const [idNueva, setIdNueva] = useState("")
-  const [error, setError] = useState("")
 
   // 1 · Proyecto
   const [nombre, setNombre] = useState("Reserva de Piedecuesta")
@@ -315,14 +317,8 @@ export function CrearProyecto({
   const [subsidios, setSubsidios] = useState(true)
   const [ahorro, setAhorro] = useState(false)
 
-  // 3 · Contacto y representante
-  const [nombreC, setNombreC] = useState("")
-  const [apellidoC, setApellidoC] = useState("")
-  const [correoC, setCorreoC] = useState(() => leerSesion().correo)
-  const [telC, setTelC] = useState("")
+  // 3 · Documentos y fotos. Los datos de contacto salen de la cuenta: no se piden ni se muestran.
   const [observ, setObserv] = useState("")
-
-  // 4 · Documentos y fotos
   const [fotos, setFotos] = useState<string[]>([])
   const [subidos, setSubidos] = useState<Record<string, string>>({
     "Licencia de construcción": "licencia.pdf",
@@ -335,7 +331,6 @@ export function CrearProyecto({
     if (!f) return
     setSubidos((s) => ({ ...s, [titulo]: f.name }))
     setArchivos((a) => ({ ...a, [titulo]: f }))
-    setError("")
   }
   function descargar(titulo: string, nombreArchivo: string) {
     const blob =
@@ -351,7 +346,7 @@ export function CrearProyecto({
     URL.revokeObjectURL(url)
   }
 
-  // 5 · Resumen
+  // 4 · Resumen
   const [declaro, setDeclaro] = useState(false)
 
   useEffect(() => {
@@ -510,12 +505,6 @@ export function CrearProyecto({
     ["Cuotas durante la obra", cuotasObra.replace(" cuotas mensuales", "")],
     ["Fiduciaria", fiduciaria || "—"],
   ]
-  const datosContacto: [string, string][] = [
-    ["Contacto", `${nombreC} ${apellidoC}`.trim() || "—"],
-    ["Correo", correoC || "—"],
-    ["Teléfono", telC || "—"],
-    ["Representante legal", "Tú"],
-  ]
   const datosDocs: [string, string][] = [
     [
       "Documentos",
@@ -528,49 +517,91 @@ export function CrearProyecto({
     ],
   ]
 
-  function validar(): string {
-    if (paso === 0) {
-      if (nombre.trim().length < 3) return "Escribe el nombre del proyecto."
-      if (constructora.trim().length < 2)
-        return "Escribe el nombre de la constructora."
-      if (barrio.trim().length < 2) return "Escribe el barrio."
-      if (direccion.trim().length < 5)
-        return "Escribe la dirección del proyecto."
-      if (descripcion.trim().length < 120)
-        return `La descripción necesita mínimo 120 caracteres. Llevas ${descripcion.trim().length}.`
+  /* Todo lo que falta en el paso, por campo: así cada uno se marca en su sitio. */
+  function revisarTipologia(t: Tipologia): ErroresCampos {
+    const e: ErroresCampos = {}
+    if (!t.nombre.trim())
+      e[`cp-t-nombre-${t.id}`] =
+        "Campo obligatorio. Escribe el nombre de la tipología."
+    if (!(Number(t.areaP) > 0))
+      e[`cp-t-ap-${t.id}`] = pedir(t.areaP, "Escribe el área privada en m².")
+    for (const f of t.filas) {
+      if (f.torre > torres)
+        e[`cp-f-torre-${f.id}`] =
+          `El proyecto tiene ${torres} ${torres === 1 ? "torre" : "torres"}. Elige otra.`
+      if (f.desde > pisos)
+        e[`cp-f-desde-${f.id}`] = `Elige un piso entre 1 y ${pisos}.`
+      if (f.hasta > pisos)
+        e[`cp-f-hasta-${f.id}`] = `Elige un piso entre 1 y ${pisos}.`
+      if (!listaAptos(f.aptos).length)
+        e[`cp-f-aptos-${f.id}`] = pedir(
+          f.aptos,
+          "Escribe los números, por ejemplo 01, 02."
+        )
+      else if (
+        repetido &&
+        (f.torre === 0 || f.torre === repetido.torre) &&
+        f.desde <= repetido.piso &&
+        f.hasta >= repetido.piso &&
+        listaAptos(f.aptos).some(
+          (a) => `${repetido.piso}${a}` === repetido.apto
+        )
+      )
+        e[`cp-f-aptos-${f.id}`] =
+          `El apartamento ${repetido.apto} de la torre ${repetido.torre} está repetido. Cambia el número.`
+      if (!(f.precio > 0))
+        e[`cp-f-precio-${f.id}`] = "Campo obligatorio. Escribe el precio."
     }
-    if (paso === 1) {
-      if (!tipologias.length) return "Agrega al menos una tipología."
-      const mala = tipologias.findIndex((t) => !completa(t, torres, pisos))
-      if (mala >= 0) {
-        setSel(mala)
-        const t = tipologias[mala]
-        if (!t.nombre.trim() || !(Number(t.areaP) > 0))
-          return `Completa la tipología ${t.nombre || mala + 1}: nombre y área privada.`
-        return `Revisa los pisos y precios de ${t.nombre}: cada fila necesita pisos dentro de 1 a ${pisos}, los números de apartamento y el precio.`
-      }
-      if (repetido)
-        return `La torre ${repetido.torre} tiene el apartamento ${repetido.apto} en dos tipologías. Cambia los números de apartamento.`
-    }
-    if (paso === 2) {
-      if (nombreC.trim().length < 2) return "Escribe tu nombre."
-      if (apellidoC.trim().length < 2) return "Escribe tu apellido."
-      if (!correoValido(correoC))
-        return "Escribe tu correo: ahí te enviamos el contrato."
-      if (telC.replace(/\D/g, "").length < 7) return "Escribe tu teléfono."
-    }
-    if (paso === 3) {
-      const falta = todosDocs.filter(([t, , o]) => o && !subidos[t]).length
-      if (falta)
-        return `Para enviar, sube los documentos obligatorios. ${falta === 1 ? "Falta 1" : `Faltan ${falta}`}.`
-    }
-    if (paso === 4 && !declaro) return "Marca la declaración para enviar."
-    return ""
+    return e
   }
+  function revisar(): ErroresCampos {
+    const e: ErroresCampos = {}
+    if (paso === 0) {
+      if (nombre.trim().length < 3)
+        e["cp-nombre"] = pedir(
+          nombre,
+          "Escribe el nombre del proyecto, de al menos 3 letras."
+        )
+      if (constructora.trim().length < 2)
+        e["cp-constructora"] = pedir(
+          constructora,
+          "Escribe el nombre de la constructora."
+        )
+      if (barrio.trim().length < 2)
+        e["cp-barrio"] = pedir(barrio, "Escribe el barrio.")
+      if (direccion.trim().length < 5)
+        e["cp-dir"] = pedir(direccion, "Escribe la dirección completa.")
+      if (descripcion.trim().length < 120)
+        e["cp-desc"] = pedir(
+          descripcion,
+          `Escribe mínimo 120 caracteres. Llevas ${descripcion.trim().length}.`
+        )
+    }
+    if (paso === 1)
+      for (const t of tipologias) Object.assign(e, revisarTipologia(t))
+    if (paso === 2)
+      for (const [t, , obligatorio] of todosDocs)
+        if (obligatorio && !subidos[t])
+          e[t] = "Documento obligatorio. Súbelo para continuar."
+    if (paso === 3 && !declaro)
+      e["cp-declaro"] = "Campo obligatorio. Marca la declaración para enviar."
+    return e
+  }
+  const pendientes = revisar()
+  const { errores, marcar, limpiar } = useMarcas(pendientes)
+  const conErrores = (t: Tipologia) =>
+    Object.keys(revisarTipologia(t)).some((k) => k in errores)
+
   function continuar() {
-    const e = validar()
-    setError(e)
-    if (e) return
+    if (Object.keys(pendientes).length) {
+      /* Abre la tipología que falta, si la que está a la vista ya está bien. */
+      if (paso === 1 && !Object.keys(revisarTipologia(tip)).length)
+        setSel(
+          tipologias.findIndex((t) => Object.keys(revisarTipologia(t)).length)
+        )
+      return marcar()
+    }
+    limpiar()
     if (paso === pasos.length - 1)
       conIdentidad(() => {
         if (!editar)
@@ -595,7 +626,6 @@ export function CrearProyecto({
                     ...datosPrecio,
                   ],
                 },
-                { titulo: "Contacto y representante", items: datosContacto },
                 { titulo: "Documentos y fotografías", items: datosDocs },
               ],
             })
@@ -605,7 +635,7 @@ export function CrearProyecto({
     else setPaso(paso + 1)
   }
   function ir(p: number) {
-    setError("")
+    limpiar()
     setPaso(p)
   }
 
@@ -734,15 +764,19 @@ export function CrearProyecto({
     return (
       <div
         key={id}
+        data-campo-error={id in errores ? id : undefined}
         className="flex flex-wrap items-center gap-4 border-t border-border py-4 first:border-t-0"
       >
         <span
           className={cn(
             "flex size-11 shrink-0 items-center justify-center rounded-full bg-accent",
-            archivo && "bg-success text-background"
+            archivo && "bg-success text-background",
+            id in errores && "bg-destructive text-background"
           )}
         >
-          {archivo ? (
+          {id in errores ? (
+            <TriangleAlert aria-hidden className="size-5" />
+          ) : archivo ? (
             <Check aria-hidden className="size-5" strokeWidth={3} />
           ) : (
             <FileText aria-hidden className="size-5" />
@@ -751,6 +785,7 @@ export function CrearProyecto({
         <div className="flex min-w-0 flex-1 basis-56 flex-col gap-0.5">
           <b>{t}</b>
           <span className="text-muted-foreground">{archivo ?? d}</span>
+          <ErrorCampo id={id} />
         </div>
         <div className="flex flex-wrap items-center gap-3">
           {archivo && (
@@ -766,7 +801,8 @@ export function CrearProyecto({
           <label
             className={cn(
               buttonVariants({ variant: "outline" }),
-              "cursor-pointer"
+              "cursor-pointer",
+              id in errores && "border-destructive"
             )}
           >
             {archivo ? "Cambiar" : "Subir"}
@@ -775,6 +811,7 @@ export function CrearProyecto({
               accept=".pdf,image/jpeg,image/png"
               className="sr-only"
               aria-label={`${archivo ? "Cambiar" : "Subir"} ${t}`}
+              {...atributosError(errores, id)}
               onChange={(e) => elegirArchivo(id, e.target.files?.[0])}
             />
           </label>
@@ -812,7 +849,7 @@ export function CrearProyecto({
       </div>
 
       <div className={grid3}>
-        <Field className="sm:col-span-2">
+        <Field className="sm:col-span-2" campo="cp-nombre">
           <Label htmlFor="cp-nombre">Nombre del proyecto</Label>
           <Input
             id="cp-nombre"
@@ -820,7 +857,7 @@ export function CrearProyecto({
             onChange={(e) => setNombre(e.target.value)}
           />
         </Field>
-        <Field>
+        <Field campo="cp-constructora">
           <Label htmlFor="cp-constructora">Constructora</Label>
           <Input
             id="cp-constructora"
@@ -856,7 +893,7 @@ export function CrearProyecto({
             onChange={(e) => setComuna(e.target.value)}
           />
         </Field>
-        <Field>
+        <Field campo="cp-barrio">
           <Label htmlFor="cp-barrio">Barrio</Label>
           <Input
             id="cp-barrio"
@@ -864,7 +901,7 @@ export function CrearProyecto({
             onChange={(e) => setBarrio(e.target.value)}
           />
         </Field>
-        <Field className="sm:col-span-2">
+        <Field className="sm:col-span-2" campo="cp-dir">
           <Label htmlFor="cp-dir">Dirección</Label>
           <Input
             id="cp-dir"
@@ -928,7 +965,7 @@ export function CrearProyecto({
         </Field>
       </div>
 
-      <div className="flex flex-col gap-2.5">
+      <Field campo="cp-desc">
         <Label htmlFor="cp-desc">Descripción</Label>
         <textarea
           id="cp-desc"
@@ -936,9 +973,10 @@ export function CrearProyecto({
           value={descripcion}
           onChange={(e) => setDescripcion(e.target.value)}
           className={textarea}
+          {...atributosError(errores, "cp-desc")}
         />
         <Ayuda>Mínimo 120 caracteres. No incluyas teléfonos ni correos.</Ayuda>
-      </div>
+      </Field>
 
       <fieldset className="flex flex-col gap-3">
         <legend className="mb-3 font-bold">
@@ -986,7 +1024,8 @@ export function CrearProyecto({
                   className={cn(
                     "flex w-full cursor-pointer flex-col gap-1 rounded-xl border border-border bg-background p-4 text-left hover:border-primary",
                     i === sel &&
-                      "border-primary bg-muted shadow-[inset_0_0_0_1px_var(--primary)]"
+                      "border-primary bg-muted shadow-[inset_0_0_0_1px_var(--primary)]",
+                    conErrores(t) && "border-destructive"
                   )}
                 >
                   <span className="flex items-center justify-between gap-2">
@@ -1057,18 +1096,20 @@ export function CrearProyecto({
         <div className="flex flex-col gap-3">
           <b>Características</b>
           <div className={grid3}>
-            <Field>
-              <Label htmlFor="cp-t-nombre">Nombre de la tipología</Label>
+            <Field campo={`cp-t-nombre-${tip.id}`}>
+              <Label htmlFor={`cp-t-nombre-${tip.id}`}>
+                Nombre de la tipología
+              </Label>
               <Input
-                id="cp-t-nombre"
+                id={`cp-t-nombre-${tip.id}`}
                 value={tip.nombre}
                 onChange={(e) => actualizar({ nombre: e.target.value })}
               />
             </Field>
-            <Field>
-              <Label htmlFor="cp-t-ap">Área privada (m²)</Label>
+            <Field campo={`cp-t-ap-${tip.id}`}>
+              <Label htmlFor={`cp-t-ap-${tip.id}`}>Área privada (m²)</Label>
               <Input
-                id="cp-t-ap"
+                id={`cp-t-ap-${tip.id}`}
                 inputMode="numeric"
                 value={tip.areaP}
                 onChange={(e) =>
@@ -1231,7 +1272,7 @@ export function CrearProyecto({
                     </Button>
                   </div>
                   <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,150px),1fr))] gap-4">
-                    <Field>
+                    <Field campo={`cp-f-torre-${f.id}`}>
                       <Label htmlFor={`cp-f-torre-${f.id}`}>Torre</Label>
                       <Select
                         id={`cp-f-torre-${f.id}`}
@@ -1250,7 +1291,7 @@ export function CrearProyecto({
                         ))}
                       </Select>
                     </Field>
-                    <Field>
+                    <Field campo={`cp-f-desde-${f.id}`}>
                       <Label htmlFor={`cp-f-desde-${f.id}`}>
                         Desde el piso
                       </Label>
@@ -1272,7 +1313,7 @@ export function CrearProyecto({
                         ))}
                       </Select>
                     </Field>
-                    <Field>
+                    <Field campo={`cp-f-hasta-${f.id}`}>
                       <Label htmlFor={`cp-f-hasta-${f.id}`}>
                         Hasta el piso
                       </Label>
@@ -1294,7 +1335,7 @@ export function CrearProyecto({
                           ))}
                       </Select>
                     </Field>
-                    <Field>
+                    <Field campo={`cp-f-aptos-${f.id}`}>
                       <Label htmlFor={`cp-f-aptos-${f.id}`}>
                         Apartamentos en el piso
                       </Label>
@@ -1307,7 +1348,7 @@ export function CrearProyecto({
                         }
                       />
                     </Field>
-                    <Field>
+                    <Field campo={`cp-f-precio-${f.id}`}>
                       <Label htmlFor={`cp-f-precio-${f.id}`}>
                         Precio de cada uno
                       </Label>
@@ -1445,42 +1486,6 @@ export function CrearProyecto({
               onChange={(e) => setFiduciaria(e.target.value)}
             />
           </Field>
-          <Field>
-            <Label htmlFor="cp-notariales">
-              Gastos notariales (escrituración y papeleo), {pct(NOTARIALES / 2)}{" "}
-              %
-            </Label>
-            <output
-              id="cp-notariales"
-              className="flex min-h-10 w-full items-center rounded-lg bg-muted px-3 text-base font-medium"
-            >
-              {precioDesde
-                ? formatCOP(Math.round(precioDesde * (NOTARIALES / 2)))
-                : "—"}
-            </output>
-            <Ayuda>
-              Es la mitad del {pct(NOTARIALES)} % total. La otra mitad la paga
-              el comprador. Se calcula con el precio más bajo; en cada inmueble
-              depende de su precio.
-            </Ayuda>
-          </Field>
-          <Field>
-            <Label htmlFor="cp-retencion">
-              Retención en la fuente, {pct(RETENCION)} %
-            </Label>
-            <output
-              id="cp-retencion"
-              className="flex min-h-10 w-full items-center rounded-lg bg-muted px-3 text-base font-medium"
-            >
-              {precioDesde
-                ? formatCOP(Math.round(precioDesde * RETENCION))
-                : "—"}
-            </output>
-            <Ayuda>
-              La paga el vendedor y es un anticipo de su impuesto de renta. Se
-              calcula con el precio más bajo.
-            </Ayuda>
-          </Field>
         </div>
         <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,260px),1fr))] gap-x-4 gap-y-3.5">
           {(
@@ -1504,86 +1509,8 @@ export function CrearProyecto({
       </Note>
     </div>,
 
-    /* 3 · Contacto y representante */
+    /* 3 · Documentos y fotos */
     <div key="2" className="flex flex-col gap-[22px]">
-      {titulo(
-        "Contacto y representante",
-        "Con estos datos te avisamos y te enviamos el contrato."
-      )}
-
-      <div className="flex flex-col gap-4">
-        <b className="text-lg">Tus datos de contacto</b>
-        <div className={grid2}>
-          <Field>
-            <Label htmlFor="cp-nc">Nombre</Label>
-            <Input
-              id="cp-nc"
-              value={nombreC}
-              onChange={(e) => setNombreC(e.target.value)}
-            />
-          </Field>
-          <Field>
-            <Label htmlFor="cp-ac2">Apellido</Label>
-            <Input
-              id="cp-ac2"
-              value={apellidoC}
-              onChange={(e) => setApellidoC(e.target.value)}
-            />
-          </Field>
-          <Field>
-            <Label htmlFor="cp-ec">Correo electrónico</Label>
-            <Input
-              id="cp-ec"
-              type="email"
-              value={correoC}
-              onChange={(e) => setCorreoC(e.target.value)}
-            />
-            <Ayuda>
-              Es el de tu cuenta. Ahí te llegan el contrato y los avisos.
-            </Ayuda>
-          </Field>
-          <Field>
-            <Label htmlFor="cp-tc">Teléfono</Label>
-            <Input
-              id="cp-tc"
-              type="tel"
-              inputMode="tel"
-              value={telC}
-              onChange={(e) => setTelC(e.target.value)}
-            />
-          </Field>
-        </div>
-      </div>
-
-      <div className="flex flex-col gap-3">
-        <b className="text-lg">Representante legal</b>
-        <Note title="Solo la constructora puede publicar">
-          Lo hace su representante legal: la persona que aparece en el
-          certificado de existencia y representación. Lo comprobamos al validar
-          tus documentos.
-        </Note>
-      </div>
-
-      <div className="flex flex-col gap-2.5">
-        <Label htmlFor="cp-obs2">
-          Observaciones
-          <Opcional />
-        </Label>
-        <textarea
-          id="cp-obs2"
-          rows={4}
-          value={observ}
-          onChange={(e) => setObserv(e.target.value)}
-          className={textarea}
-        />
-        <Ayuda>
-          Cuéntanos lo que no preguntamos arriba y quieras que sepamos.
-        </Ayuda>
-      </div>
-    </div>,
-
-    /* 4 · Documentos y fotos */
-    <div key="3" className="flex flex-col gap-[22px]">
       {titulo(
         "Documentos y fotografías",
         "Los validamos de forma automática para comprobar que el proyecto puede venderse; no se publican. Las fotografías son opcionales."
@@ -1600,6 +1527,10 @@ export function CrearProyecto({
           <Fragment key={t}>{fila(t, d)}</Fragment>
         ))}
       </div>
+      <Note title="Solo la constructora puede publicar">
+        Lo hace su representante legal: la persona que aparece en el certificado
+        de existencia y representación. Lo comprobamos con estos documentos.
+      </Note>
       <Note title="¿No tienes algún documento?">
         Guarda el borrador y sigue cuando lo tengas. Un asesor puede ayudarte a
         conseguirlo.
@@ -1671,10 +1602,27 @@ export function CrearProyecto({
             : `${fotos.length} ${fotos.length === 1 ? "imagen" : "imágenes"}. La primera es la portada.`}
         </p>
       </div>
+
+      <div className="flex flex-col gap-2.5">
+        <Label htmlFor="cp-obs2">
+          Observaciones
+          <Opcional />
+        </Label>
+        <textarea
+          id="cp-obs2"
+          rows={4}
+          value={observ}
+          onChange={(e) => setObserv(e.target.value)}
+          className={textarea}
+        />
+        <Ayuda>
+          Cuéntanos lo que no preguntamos arriba y quieras que sepamos.
+        </Ayuda>
+      </div>
     </div>,
 
-    /* 5 · Resumen */
-    <div key="4" className="flex flex-col gap-[22px]">
+    /* 4 · Resumen */
+    <div key="3" className="flex flex-col gap-[22px]">
       {titulo(
         "Revisa y envía",
         "Mira que todo esté bien. Al enviar, lo validamos de forma automática; con tu firma del contrato queda publicado."
@@ -1726,19 +1674,22 @@ export function CrearProyecto({
       <Resumen titulo="Información financiera" paso={1} ir={ir}>
         <Datos items={datosPrecio} />
       </Resumen>
-      <Resumen titulo="Contacto y representante" paso={2} ir={ir}>
-        <Datos items={datosContacto} />
-      </Resumen>
-      <Resumen titulo="Documentos y fotografías" paso={3} ir={ir}>
+      <Resumen titulo="Documentos y fotografías" paso={2} ir={ir}>
         <Datos items={datosDocs} />
       </Resumen>
-      <label className="flex cursor-pointer items-start gap-2.5">
-        <Checkbox checked={declaro} onCheckedChange={(c) => setDeclaro(!!c)} />
-        <span>
-          Declaro que soy el representante legal de la constructora y que la
-          información es verdadera.
-        </span>
-      </label>
+      <Field campo="cp-declaro">
+        <label className="flex cursor-pointer items-start gap-2.5">
+          <Checkbox
+            {...atributosError(errores, "cp-declaro")}
+            checked={declaro}
+            onCheckedChange={(c) => setDeclaro(!!c)}
+          />
+          <span>
+            Declaro que soy el representante legal de la constructora y que la
+            información es verdadera.
+          </span>
+        </label>
+      </Field>
     </div>,
   ]
 
@@ -1857,13 +1808,9 @@ export function CrearProyecto({
                 </div>
               </div>
             ))}
-          {contenido[paso]}
+          <ErroresDeCampos value={errores}>{contenido[paso]}</ErroresDeCampos>
 
-          {error && (
-            <p role="alert" className="font-semibold text-destructive">
-              {error}
-            </p>
-          )}
+          <AvisoErrores errores={errores} documentos={paso === 2} />
 
           <div className="flex flex-col-reverse gap-3 border-t border-border pt-5 sm:flex-row sm:items-center sm:justify-between">
             {paso > 0 || editar ? (
@@ -2001,7 +1948,7 @@ export function CrearProyecto({
             </Card>
           )}
 
-          {paso === 3 && (
+          {paso === 2 && (
             <Card>
               <h3 className="text-[19px]">Para buenas imágenes</h3>
               <ul className="flex flex-col">

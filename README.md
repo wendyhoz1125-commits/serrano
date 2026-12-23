@@ -121,6 +121,7 @@ Los plazos en *días hábiles* no cuentan sábados, domingos ni festivos. La vig
 | La publicación es automática: se validan los documentos, el dueño firma y se publica. El equipo solo ve excepciones | `lib/publicar.ts`, `lib/publicaciones.ts` |
 | Una matrícula ya publicada bloquea el segundo anuncio | `lib/publicar.ts` |
 | Hipoteca, patrimonio de familia y afectación a vivienda se publican. Embargo, demanda y extinción de dominio, no | `crear-inmueble.tsx` |
+| Los datos de contacto salen de la cuenta: al crear o editar un inmueble o proyecto no se piden ni se muestran. Solo se piden los de otros propietarios, porque firman | `crear-inmueble.tsx`, `crear-proyecto.tsx` |
 | Los documentos son obligatorios. Tras 2 rechazos se puede pedir un asesor | `crear-inmueble.tsx` |
 | Las fotos son opcionales. La sesión con fotógrafo es gratis, no frena la publicación y solo se ofrece en Bucaramanga, Floridablanca, Girón y Piedecuesta | `lib/fotos.ts` |
 | El contrato de corretaje dura 6 meses, se firma en 5 días hábiles y avisa desde 30 días antes de vencer | `lib/publicar.ts`, `lib/publicaciones.ts` |
@@ -141,7 +142,7 @@ Todos los porcentajes salen de `lib/gastos.ts`.
 | Impuesto y registro | 1,67 % + 0,5 % | Comprador |
 | Retención en la fuente | 1 % | Vendedor |
 
-Notaría, impuesto y registro son **valores de ejemplo** hasta que los confirme el abogado. La comisión se descuenta al girar el dinero, después del registro. Si es urbano o rural lo definirá el servidor con la ubicación; la demostración lo deduce por palabras como «vereda» o «finca» (`zonaDe`, en `lib/publicar.ts`), y la calculadora del inicio usa siempre urbano.
+Notaría, impuesto y registro son **valores de ejemplo** hasta que los confirme el abogado. Notaría, impuesto, registro y retención **no se piden ni se muestran al crear un inmueble o proyecto**: se suman como «Gastos agregados» al finalizar la compra (`gastosAgregados`, en `lib/cierre.ts`). La comisión se descuenta al girar el dinero, después del registro. Si es urbano o rural lo definirá el servidor con la ubicación; la demostración lo deduce por palabras como «vereda» o «finca» (`zonaDe`, en `lib/publicar.ts`), y la calculadora del inicio usa siempre urbano.
 
 ### Visitas
 
