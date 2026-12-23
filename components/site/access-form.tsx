@@ -111,7 +111,7 @@ export function AccessForm({
         return
       }
       guardarNombre((cuenta?.nombre ?? correo.split("@")[0]).split(" ")[0], cuenta?.tipo, correo)
-      /* Si venía de la plataforma, vuelve a donde estaba (solo rutas del propio sitio). */
+      /* Va al inicio de la plataforma, salvo que estuviera a mitad de algo (visita, crédito o seguro). Solo rutas del propio sitio. */
       onListo()
       router.push(
         volver && volver.startsWith("/") && !volver.startsWith("//")

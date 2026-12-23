@@ -74,7 +74,7 @@ pnpm build
 | Ayuda | `/ayuda` |
 | Plataforma | `/plataforma` |
 
-El inicio de sesión y el registro se abren en una ventana (`components/site/access-modal.tsx`): cualquier enlace a `/acceso` la abre.
+El inicio de sesión y el registro se abren en una ventana (`components/site/access-modal.tsx`): cualquier enlace a `/acceso` la abre. Al entrar o crear la cuenta se llega al inicio de la plataforma; solo si la persona estaba a mitad de una visita, un crédito o un seguro (`volver`), sigue con eso.
 
 `/cuenta` y `/publicar` son direcciones antiguas: llevan a `/plataforma` y a `/plataforma/publicar`.
 
@@ -219,6 +219,7 @@ Decisiones de Serrano. Una decisión nueva se agrega al final, con su fecha; si 
 | 22 dic. 2026 | Cuentas de propietario y constructora; no existe la de inmobiliaria |
 | 22 dic. 2026 | Varias compras por persona en un proyecto y precio por piso según el proyecto |
 | 22 dic. 2026 | El dueño tiene 1 día hábil para responder una visita |
+| 22 dic. 2026 | Al entrar o crear la cuenta se llega al inicio de la plataforma, no a la última pantalla abierta |
 
 Qué se preguntó y por qué: [auditoría de flujos](docs/auditoria-flujos.md). Es un documento histórico: describe cómo estaba todo antes de los cambios.
 

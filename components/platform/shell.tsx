@@ -174,11 +174,11 @@ function Nav({ cerrado, pathname }: { cerrado: boolean; pathname: string }) {
   )
 }
 
-function IrAIniciarSesion({ destino }: { destino: string }) {
+function IrAIniciarSesion() {
   const router = useRouter()
   useEffect(() => {
-    router.replace(`/?acceso=login&volver=${encodeURIComponent(destino)}`)
-  }, [router, destino])
+    router.replace("/?acceso=login")
+  }, [router])
   return null
 }
 
@@ -218,8 +218,8 @@ export function PlatformShell({ children }: { children: React.ReactNode }) {
 
   if (!listo) return null
 
-  /* Sin sesión se usa el mismo inicio de sesión del sitio y se vuelve a esta página al entrar. */
-  if (!nombre) return <IrAIniciarSesion destino={pathname} />
+  /* Sin sesión se usa el mismo inicio de sesión del sitio; al entrar se llega al inicio de la plataforma. */
+  if (!nombre) return <IrAIniciarSesion />
 
   const iniciales = nombre
     .split(" ")
