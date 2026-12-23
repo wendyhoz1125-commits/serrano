@@ -33,7 +33,7 @@ Mis ofertas, créditos, seguros y conversaciones muestran los mismos ejemplos en
 
 ## Claves de `localStorage`
 
-Todas empiezan por `serrano:` (`nombre` es la sesión; además `favoritos`, `visitas`, `agenda-pendiente`, `chat`, `conversaciones`, `creditos`, `seguros`, `avance`, `moneda`, `idioma`, entre otras). Borrarlas reinicia la demostración.
+Todas empiezan por `serrano:` (`nombre` es la sesión; además `favoritos`, `visitas`, `agenda-pendiente`, `chat`, `conversaciones`, `creditos`, `seguros`, `avance`, `moneda`, `idioma`, `recorrido`, entre otras). Borrarlas reinicia la demostración.
 
 ## Por confirmar con Serrano
 

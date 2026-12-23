@@ -268,6 +268,7 @@ Decisiones de Serrano. Una decisión nueva se agrega al final, con su fecha; si 
 | 23 dic. 2026 | Las solicitudes de crédito y de seguro llegan llenas con datos de ejemplo mientras se hacen pruebas. En producción se quitan |
 | 23 dic. 2026 | Todos los formularios de la plataforma usan el estilo compacto de crear inmueble o proyecto |
 | 23 dic. 2026 | Las notificaciones muestran un contador cuando hay alguna sin leer |
+| 23 dic. 2026 | La plataforma tiene un recorrido guiado de 8 pasos (`components/platform/recorrido.tsx`, textos en `lib/recorrido.ts`). Se abre solo la primera vez que la cuenta entra al inicio, se puede saltar y se vuelve a ver desde «Ayuda», junto a idioma y moneda. Si se abre desde un formulario, no cambia de pantalla, para no perder lo escrito |
 
 Qué se preguntó y por qué: [auditoría de flujos](docs/auditoria-flujos.md). Es un documento histórico: describe cómo estaba todo antes de los cambios.
 

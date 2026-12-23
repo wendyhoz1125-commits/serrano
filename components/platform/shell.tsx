@@ -23,6 +23,7 @@ import { useEffect, useState, useSyncExternalStore } from "react"
 
 import { Breadcrumbs } from "@/components/platform/breadcrumbs"
 import { ConversationCenter } from "@/components/platform/conversation-center"
+import { AyudaMenu, Recorrido } from "@/components/platform/recorrido"
 import { LanguageMenu } from "@/components/site/language-menu"
 import { Tip } from "@/components/ui/tooltip"
 import { useNoLeidas } from "@/components/platform/notifications"
@@ -98,6 +99,7 @@ function Nav({ cerrado, pathname }: { cerrado: boolean; pathname: string }) {
       <Link
         key={it.label}
         href={it.href}
+        data-recorrido={it.label}
         aria-current={actual && !it.sub ? "page" : undefined}
         className={cn(link, cerrado && "justify-center px-0")}
       >
@@ -131,6 +133,7 @@ function Nav({ cerrado, pathname }: { cerrado: boolean; pathname: string }) {
         it.sub && !cerrado ? (
           <details
             key={it.label}
+            data-recorrido={it.label}
             open={esActual(pathname, it)}
             className="group/g"
           >
@@ -199,6 +202,8 @@ export function PlatformShell({ children }: { children: React.ReactNode }) {
   const cerrado = false
 
   /* Menú de pantallas chicas: igual que el lateral, se cierra solo al cambiar de ruta, con Escape o al tocar la pantalla translúcida. */
+  /* Recorrido guiado: paso que se muestra (null, cerrado). */
+  const [paso, setPaso] = useState<number | null>(null)
   const [movilEn, setMovilEn] = useState<string | null>(null)
   const movilAbierto = movilEn === pathname
   useEffect(() => {
@@ -231,6 +236,7 @@ export function PlatformShell({ children }: { children: React.ReactNode }) {
   return (
     <div className="min-h-screen bg-background lg:flex">
       <ConversationCenter />
+      <Recorrido paso={paso} onPaso={setPaso} />
       <div className="hidden w-[264px] shrink-0 lg:block">
         <aside className="on-dark fixed inset-y-0 left-0 z-40 flex w-[264px] flex-col justify-between bg-[linear-gradient(180deg,#0b0c0d_0%,#1a1c1e_45%,#2a2d30_100%)] px-4 pt-7 pb-6 text-white">
           <div className="flex flex-col gap-8">
@@ -315,10 +321,12 @@ export function PlatformShell({ children }: { children: React.ReactNode }) {
             />
           </Link>
           <div className="ml-auto flex items-center">
+            <AyudaMenu onRecorrido={() => setPaso(1)} />
             <LanguageMenu />
           </div>
           <button
             type="button"
+            data-recorrido="menu"
             aria-label={
               noLeidas
                 ? `Abrir el menú. Notificaciones sin leer: ${noLeidas}`
@@ -417,12 +425,13 @@ export function PlatformShell({ children }: { children: React.ReactNode }) {
           </aside>
         </div>
         <div className="stagger mx-auto flex w-full max-w-[1200px] flex-col gap-6 px-5 pt-6 pb-8 md:px-10 md:py-10 lg:pt-5">
-          {/* Migas de pan a la izquierda; idioma a la derecha, en la misma línea */}
+          {/* Migas de pan a la izquierda; ayuda e idioma a la derecha, en la misma línea */}
           <div className="-mb-2 flex min-h-8 items-center justify-between gap-4 max-lg:not-has-[nav]:hidden">
             <div className="min-w-0 flex-1">
               <Breadcrumbs />
             </div>
             <div className="hidden shrink-0 items-center lg:flex">
+              <AyudaMenu onRecorrido={() => setPaso(1)} />
               <LanguageMenu />
             </div>
           </div>

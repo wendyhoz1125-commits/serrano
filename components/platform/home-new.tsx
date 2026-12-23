@@ -1,6 +1,7 @@
 "use client"
 
 import Link from "@/components/site/link"
+import { ArteCasa } from "@/components/platform/arte-casa"
 import { ContactAdvisorButton } from "@/components/platform/contact-advisor-button"
 import { ComprasProyecto } from "@/components/platform/compras-proyecto"
 import { GraficaOfertas } from "@/components/platform/grafica-ofertas"
@@ -194,32 +195,7 @@ export function HomeNew({ conOfertas }: { conOfertas?: boolean }) {
               : "Tu cuenta está lista. ¿Qué quieres hacer primero?"}
           </p>
         </div>
-        <svg
-          aria-hidden
-          width="380"
-          height="230"
-          viewBox="0 0 380 230"
-          fill="none"
-          stroke="#FFFFFF"
-          strokeOpacity=".38"
-          strokeWidth="2.4"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          className="draw-svg absolute right-3 bottom-0 h-auto max-h-[calc(100%-8px)] w-auto max-w-[55%] rounded-br-[18px] opacity-95 lg:right-14 lg:max-w-none"
-        >
-          <path pathLength={1} d="M20 214h340" />
-          <path pathLength={1} d="M96 214V108l94-70 94 70v106" />
-          <path pathLength={1} d="M80 112L190 28l110 84" />
-          <rect pathLength={1} x="164" y="146" width="52" height="68" rx="4" />
-          <rect pathLength={1} x="116" y="124" width="34" height="34" rx="3" />
-          <rect pathLength={1} x="230" y="124" width="34" height="34" rx="3" />
-          <path pathLength={1} d="M316 214v-52" />
-          <circle pathLength={1} cx="316" cy="136" r="30" />
-          <path pathLength={1} d="M52 214v-34" />
-          <circle pathLength={1} cx="52" cy="160" r="20" />
-          <circle pathLength={1} cx="330" cy="40" r="16" strokeOpacity=".25" />
-          <path pathLength={1} d="M60 60h46M72 76h26" strokeOpacity=".25" />
-        </svg>
+        <ArteCasa className="draw-svg absolute right-3 bottom-0 h-auto max-h-[calc(100%-8px)] w-auto max-w-[55%] rounded-br-[18px] opacity-95 lg:right-14 lg:max-w-none" />
       </header>
 
       {conOfertas && (
