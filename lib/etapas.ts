@@ -41,7 +41,7 @@ export const ETAPAS_PROYECTO = [
   {
     titulo: "Oferta por la unidad",
     comprador:
-      "Elige la unidad y la toma al precio publicado u ofrece otro precio.",
+      "Elige el apartamento y lo toma al precio publicado u ofrece otro precio.",
     vendedor: "Recibe la oferta con la unidad y la forma de pago.",
   },
   {

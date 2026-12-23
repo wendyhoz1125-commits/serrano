@@ -4,6 +4,7 @@ import Link from "@/components/site/link"
 import { Clock, MapPin, CalendarDays } from "lucide-react"
 import { useEffect, useState } from "react"
 
+import { CampoTipologia } from "@/components/platform/campo-tipologia"
 import { DayPicker, HourPicker } from "@/components/platform/day-picker"
 import {
   BackLink,
@@ -50,7 +51,8 @@ function registrar(
   o: Ofertable,
   dia: number,
   hora: string,
-  personas: number
+  personas: number,
+  tipologia?: string
 ): ResultadoVisita {
   const r = resultadoVisita(o.id, dia, hora)
   const nombre = localStorage.getItem("serrano:nombre") || "Camila Rodríguez"
@@ -69,6 +71,7 @@ function registrar(
       .toUpperCase(),
     inmueble: o.name,
     inmuebleId: o.id,
+    tipologia,
     personas,
     asistentes: asistentes(nombre, personas),
     corto: o.name.split(" ").at(-1) ?? o.name,
@@ -83,10 +86,13 @@ export function VisitWizard({ o }: { o: Ofertable }) {
   const [paso, setPaso] = useState(0)
   const [dia, setDia] = useState<number | null>(10)
   const [hora, setHora] = useState<string | null>("10:30")
+  const [tipologia, setTipologia] = useState("")
   const [personas, setPersonas] = useState(2)
   const [telefono, setTelefono] = useState("300 555 0142")
   const [mensaje, setMensaje] = useState(
-    "Voy con mi pareja. Nos interesa ver el jardín interior y la zona de garaje."
+    o.kind === "proyecto"
+      ? "Voy con mi pareja. Nos interesa ver el apartamento modelo."
+      : "Voy con mi pareja. Nos interesa ver el jardín interior y la zona de garaje."
   )
   const [acepta, setAcepta] = useState(false)
   const [resultado, setResultado] = useState<ResultadoVisita>("solicitada")
@@ -110,9 +116,11 @@ export function VisitWizard({ o }: { o: Ofertable }) {
       if (visitaAbierta(o.id)) return
       setDia(p.dia)
       setHora(p.hora)
-      setPaso(1)
+      setTipologia(p.tipologia ?? "")
+      /* En un proyecto falta la tipología si se guardó antes de pedirla. */
+      if (o.kind !== "proyecto" || p.tipologia) setPaso(1)
     } catch {}
-  }, [o.id])
+  }, [o.id, o.kind])
 
   useEffect(() => {
     const b = bloqueoOferta(o.id)
@@ -123,7 +131,7 @@ export function VisitWizard({ o }: { o: Ofertable }) {
   }, [o.id])
 
   function terminar(d: number, h: string, n: number) {
-    const r = registrar(o, d, h, n)
+    const r = registrar(o, d, h, n, tipologia || undefined)
     setDia(d)
     setHora(h)
     setResultado(r)
@@ -136,7 +144,8 @@ export function VisitWizard({ o }: { o: Ofertable }) {
     setDia(op.dia)
     setHora(op.hora)
     setResultado(
-      registrar(o, op.dia, op.hora, personas) === "confirmada"
+      registrar(o, op.dia, op.hora, personas, tipologia || undefined) ===
+        "confirmada"
         ? "confirmada"
         : "solicitada"
     )
@@ -219,7 +228,8 @@ export function VisitWizard({ o }: { o: Ofertable }) {
               </>
             }
           >
-            {cuando}.{" "}
+            {cuando}
+            {tipologia && ` · ${tipologia}`}.{" "}
             {confirmada ? (
               <>
                 <b>Confirmada por el asesor.</b> Te recordamos{" "}
@@ -305,7 +315,11 @@ export function VisitWizard({ o }: { o: Ofertable }) {
         {paso === 0 ? (
           <Card className="gap-6">
             <div>
-              <h2 className="text-[24px]">Elige el día y la hora</h2>
+              <h2 className="text-[24px]">
+                {o.tipologias
+                  ? "Elige la tipología, el día y la hora"
+                  : "Elige el día y la hora"}
+              </h2>
               <p className="mt-1 text-[14px]">
                 Estos son los horarios que dejó disponibles quien muestra {sala}
                 . Cada visita dura 45 minutos.
@@ -327,6 +341,20 @@ export function VisitWizard({ o }: { o: Ofertable }) {
                   ? "Es tu publicación: las visitas las piden los compradores."
                   : "Este inmueble está apartado: no recibe visitas mientras tanto."}
               </p>
+            )}
+            {o.tipologias && (
+              <div className="md:max-w-[360px]">
+                <Field label="Tipología que quieres conocer">
+                  {(id) => (
+                    <CampoTipologia
+                      id={id}
+                      tipologias={o.tipologias!}
+                      value={tipologia}
+                      onChange={setTipologia}
+                    />
+                  )}
+                </Field>
+              </div>
             )}
             <div className="grid gap-8 md:grid-cols-[minmax(0,360px)_minmax(0,1fr)]">
               <DayPicker
@@ -389,7 +417,13 @@ export function VisitWizard({ o }: { o: Ofertable }) {
                 Cancelar
               </Link>
               <Button
-                disabled={!dia || !hora || !!abierta || !!bloqueo}
+                disabled={
+                  !dia ||
+                  !hora ||
+                  (!!o.tipologias && !tipologia) ||
+                  !!abierta ||
+                  !!bloqueo
+                }
                 onClick={() => setPaso(1)}
               >
                 Continuar
@@ -401,12 +435,15 @@ export function VisitWizard({ o }: { o: Ofertable }) {
             <div>
               <h2 className="text-[24px]">Confirma tu solicitud</h2>
               <p className="mt-1 text-[14px]">
-                Revisa el día y la hora, y cuéntale a quien atiende quién va.
+                Revisa los datos de la visita y cuéntale a quien atiende quién
+                va.
               </p>
             </div>
             <section className="rounded-xl border border-border p-5">
               <div className="mb-1 flex items-center justify-between">
-                <b className="text-lg">Día y hora</b>
+                <b className="text-lg">
+                  {tipologia ? "Tipología, día y hora" : "Día y hora"}
+                </b>
                 <button
                   type="button"
                   onClick={() => setPaso(0)}
@@ -417,6 +454,9 @@ export function VisitWizard({ o }: { o: Ofertable }) {
               </div>
               <Rows
                 items={[
+                  ...(tipologia
+                    ? ([["Tipología", tipologia]] as [string, string][])
+                    : []),
                   ["Día", dia ? nombreDia(dia) : ""],
                   ["Hora", hora ? `${hora12(hora)} · dura 45 minutos` : ""],
                   [

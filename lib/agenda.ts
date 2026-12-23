@@ -89,6 +89,8 @@ export type Visita = {
   iniciales: string
   inmueble: string
   inmuebleId?: string
+  /** En un proyecto, la tipología que quiere conocer. */
+  tipologia?: string
   personas: number
   mensaje?: string
   /** Visita del comprador con su pantalla de detalle. */
@@ -273,6 +275,7 @@ export const visitaDeCuenta = (v: Visita, constructora: boolean): Visita =>
     ? {
         ...v,
         inmueble: "Reserva de Piedecuesta",
+        tipologia: "Tipo A",
         mensaje: v.mensaje && "Nos interesa ver el apartamento modelo.",
       }
     : v
@@ -376,7 +379,12 @@ export type AgendaPendiente = {
   id: string
   dia: number
   hora: string
+  /** En un proyecto, la tipología que quiere conocer. */
+  tipologia?: string
 }
+
+/** En un proyecto se elige qué tipología conocer; esta opción las abarca todas. */
+export const TODAS_TIPOLOGIAS = "Todas las tipologías"
 
 /* ---- Visitas que la persona pidió en este navegador (demo sin servidor) ---- */
 

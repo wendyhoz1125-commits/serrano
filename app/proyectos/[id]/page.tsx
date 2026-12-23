@@ -135,7 +135,7 @@ export default async function ProjectPage({
         <AccountAside
           priceLabel="Desde"
           price={formatCOP(p.priceFrom)}
-          offerLabel="Elegir unidad"
+          offerLabel="Comprar en este proyecto"
           offerHref={`/plataforma/oferta/${p.id}`}
           visitHref={`/plataforma/visita/${p.id}`}
           agendaId={p.id}

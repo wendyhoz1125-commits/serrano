@@ -30,7 +30,7 @@ function migas(pathname: string): Crumb[] {
         {
           label:
             getOfertable(b)?.kind === "proyecto"
-              ? "Elegir unidad"
+              ? "Comprar en el proyecto"
               : "Hacer una oferta",
         },
         { label: getOfertable(b)?.name ?? "Inmueble" },

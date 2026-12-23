@@ -548,6 +548,9 @@ export function AgendaView() {
       <Rows
         items={[
           ["Inmueble", sel.inmueble],
+          ...(sel.tipologia
+            ? ([["Tipología", sel.tipologia]] as [string, string][])
+            : []),
           ["Día", nombreCorto(sel.dia)],
           ["Hora", hora12(sel.hora)],
         ]}

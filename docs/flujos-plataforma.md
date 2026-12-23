@@ -109,7 +109,7 @@ No se preguntaron uno por uno: se completaron para que los flujos no tengan huec
 | --- | --- | --- | --- | --- | --- | --- |
 | 1 | Persona | Busca, filtra y cotiza | Proyectos o usados. No necesita sesión. | Sin resultados: sugiere quitar filtros. | — |  |
 | 2 | Persona | ¿Tiene sesión? | Favoritos y visitas la exigen. | No: inicia sesión y vuelve a donde estaba. | — |  |
-| 3 | Persona | Elige día y hora | Solo horarios configurados, con la antelación mínima. No muestra horas ocupadas ni deja dos visitas abiertas al mismo inmueble. | Sin horarios: ofrece avisarle cuando se abran. | Solicitada |  |
+| 3 | Persona | Elige día y hora | En un proyecto elige primero la tipología que quiere conocer, o todas. Solo horarios configurados, con la antelación mínima. No muestra horas ocupadas ni deja dos visitas abiertas al mismo inmueble. | Sin horarios: ofrece avisarle cuando se abran. | Solicitada |  |
 | 4 | Persona | ¿Atiende el dueño? | Si atiende, confirma, propone otra hora o rechaza en 1 día hábil. | No atiende o no responde: pasa a la agenda del asesor. Si no hay, se asigna uno. | Solicitada / Propuesta / Rechazada |  |
 | 5 | Sistema | ¿El asesor está disponible? | Solo cuando el dueño no atiende. Si hay espacio, se confirma sola. | No: propone las 3 horas libres más cercanas. | Confirmada / Propuesta |  |
 | 6 | Sistema | Recuerda la visita | Aviso a ambos un día y dos horas antes, con la dirección exacta. | — | Confirmada |  |

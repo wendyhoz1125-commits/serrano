@@ -150,6 +150,7 @@ Notaría, impuesto y registro son **valores de ejemplo** hasta que los confirme 
 
 | Regla | Código |
 | --- | --- |
+| En un proyecto, al agendar se elige la tipología que se quiere conocer, o todas. Comprar un apartamento es otra acción: «Comprar en este proyecto» | `components/platform/campo-tipologia.tsx`, `aside-actions.tsx` |
 | Si el dueño atiende, responde en 1 día hábil. Si no responde, pasa al asesor | `lib/plazos.ts` |
 | Si atiende el asesor y tiene la hora libre, se confirma sola. Si no, propone 3 horas cercanas | `lib/agenda.ts` |
 | Se cancela o se cambia hasta 2 horas antes. Después cuenta como inasistencia | `lib/agenda.ts` |
@@ -230,6 +231,7 @@ Decisiones de Serrano. Una decisión nueva se agrega al final, con su fecha; si 
 | 22 dic. 2026 | Al crear no se piden los propietarios: son 4 pasos y las observaciones van en el segundo. El proyecto es de la constructora |
 | 22 dic. 2026 | Al crear no se pregunta si es usado o nuevo: lo que publica un propietario es usado y lo de una constructora es nuevo |
 | 22 dic. 2026 | Todo inmueble y proyecto tiene un asesor de Serrano a cargo desde que se publica. No se le pregunta al dueño si lo quiere |
+| 22 dic. 2026 | En los proyectos la tipología se elige al agendar la visita. El botón «Elegir unidad» pasa a llamarse «Comprar en este proyecto» |
 | 22 dic. 2026 | El estado Ajustes se mantiene solo para dos casos: los datos no coinciden al validar después de enviar, o el equipo pide otro documento. Lo ilegible o vencido se rechaza al subirlo |
 
 Qué se preguntó y por qué: [auditoría de flujos](docs/auditoria-flujos.md). Es un documento histórico: describe cómo estaba todo antes de los cambios.

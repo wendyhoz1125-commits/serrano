@@ -47,7 +47,7 @@ import {
   useCompras,
 } from "@/lib/proyecto-compra"
 
-const pasos = ["Unidad y precio", "Confirmar"]
+const pasos = ["Apartamento y precio", "Confirmar"]
 const grid =
   "grid grid-cols-[repeat(auto-fit,minmax(min(100%,max(220px,calc(33%_-_14px))),1fr))] gap-5"
 
@@ -99,7 +99,7 @@ export function OfertaUnidad({ o }: { o: Ofertable }) {
     return (
       <>
         <PageHead
-          title="Elegir unidad"
+          title="Comprar en el proyecto"
           subtitle={o.name}
           actions={<BackLink href={ficha}>Volver a la ficha</BackLink>}
         />
@@ -108,7 +108,7 @@ export function OfertaUnidad({ o }: { o: Ofertable }) {
           title={
             propio
               ? "No puedes comprar en tu propio proyecto"
-              : "No quedan unidades disponibles"
+              : "No quedan apartamentos disponibles"
           }
         >
           {propio
@@ -154,7 +154,7 @@ export function OfertaUnidad({ o }: { o: Ofertable }) {
   return (
     <>
       <PageHead
-        title="Elegir unidad"
+        title="Comprar en el proyecto"
         subtitle={`Paso ${paso + 1} de 2 · ${o.name}`}
         actions={<BackLink href={ficha}>Volver a la ficha</BackLink>}
       />
@@ -165,7 +165,7 @@ export function OfertaUnidad({ o }: { o: Ofertable }) {
           title={`Ya tienes ${abiertas.length === 1 ? "una compra" : `${abiertas.length} compras`} en este proyecto`}
         >
           {abiertas.map((c) => nombreUnidad(c.unidad)).join("; ")}. Si eliges
-          otra unidad, lleva su propia separación, contrato y cuotas.{" "}
+          otro apartamento, lleva su propia separación, contrato y cuotas.{" "}
           <Link
             href={
               abiertas.length === 1
@@ -184,10 +184,10 @@ export function OfertaUnidad({ o }: { o: Ofertable }) {
           <Card key="p0" className="step-in gap-6">
             <div className="flex flex-col gap-5">
               <div>
-                <h2 className="text-[24px]">¿Qué unidad quieres?</h2>
+                <h2 className="text-[24px]">¿Qué apartamento quieres?</h2>
                 <p className="mt-1 text-[14px]">
-                  Solo aparecen las que están disponibles: {libres.length} de{" "}
-                  {o.unidades?.length}.
+                  Elige la tipología, la torre y el número. Hay {libres.length}{" "}
+                  disponibles de {o.unidades?.length}.
                 </p>
               </div>
               <div className={grid}>
@@ -255,7 +255,7 @@ export function OfertaUnidad({ o }: { o: Ofertable }) {
               </div>
               <Rows
                 items={[
-                  ["Unidad", nombre],
+                  ["Apartamento", nombre],
                   ["Precio publicado", formatCOP(unidad.precio)],
                 ]}
               />
@@ -272,7 +272,7 @@ export function OfertaUnidad({ o }: { o: Ofertable }) {
                   {
                     value: "precio",
                     title: "Precio publicado",
-                    text: "La separas de una vez.",
+                    text: "Lo separas de una vez.",
                     icon: <Wallet aria-hidden />,
                   },
                   {
@@ -407,17 +407,17 @@ export function OfertaUnidad({ o }: { o: Ofertable }) {
               </h2>
               <p className="mt-1 text-[14px]">
                 {modo === "precio"
-                  ? "Después pagas la separación. La unidad se bloquea cuando llega el pago."
+                  ? "Después pagas la separación. El apartamento se bloquea cuando llega el pago."
                   : "La constructora puede aceptarla, contraofertar o rechazarla."}
               </p>
             </div>
             {(
               [
                 [
-                  "Unidad",
+                  "Apartamento",
                   [
                     ["Proyecto", o.name],
-                    ["Unidad", nombre],
+                    ["Apartamento", nombre],
                     ["Entrega", o.entrega ?? ""],
                   ],
                 ],
@@ -476,7 +476,7 @@ export function OfertaUnidad({ o }: { o: Ofertable }) {
                 aria-label="Acepto las condiciones"
               />
               <span>
-                Entiendo que la unidad sigue disponible para otras personas
+                Entiendo que el apartamento sigue disponible para otras personas
                 hasta que pague la separación. Al continuar aceptas los{" "}
                 <a
                   href="/terminos-de-uso/"
@@ -508,7 +508,7 @@ export function OfertaUnidad({ o }: { o: Ofertable }) {
           <OfertableCard
             o={o}
             extra={[
-              ["Tu unidad", nombre],
+              ["Tu apartamento", nombre],
               ["Separación", formatCOP(v.separacion)],
               [`${plan.cuotas} cuotas de`, formatCOP(v.cuota)],
               ["Saldo al recibir", formatCOP(v.entrega)],

@@ -47,10 +47,8 @@ export function AsideActions({
   if (nombre && offerHref) {
     const bloqueo = agendaId ? bloqueoOferta(agendaId) : null
     const visita = agendaId ? visitaAbierta(agendaId) : undefined
-    if (bloqueo === "propio")
-      return (
-        <FichaPropia proyecto={getOfertable(agendaId!)?.kind === "proyecto"} />
-      )
+    const proyecto = !!agendaId && getOfertable(agendaId)?.kind === "proyecto"
+    if (bloqueo === "propio") return <FichaPropia proyecto={proyecto} />
     if (bloqueo === "abierta")
       return (
         <>
@@ -73,6 +71,14 @@ export function AsideActions({
           <VisitaAbierta v={visita} />
         ) : (
           agendaId && <AgendaRapida id={agendaId} destino={visitHref} />
+        )}
+        {proyecto && (
+          <div className="border-t border-border pt-4">
+            <h3 className="text-2xl">¿Ya quieres comprar?</h3>
+            <p className="mt-1 text-muted-foreground">
+              Elige tu apartamento y sepáralo, u ofrece otro precio.
+            </p>
+          </div>
         )}
         <Link
           href={offerHref}

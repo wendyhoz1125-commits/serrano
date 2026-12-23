@@ -17,7 +17,7 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { id } = await params
   const o = getOfertable(id)
-  const accion = o?.kind === "proyecto" ? "Elegir unidad" : "Hacer una oferta"
+  const accion = o?.kind === "proyecto" ? "Comprar en el proyecto" : "Hacer una oferta"
   return { title: o ? `${accion} · ${o.name}` : accion }
 }
 

@@ -4,6 +4,7 @@ import { CalendarDays } from "lucide-react"
 import { useRouter } from "next/navigation"
 import { useRef, useState } from "react"
 
+import { CampoTipologia } from "@/components/platform/campo-tipologia"
 import { DayPicker } from "@/components/platform/day-picker"
 import { abrirAcceso } from "@/components/site/access-modal"
 import { Button } from "@/components/ui/button"
@@ -52,18 +53,22 @@ export function AgendaRapida({
 }) {
   const router = useRouter()
   const sesion = useNombre()
-  const sala =
-    getOfertable(id)?.kind === "proyecto"
-      ? "en la sala de ventas"
-      : "en el inmueble"
+  const tipologias = getOfertable(id)?.tipologias
+  const [tipologia, setTipologia] = useState("")
+  const n = tipologias ? 1 : 0
   const calendario = useRef<HTMLDetailsElement>(null)
   const [dia, setDia] = useState(primerDia)
   const [hora, setHora] = useState<string | null>(null)
 
   function agendar(e: React.FormEvent) {
     e.preventDefault()
-    if (!hora) return
-    const pendiente: AgendaPendiente = { id, dia, hora }
+    if (!hora || (tipologias && !tipologia)) return
+    const pendiente: AgendaPendiente = {
+      id,
+      dia,
+      hora,
+      ...(tipologias && { tipologia }),
+    }
     try {
       localStorage.setItem(CLAVE_AGENDA_PENDIENTE, JSON.stringify(pendiente))
     } catch {}
@@ -81,11 +86,24 @@ export function AgendaRapida({
       <div>
         <h3 className="text-2xl">Agenda tu visita</h3>
         <p className="mt-1 text-muted-foreground">
-          Elige el día y la hora {sala}.
+          {tipologias
+            ? "Elige la tipología que quieres conocer, el día y la hora. Es en la sala de ventas."
+            : "Elige el día y la hora en el inmueble."}
         </p>
       </div>
 
-      <Grupo titulo="1. Día">
+      {tipologias && (
+        <Grupo titulo="1. Tipología">
+          <CampoTipologia
+            aria-label="Tipología que quieres conocer"
+            tipologias={tipologias}
+            value={tipologia}
+            onChange={setTipologia}
+          />
+        </Grupo>
+      )}
+
+      <Grupo titulo={`${n + 1}. Día`}>
         <details ref={calendario} data-autoclose className="relative">
           <summary className="flex min-h-10 cursor-pointer list-none items-center justify-between gap-3 rounded-lg border border-input pr-1 pl-3 text-sm marker:hidden hover:border-primary [&::-webkit-details-marker]:hidden">
             {mayuscula(nombreDia(dia))}
@@ -107,7 +125,7 @@ export function AgendaRapida({
         </details>
       </Grupo>
 
-      <Grupo titulo="2. Hora">
+      <Grupo titulo={`${n + 2}. Hora`}>
         <div className="grid grid-cols-4 gap-1.5">
           {horasLibres(dia).map((h) => (
             <button
@@ -123,7 +141,11 @@ export function AgendaRapida({
         </div>
       </Grupo>
 
-      <Button type="submit" className="w-full" disabled={!hora}>
+      <Button
+        type="submit"
+        className="w-full"
+        disabled={!hora || (!!tipologias && !tipologia)}
+      >
         Agendar visita
       </Button>
       <p className="text-sm text-muted-foreground">

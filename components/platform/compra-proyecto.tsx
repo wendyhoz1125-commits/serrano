@@ -90,7 +90,7 @@ export function CompraProyecto({ o }: { o: Ofertable }) {
         {mias.length ? (
           <ComprasProyecto proyecto={o.id} />
         ) : (
-          <Banner tone="info" title="Todavía no has elegido una unidad">
+          <Banner tone="info" title="Todavía no has elegido un apartamento">
             Elige el apartamento, sepáralo al precio publicado u ofrece otro.
           </Banner>
         )}
@@ -98,7 +98,9 @@ export function CompraProyecto({ o }: { o: Ofertable }) {
           href={`/plataforma/oferta/${o.id}`}
           className={buttonVariants({ className: "w-fit max-sm:w-full" })}
         >
-          {mias.length ? "Elegir otra unidad" : "Elegir unidad"}
+          {mias.length
+            ? "Comprar otro apartamento"
+            : "Comprar en este proyecto"}
         </Link>
       </>
     )
