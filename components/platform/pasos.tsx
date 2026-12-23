@@ -4,10 +4,18 @@ import { Card } from "@/components/ui/card"
 import { cn } from "@/lib/utils"
 
 /** Avance de un formulario por pasos: en una sola línea. En el celular solo se lee el actual. */
-export function Pasos({ pasos, paso }: { pasos: string[]; paso: number }) {
+export function Pasos({
+  pasos,
+  paso,
+  label = "Pasos para crear",
+}: {
+  pasos: string[]
+  paso: number
+  label?: string
+}) {
   return (
     <Card className="px-5 py-3">
-      <ol aria-label="Pasos para crear" className="flex items-center gap-3">
+      <ol aria-label={label} className="flex items-center gap-3">
         {pasos.map((p, k) => {
           const hecho = k < paso
           const actual = k === paso

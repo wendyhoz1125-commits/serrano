@@ -1,27 +1,43 @@
 "use client"
 
-import { Banknote, Landmark, Layers, Tag, Wallet } from "lucide-react"
 import { useRouter } from "next/navigation"
 import { useState } from "react"
 
 import {
-  BackLink,
-  Banner,
+  AvisoErrores,
+  ErroresDeCampos,
   Field,
   MoneyInput,
+  Select,
+  useMarcas as useMarcasCampos,
+  type ErroresCampos,
+} from "@/components/platform/campos"
+import {
+  Ayuda,
+  Datos,
+  g2,
+  g3,
+  Resumen,
+  Seccion,
+  Segmentado,
+  Valor,
+} from "@/components/platform/formulario"
+import {
+  BackLink,
+  Banner,
   Note,
   OfertableCard,
+  Opcional,
   PageHead,
-  RadioTiles,
-  Rows,
-  Stepper,
 } from "@/components/platform/parts"
+import { Pasos } from "@/components/platform/pasos"
 import { conIdentidad } from "@/components/site/access-modal"
 import Link from "@/components/site/link"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { Checkbox } from "@/components/ui/checkbox"
-import { Select } from "@/components/ui/input"
+import { Label } from "@/components/ui/input"
+import { Textarea } from "@/components/ui/textarea"
 import { borrarMarcas, useMarcas } from "@/lib/avance"
 import { VIGENCIAS } from "@/lib/plazos"
 import { formatCOP } from "@/lib/format"
@@ -48,8 +64,13 @@ import {
 } from "@/lib/proyecto-compra"
 
 const pasos = ["Apartamento y precio", "Confirmar"]
-const grid =
-  "grid grid-cols-[repeat(auto-fit,minmax(min(100%,max(220px,calc(33%_-_14px))),1fr))] gap-5"
+
+const formas: [FormaPago, string][] = [
+  ["contado", "Pagas el saldo con recursos propios."],
+  ["credito", "Lo pides antes de la entrega."],
+  ["mixto", "Una parte con recursos propios y otra con crédito."],
+]
+const modos = { precio: "Precio publicado", oferta: "Ofrecer otro precio" }
 
 type Modo = "precio" | "oferta"
 
@@ -83,7 +104,6 @@ export function OfertaUnidad({ o }: { o: Ofertable }) {
   const [vigencia, setVigencia] = useState("5 días")
   const [mensaje, setMensaje] = useState("")
   const [acepta, setAcepta] = useState(false)
-  const [intento, setIntento] = useState(false)
 
   const tipo = (tipologias.find((t) => t.name === tipoElegido) ?? tipologias[0])
     ?.name
@@ -94,6 +114,16 @@ export function OfertaUnidad({ o }: { o: Ofertable }) {
   const deTorre = deTipo.filter((u) => u.torre === enTorre)
   const unidad = deTorre.find((u) => u.apto === apto) ?? deTorre[0]
   const ficha = `/proyectos/${o.id}`
+  const publicado = unidad?.precio ?? 0
+  const monto =
+    modo === "precio"
+      ? publicado
+      : (montoEditado ?? Math.round((publicado * 0.97) / 1_000_000) * 1_000_000)
+  const pendientes: ErroresCampos =
+    monto <= plan.separacion
+      ? { "cu-monto": "Escribe un valor mayor que la separación." }
+      : {}
+  const { errores, marcar, limpiar } = useMarcasCampos(pendientes)
 
   if (propio || !libres.length)
     return (
@@ -124,15 +154,6 @@ export function OfertaUnidad({ o }: { o: Ofertable }) {
       </>
     )
 
-  const monto =
-    modo === "precio"
-      ? unidad.precio
-      : (montoEditado ??
-        Math.round((unidad.precio * 0.97) / 1_000_000) * 1_000_000)
-  const errorMonto =
-    monto <= plan.separacion
-      ? "Escribe un valor mayor que la separación."
-      : undefined
   const v = montos(monto, plan, inicial)
   const nombre = nombreUnidad(unidad)
 
@@ -158,7 +179,7 @@ export function OfertaUnidad({ o }: { o: Ofertable }) {
         subtitle={`Paso ${paso + 1} de 2 · ${o.name}`}
         actions={<BackLink href={ficha}>Volver a la ficha</BackLink>}
       />
-      <Stepper steps={pasos} now={paso} />
+      <Pasos label="Pasos de la compra" pasos={pasos} paso={paso} />
       {paso === 0 && abiertas.length > 0 && (
         <Banner
           tone="info"
@@ -179,22 +200,26 @@ export function OfertaUnidad({ o }: { o: Ofertable }) {
         </Banner>
       )}
 
-      <div className="grid items-start gap-7 lg:grid-cols-[minmax(0,1fr)_340px]">
+      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_300px]">
         {paso === 0 ? (
-          <Card key="p0" className="step-in gap-6">
-            <div className="flex flex-col gap-5">
-              <div>
-                <h2 className="text-[24px]">¿Qué apartamento quieres?</h2>
-                <p className="mt-1 text-[14px]">
-                  Elige la tipología, la torre y el número. Hay {libres.length}{" "}
-                  disponibles de {o.unidades?.length}.
-                </p>
-              </div>
-              <div className={grid}>
-                <Field label="Tipología">
-                  {(id) => (
+          <Card key="p0" className="step-in min-w-0 gap-5 p-5 sm:p-6">
+            <div className="flex flex-col gap-1">
+              <h2 className="text-2xl leading-tight">
+                ¿Qué apartamento quieres?
+              </h2>
+              <p className="text-muted-foreground">
+                Elige la tipología, la torre y el número. Hay {libres.length}{" "}
+                disponibles de {o.unidades?.length}.
+              </p>
+            </div>
+
+            <ErroresDeCampos value={errores}>
+              <Seccion titulo="Apartamento">
+                <div className={g3}>
+                  <Field>
+                    <Label htmlFor="cu-tipo">Tipología</Label>
                     <Select
-                      id={id}
+                      id="cu-tipo"
                       value={tipo}
                       onChange={(e) => {
                         setTipo(e.target.value)
@@ -207,12 +232,11 @@ export function OfertaUnidad({ o }: { o: Ofertable }) {
                         </option>
                       ))}
                     </Select>
-                  )}
-                </Field>
-                <Field label="Torre">
-                  {(id) => (
+                  </Field>
+                  <Field>
+                    <Label htmlFor="cu-torre">Torre</Label>
                     <Select
-                      id={id}
+                      id="cu-torre"
                       value={String(enTorre)}
                       onChange={(e) => {
                         setTorre(Number(e.target.value))
@@ -225,19 +249,11 @@ export function OfertaUnidad({ o }: { o: Ofertable }) {
                         </option>
                       ))}
                     </Select>
-                  )}
-                </Field>
-                <Field
-                  label="Apartamento"
-                  hint={
-                    o.pisosAltos
-                      ? `Desde el piso ${o.pisosAltos.desde} cuesta más.`
-                      : undefined
-                  }
-                >
-                  {(id) => (
+                  </Field>
+                  <Field>
+                    <Label htmlFor="cu-apto">Apartamento</Label>
                     <Select
-                      id={id}
+                      id="cu-apto"
                       value={unidad.apto}
                       onChange={(e) => {
                         setApto(e.target.value)
@@ -250,149 +266,135 @@ export function OfertaUnidad({ o }: { o: Ofertable }) {
                         </option>
                       ))}
                     </Select>
-                  )}
-                </Field>
-              </div>
-              <Rows
-                items={[
-                  ["Apartamento", nombre],
-                  ["Precio publicado", formatCOP(unidad.precio)],
-                ]}
-              />
-            </div>
+                    {o.pisosAltos && (
+                      <Ayuda>
+                        Desde el piso {o.pisosAltos.desde} cuesta más.
+                      </Ayuda>
+                    )}
+                  </Field>
+                </div>
+              </Seccion>
 
-            <div className="flex flex-col gap-2.5">
-              <b>¿A qué precio?</b>
-              <RadioTiles<Modo>
-                label="Precio"
-                cols={2}
-                value={modo}
-                onChange={setModo}
-                options={[
-                  {
-                    value: "precio",
-                    title: "Precio publicado",
-                    text: "Lo separas de una vez.",
-                    icon: <Wallet aria-hidden />,
-                  },
-                  {
-                    value: "oferta",
-                    title: "Ofrecer otro",
-                    text: "La constructora responde.",
-                    icon: <Tag aria-hidden />,
-                  },
-                ]}
-              />
-            </div>
-
-            {modo === "oferta" && (
-              <div className={grid}>
-                <Field
-                  label="Tu oferta"
-                  error={intento ? errorMonto : undefined}
-                  hint={`${diferenciaPct(monto, unidad.precio)}.`}
-                >
-                  {(id) => (
-                    <MoneyInput
-                      id={id}
-                      value={monto}
-                      onChange={setMonto}
-                      invalid={intento && !!errorMonto}
-                    />
-                  )}
+              <Seccion titulo="Precio">
+                <Field>
+                  <Label>¿A qué precio?</Label>
+                  <Segmentado
+                    label="Precio"
+                    value={modos[modo]}
+                    onChange={(l) =>
+                      setModo(l === modos.precio ? "precio" : "oferta")
+                    }
+                    options={[modos.precio, modos.oferta]}
+                  />
+                  <Ayuda>
+                    {modo === "precio"
+                      ? "Lo separas de una vez."
+                      : "La constructora la acepta, contraoferta o rechaza."}
+                  </Ayuda>
                 </Field>
-                <Field
-                  label="Tu oferta vale por"
-                  hint="Después de ese plazo se vence sola."
-                >
-                  {(id) => (
+                <div className={g3}>
+                  <Field>
+                    <Label htmlFor="cu-publicado">Precio publicado</Label>
+                    <Valor id="cu-publicado">{formatCOP(publicado)}</Valor>
+                  </Field>
+                  {modo === "oferta" && (
+                    <>
+                      <Field campo="cu-monto">
+                        <Label htmlFor="cu-monto">Valor que ofreces</Label>
+                        <MoneyInput
+                          id="cu-monto"
+                          value={monto}
+                          onChange={setMonto}
+                        />
+                        {monto > 0 && (
+                          <Ayuda>
+                            {diferenciaPct(monto, publicado)} publicado.
+                          </Ayuda>
+                        )}
+                      </Field>
+                      <Field>
+                        <Label htmlFor="cu-vigencia">Tu oferta vale por</Label>
+                        <Select
+                          id="cu-vigencia"
+                          value={vigencia}
+                          onChange={(e) => setVigencia(e.target.value)}
+                        >
+                          {VIGENCIAS.map((p) => (
+                            <option key={p}>{p}</option>
+                          ))}
+                        </Select>
+                        <Ayuda>Después se vence sola.</Ayuda>
+                      </Field>
+                    </>
+                  )}
+                </div>
+              </Seccion>
+
+              <Seccion titulo="Plan de pago">
+                <div className={g2}>
+                  <Field>
+                    <Label htmlFor="cu-inicial">Cuota inicial</Label>
                     <Select
-                      id={id}
-                      value={vigencia}
-                      onChange={(e) => setVigencia(e.target.value)}
+                      id="cu-inicial"
+                      value={String(inicial)}
+                      onChange={(e) => setInicial(Number(e.target.value))}
                     >
-                      {VIGENCIAS.map((p) => (
-                        <option key={p}>{p}</option>
+                      {opcionesInicial(plan).map((x) => (
+                        <option key={x} value={String(x)}>
+                          {pct(x)} del precio
+                        </option>
                       ))}
                     </Select>
-                  )}
-                </Field>
-              </div>
-            )}
-
-            <Field
-              label="Cuota inicial"
-              hint={`El proyecto pide mínimo el ${pct(plan.cuotaInicial)}, en ${plan.cuotas} cuotas.`}
-            >
-              {(id) => (
-                <Select
-                  id={id}
-                  value={String(inicial)}
-                  onChange={(e) => setInicial(Number(e.target.value))}
-                >
-                  {opcionesInicial(plan).map((x) => (
-                    <option key={x} value={String(x)}>
-                      {pct(x)} del precio
-                    </option>
-                  ))}
-                </Select>
-              )}
-            </Field>
-
-            <div className="flex flex-col gap-2.5">
-              <b>¿Cómo pagas el saldo al recibir?</b>
-              <RadioTiles<FormaPago>
-                label="Pago del saldo"
-                value={pago}
-                onChange={setPago}
-                options={[
-                  {
-                    value: "contado",
-                    title: "De contado",
-                    text: "Con recursos propios.",
-                    icon: <Banknote aria-hidden />,
-                  },
-                  {
-                    value: "credito",
-                    title: "Con crédito",
-                    text: "Lo pides antes de la entrega.",
-                    icon: <Landmark aria-hidden />,
-                  },
-                  {
-                    value: "mixto",
-                    title: "Mixto",
-                    text: "Parte propia y parte crédito.",
-                    icon: <Layers aria-hidden />,
-                  },
-                ]}
-              />
-            </div>
-
-            {modo === "oferta" && (
-              <Field label="Mensaje para la constructora (opcional)">
-                {(id) => (
-                  <textarea
-                    id={id}
-                    value={mensaje}
-                    onChange={(e) => setMensaje(e.target.value)}
-                    rows={3}
-                    className="w-full resize-y rounded-lg border border-input bg-background px-3 py-2 text-base outline-none hover:border-primary focus:border-primary focus:ring-[3px] focus:ring-ring/40"
-                  />
+                    <Ayuda>
+                      Mínimo el {pct(plan.cuotaInicial)}, en {plan.cuotas}{" "}
+                      cuotas.
+                    </Ayuda>
+                  </Field>
+                  <Field>
+                    <Label>¿Cómo pagas el saldo al recibir?</Label>
+                    <Segmentado
+                      label="Pago del saldo"
+                      value={formaPagoLabel[pago]}
+                      onChange={(l) =>
+                        setPago(
+                          formas.find(([f]) => formaPagoLabel[f] === l)![0]
+                        )
+                      }
+                      options={formas.map(([f]) => formaPagoLabel[f])}
+                    />
+                    <Ayuda>{formas.find(([f]) => f === pago)![1]}</Ayuda>
+                  </Field>
+                </div>
+                {modo === "oferta" && (
+                  <Field>
+                    <Label htmlFor="cu-mensaje">
+                      Mensaje para la constructora
+                      <Opcional />
+                    </Label>
+                    <Textarea
+                      id="cu-mensaje"
+                      value={mensaje}
+                      onChange={(e) => setMensaje(e.target.value)}
+                    />
+                  </Field>
                 )}
-              </Field>
-            )}
+              </Seccion>
+            </ErroresDeCampos>
+
+            <AvisoErrores errores={errores} />
 
             <div className="flex items-center justify-between gap-3 border-t border-border pt-5 max-sm:flex-col-reverse max-sm:items-stretch">
               <Link
                 href={ficha}
-                className={buttonVariants({ variant: "outline" })}
+                className={buttonVariants({ variant: "ghost" })}
               >
                 Cancelar
               </Link>
               <Button
                 onClick={() => {
-                  setIntento(true)
-                  if (!errorMonto) setPaso(1)
+                  if (Object.keys(pendientes).length) return marcar()
+                  limpiar()
+                  setPaso(1)
                 }}
               >
                 Continuar
@@ -400,44 +402,44 @@ export function OfertaUnidad({ o }: { o: Ofertable }) {
             </div>
           </Card>
         ) : (
-          <Card key="p1" className="step-in gap-6">
-            <div>
-              <h2 className="text-[24px]">
+          <Card key="p1" className="step-in min-w-0 gap-5 p-5 sm:p-6">
+            <div className="flex flex-col gap-1">
+              <h2 className="text-2xl leading-tight">
                 {modo === "precio" ? "Revisa tu compra" : "Revisa tu oferta"}
               </h2>
-              <p className="mt-1 text-[14px]">
+              <p className="text-muted-foreground">
                 {modo === "precio"
                   ? "Después pagas la separación. El apartamento se bloquea cuando llega el pago."
                   : "La constructora puede aceptarla, contraofertar o rechazarla."}
               </p>
             </div>
-            {(
-              [
-                [
-                  "Apartamento",
-                  [
+            <div className="flex flex-col gap-3">
+              <Resumen titulo="Apartamento" paso={0} ir={setPaso}>
+                <Datos
+                  items={[
                     ["Proyecto", o.name],
                     ["Apartamento", nombre],
                     ["Entrega", o.entrega ?? ""],
-                  ],
-                ],
-                [
-                  "Precio",
-                  modo === "precio"
-                    ? [["Precio publicado", formatCOP(monto)]]
-                    : [
-                        ["Tu oferta", formatCOP(monto)],
-                        ["Precio publicado", formatCOP(unidad.precio)],
-                        ["Vigencia", vigencia],
-                        [
-                          "Mensaje",
-                          mensaje.trim() ? "Incluido" : "Sin mensaje",
-                        ],
-                      ],
-                ],
-                [
-                  "Plan de pago",
-                  [
+                  ]}
+                />
+              </Resumen>
+              <Resumen titulo="Precio" paso={0} ir={setPaso}>
+                <Datos
+                  items={
+                    modo === "precio"
+                      ? [["Precio publicado", formatCOP(monto)]]
+                      : [
+                          ["Valor que ofreces", formatCOP(monto)],
+                          ["Precio publicado", formatCOP(publicado)],
+                          ["Vale por", vigencia],
+                          ["Mensaje", mensaje.trim() || "Sin mensaje"],
+                        ]
+                  }
+                />
+              </Resumen>
+              <Resumen titulo="Plan de pago" paso={0} ir={setPaso}>
+                <Datos
+                  items={[
                     ["Separación", formatCOP(v.separacion)],
                     [
                       `Resto de la cuota inicial (${pct(inicial)})`,
@@ -447,29 +449,12 @@ export function OfertaUnidad({ o }: { o: Ofertable }) {
                       "Saldo al recibir",
                       `${formatCOP(v.entrega)} · ${formaPagoLabel[pago].toLowerCase()}`,
                     ],
-                  ],
-                ],
-              ] as [string, [string, string][]][]
-            ).map(([titulo, filas]) => (
-              <section
-                key={titulo}
-                className="rounded-xl border border-border p-5"
-              >
-                <div className="mb-1 flex items-center justify-between">
-                  <b className="text-lg">{titulo}</b>
-                  <button
-                    type="button"
-                    onClick={() => setPaso(0)}
-                    className="cursor-pointer font-semibold underline"
-                  >
-                    Cambiar
-                  </button>
-                </div>
-                <Rows items={filas} />
-              </section>
-            ))}
+                  ]}
+                />
+              </Resumen>
+            </div>
 
-            <label className="flex items-start gap-3">
+            <label className="flex items-start gap-3 text-sm">
               <Checkbox
                 checked={acepta}
                 onCheckedChange={(x) => setAcepta(x === true)}
@@ -491,7 +476,7 @@ export function OfertaUnidad({ o }: { o: Ofertable }) {
             </label>
 
             <div className="flex items-center justify-between gap-3 border-t border-border pt-5 max-sm:flex-col-reverse max-sm:items-stretch">
-              <Button variant="outline" onClick={() => setPaso(0)}>
+              <Button variant="ghost" onClick={() => setPaso(0)}>
                 ← Atrás
               </Button>
               <Button
@@ -504,11 +489,11 @@ export function OfertaUnidad({ o }: { o: Ofertable }) {
           </Card>
         )}
 
-        <aside className="flex flex-col gap-5 lg:sticky lg:top-6">
+        <aside className="flex flex-col gap-4 lg:sticky lg:top-6">
           <OfertableCard
             o={o}
             extra={[
-              ["Tu apartamento", nombre],
+              ["Apartamento", nombre],
               ["Separación", formatCOP(v.separacion)],
               [`${plan.cuotas} cuotas de`, formatCOP(v.cuota)],
               ["Saldo al recibir", formatCOP(v.entrega)],

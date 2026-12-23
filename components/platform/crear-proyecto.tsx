@@ -15,15 +15,13 @@ import {
 import { Fragment, useEffect, useState } from "react"
 
 import { Photo } from "@/components/photo"
+import { Contador, Note, textarea } from "@/components/platform/crear-inmueble"
 import {
   Ayuda,
-  Contador,
   Datos,
-  Note,
   Resumen,
   Segmentado,
-  textarea,
-} from "@/components/platform/crear-inmueble"
+} from "@/components/platform/formulario"
 import {
   atributosError,
   AvisoErrores,

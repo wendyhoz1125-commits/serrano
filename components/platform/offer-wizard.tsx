@@ -2,26 +2,40 @@
 
 import Link from "@/components/site/link"
 import { FlujoOferta } from "@/components/platform/flujo-oferta"
-import { Banknote, Landmark, Layers } from "lucide-react"
 import { useEffect, useState } from "react"
 
 import {
-  BackLink,
+  AvisoErrores,
+  ErroresDeCampos,
   Field,
   MoneyInput,
+  Select,
+  useMarcas,
+  type ErroresCampos,
+} from "@/components/platform/campos"
+import {
+  Ayuda,
+  Datos,
+  g2,
+  Resumen,
+  Seccion,
+  Segmentado,
+} from "@/components/platform/formulario"
+import {
+  BackLink,
   Note,
   OfertableCard,
+  Opcional,
   PageHead,
-  RadioTiles,
   ResultCard,
-  Rows,
-  Stepper,
 } from "@/components/platform/parts"
+import { Pasos } from "@/components/platform/pasos"
 import { conIdentidad } from "@/components/site/access-modal"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { Checkbox } from "@/components/ui/checkbox"
-import { Select } from "@/components/ui/input"
+import { Label } from "@/components/ui/input"
+import { Textarea } from "@/components/ui/textarea"
 import { borrarMarcas, guardarVigencia } from "@/lib/avance"
 import { diasParaCredito } from "@/lib/creditos"
 import { formatCOP } from "@/lib/format"
@@ -41,6 +55,12 @@ import {
 import { VIGENCIAS, venceEl } from "@/lib/plazos"
 
 const pasos = ["Tu oferta", "Confirmar", "Listo"]
+
+const formas: [FormaPago, string][] = [
+  ["contado", "Pagas todo con recursos propios."],
+  ["credito", "Hipotecario o de vivienda, con el banco que elijas."],
+  ["mixto", "Una parte con recursos propios y otra con crédito."],
+]
 
 const plazosEscrituras = [
   "En 30 días",
@@ -75,27 +95,22 @@ export function OfferWizard({ o }: { o: Ofertable }) {
     "Estamos muy interesados. Podemos firmar la promesa esta misma semana."
   )
   const [acepta, setAcepta] = useState(false)
-  const [intento, setIntento] = useState(false)
 
-  const errorMonto = monto <= 0 ? "Escribe cuánto quieres ofrecer." : undefined
-  const errorFinancia =
-    pago !== "contado" && financia > monto
-      ? "No puede ser más que tu oferta."
-      : undefined
+  const conCredito = pago !== "contado"
+  const pendientes: ErroresCampos = {}
+  if (monto <= 0) pendientes["of-monto"] = "Escribe cuánto quieres ofrecer."
+  if (conCredito && financia > monto)
+    pendientes["of-financia"] = "No puede ser más que tu oferta."
   /* Con 30 días no alcanza el tiempo para tramitar un crédito desde cero. */
-  const errorEscrituras =
-    pago !== "contado" &&
+  if (
+    conCredito &&
     escrituras === "En 30 días" &&
     credito !== "Tengo una preaprobación"
-      ? "Con crédito, 30 días solo se puede si ya tienes una preaprobación. Elige 45 días o más."
-      : undefined
-  const puedeContinuar = !errorMonto && !errorFinancia && !errorEscrituras
-  const cuotaInicial = Math.max(monto - (pago === "contado" ? 0 : financia), 0)
-
-  const resumenPago =
-    pago === "contado"
-      ? "De contado"
-      : `${formaPagoLabel[pago]} · financias ${formatCOP(financia)}`
+  )
+    pendientes["of-escrituras"] =
+      "Con crédito, 30 días solo se puede si ya tienes una preaprobación. Elige 45 días o más."
+  const { errores, marcar, limpiar } = useMarcas(pendientes)
+  const cuotaInicial = Math.max(monto - (conCredito ? financia : 0), 0)
 
   if (paso === 2) {
     return (
@@ -104,7 +119,7 @@ export function OfferWizard({ o }: { o: Ofertable }) {
           title="Oferta enviada"
           subtitle="Ya le avisamos al vendedor."
         />
-        <Stepper steps={pasos} now={2} />
+        <Pasos label="Pasos de la oferta" pasos={pasos} paso={2} />
         <ResultCard
           title="Enviaste tu oferta"
           chip={`Vale hasta el ${venceEl(vigencia)}`}
@@ -132,11 +147,11 @@ export function OfferWizard({ o }: { o: Ofertable }) {
         </ResultCard>
         <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,max(320px,calc(50%_-_10px))),1fr))] gap-5">
           <Card>
-            <h3 className="text-2xl">Qué sigue</h3>
+            <h3 className="text-lg">Qué sigue</h3>
             <FlujoOferta actual={0} rol="comprador" />
           </Card>
           <Card>
-            <h3 className="text-2xl">Mientras tanto</h3>
+            <h3 className="text-lg">Mientras tanto</h3>
             <ul className="flex flex-col gap-2.5">
               {[
                 "Te avisamos por correo y WhatsApp",
@@ -171,14 +186,16 @@ export function OfferWizard({ o }: { o: Ofertable }) {
           <BackLink href={`/ventas/${o.id}`}>Volver a la ficha</BackLink>
         }
       />
-      <Stepper steps={pasos} now={paso} />
+      <Pasos label="Pasos de la oferta" pasos={pasos} paso={paso} />
 
-      <div className="grid items-start gap-7 lg:grid-cols-[minmax(0,1fr)_340px]">
+      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_300px]">
         {paso === 0 ? (
-          <Card key="p0" className="step-in gap-6">
-            <div>
-              <h2 className="text-[24px]">¿Cuánto quieres ofrecer?</h2>
-              <p className="mt-1 text-[14px]">
+          <Card key="p0" className="step-in min-w-0 gap-5 p-5 sm:p-6">
+            <div className="flex flex-col gap-1">
+              <h2 className="text-2xl leading-tight">
+                ¿Cuánto quieres ofrecer?
+              </h2>
+              <p className="text-muted-foreground">
                 Cuéntale al vendedor tu oferta y cómo piensas pagarla.
               </p>
             </div>
@@ -230,75 +247,80 @@ export function OfferWizard({ o }: { o: Ofertable }) {
               </div>
             )}
 
-            <Field
-              label="Tu oferta"
-              error={intento ? errorMonto : undefined}
-              hint={
-                monto > 0
-                  ? `${diferenciaPct(monto, precio)} (${formatCOP(precio)}).`
-                  : undefined
-              }
-            >
-              {(id) => (
-                <MoneyInput
-                  id={id}
-                  value={monto}
-                  onChange={setMonto}
-                  invalid={intento && !!errorMonto}
-                />
-              )}
-            </Field>
-
-            <div className="flex flex-col gap-2.5">
-              <b>¿Cómo vas a pagar?</b>
-              <RadioTiles
-                label="Forma de pago"
-                value={pago}
-                onChange={setPago}
-                options={[
-                  {
-                    value: "contado",
-                    title: "De contado",
-                    text: "Con recursos propios.",
-                    icon: <Banknote aria-hidden />,
-                  },
-                  {
-                    value: "credito",
-                    title: "Con crédito",
-                    text: "Hipotecario o de vivienda.",
-                    icon: <Landmark aria-hidden />,
-                  },
-                  {
-                    value: "mixto",
-                    title: "Mixto",
-                    text: "Parte propia y parte crédito.",
-                    icon: <Layers aria-hidden />,
-                  },
-                ]}
-              />
-            </div>
-
-            {pago !== "contado" && (
-              <>
-                <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,max(320px,calc(50%_-_10px))),1fr))] gap-5">
-                  <Field
-                    label="Cuánto financias"
-                    error={intento ? errorFinancia : undefined}
-                    hint={`Tu cuota inicial sería ${formatCOP(cuotaInicial)}.`}
-                  >
-                    {(id) => (
-                      <MoneyInput
-                        id={id}
-                        value={financia}
-                        onChange={setFinancia}
-                        invalid={intento && !!errorFinancia}
-                      />
+            <ErroresDeCampos value={errores}>
+              <Seccion titulo="Tu oferta">
+                <div className={g2}>
+                  <Field campo="of-monto">
+                    <Label htmlFor="of-monto">Valor que ofreces</Label>
+                    <MoneyInput
+                      id="of-monto"
+                      value={monto}
+                      onChange={setMonto}
+                    />
+                    {monto > 0 && (
+                      <Ayuda>{diferenciaPct(monto, precio)} publicado.</Ayuda>
                     )}
                   </Field>
-                  <Field label="¿Ya tienes el crédito?">
-                    {(id) => (
+                  <Field>
+                    <Label htmlFor="of-vigencia">Tu oferta vale por</Label>
+                    <Select
+                      id="of-vigencia"
+                      value={vigencia}
+                      onChange={(e) => setVigencia(e.target.value)}
+                    >
+                      {VIGENCIAS.map((p) => (
+                        <option key={p}>{p}</option>
+                      ))}
+                    </Select>
+                    <Ayuda>
+                      Vence sola el {venceEl(vigencia)} si no responden.
+                    </Ayuda>
+                  </Field>
+                </div>
+              </Seccion>
+
+              <Seccion
+                titulo="Forma de pago"
+                accion={
+                  conCredito && (
+                    <Link
+                      href="/financiacion#cotizador"
+                      className="text-sm font-medium underline underline-offset-4"
+                    >
+                      Simular mi crédito
+                    </Link>
+                  )
+                }
+              >
+                <Field>
+                  <Label>¿Cómo vas a pagar?</Label>
+                  <Segmentado
+                    label="Forma de pago"
+                    value={formaPagoLabel[pago]}
+                    onChange={(l) =>
+                      setPago(formas.find(([f]) => formaPagoLabel[f] === l)![0])
+                    }
+                    options={formas.map(([f]) => formaPagoLabel[f])}
+                  />
+                  <Ayuda>{formas.find(([f]) => f === pago)![1]}</Ayuda>
+                </Field>
+                {conCredito && (
+                  <div className={g2}>
+                    <Field campo="of-financia">
+                      <Label htmlFor="of-financia">Cuánto financias</Label>
+                      <MoneyInput
+                        id="of-financia"
+                        value={financia}
+                        onChange={setFinancia}
+                      />
+                      <Ayuda>
+                        Tu cuota inicial sería {formatCOP(cuotaInicial)}.
+                      </Ayuda>
+                    </Field>
+                    <Field>
+                      <Label htmlFor="of-credito">¿Ya tienes el crédito?</Label>
                       <Select
-                        id={id}
+                        id="of-credito"
                         value={credito}
                         onChange={(e) => setCredito(e.target.value)}
                       >
@@ -306,82 +328,63 @@ export function OfferWizard({ o }: { o: Ofertable }) {
                         <option>Lo estoy tramitando</option>
                         <option>Todavía no lo he pedido</option>
                       </Select>
+                    </Field>
+                  </div>
+                )}
+              </Seccion>
+
+              <Seccion titulo="Escrituras y mensaje">
+                <div className={g2}>
+                  <Field campo="of-escrituras">
+                    <Label htmlFor="of-escrituras">
+                      Fecha deseada de escrituras
+                    </Label>
+                    <Select
+                      id="of-escrituras"
+                      value={escrituras}
+                      onChange={(e) => setEscrituras(e.target.value)}
+                    >
+                      {plazosEscrituras.map((p) => (
+                        <option key={p}>{p}</option>
+                      ))}
+                    </Select>
+                    {conCredito && (
+                      <Ayuda>
+                        El crédito debe estar aprobado 15 días antes: tendrías
+                        unos {diasParaCredito(escrituras)} días para tramitarlo.
+                      </Ayuda>
                     )}
                   </Field>
+                  <Field>
+                    <Label htmlFor="of-mensaje">
+                      Mensaje para el vendedor
+                      <Opcional />
+                    </Label>
+                    <Textarea
+                      id="of-mensaje"
+                      value={mensaje}
+                      onChange={(e) => setMensaje(e.target.value)}
+                    />
+                  </Field>
                 </div>
-                <Link
-                  href="/financiacion#cotizador"
-                  className="w-fit font-semibold underline"
-                >
-                  Simular mi crédito
-                </Link>
-              </>
-            )}
+              </Seccion>
+            </ErroresDeCampos>
 
-            <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,max(320px,calc(50%_-_10px))),1fr))] gap-5">
-              <Field
-                label="Fecha deseada de escrituras"
-                error={errorEscrituras}
-                hint={
-                  pago !== "contado"
-                    ? `Tu crédito debe estar aprobado 15 días antes: tendrías unos ${diasParaCredito(escrituras)} días para tramitarlo.`
-                    : undefined
-                }
-              >
-                {(id) => (
-                  <Select
-                    id={id}
-                    value={escrituras}
-                    onChange={(e) => setEscrituras(e.target.value)}
-                  >
-                    {plazosEscrituras.map((p) => (
-                      <option key={p}>{p}</option>
-                    ))}
-                  </Select>
-                )}
-              </Field>
-              <Field
-                label="Tu oferta vale por"
-                hint={`Vence sola el ${venceEl(vigencia)} si no responden.`}
-              >
-                {(id) => (
-                  <Select
-                    id={id}
-                    value={vigencia}
-                    onChange={(e) => setVigencia(e.target.value)}
-                  >
-                    {VIGENCIAS.map((p) => (
-                      <option key={p}>{p}</option>
-                    ))}
-                  </Select>
-                )}
-              </Field>
-            </div>
-
-            <Field label="Mensaje para el vendedor (opcional)">
-              {(id) => (
-                <textarea
-                  id={id}
-                  value={mensaje}
-                  onChange={(e) => setMensaje(e.target.value)}
-                  rows={3}
-                  className="w-full resize-y rounded-lg border border-input bg-background px-3 py-2 text-base outline-none hover:border-primary focus:border-primary focus:ring-[3px] focus:ring-ring/40"
-                />
-              )}
-            </Field>
+            <AvisoErrores errores={errores} />
 
             <div className="flex items-center justify-between gap-3 border-t border-border pt-5 max-sm:flex-col-reverse max-sm:items-stretch">
               <Link
                 href={`/ventas/${o.id}`}
-                className={buttonVariants({ variant: "outline" })}
+                className={buttonVariants({ variant: "ghost" })}
               >
                 Cancelar
               </Link>
               <Button
                 disabled={!!bloqueo}
                 onClick={() => {
-                  setIntento(true)
-                  if (puedeContinuar) setPaso(1)
+                  if (Object.keys(pendientes).length) return marcar()
+                  limpiar()
+                  setPaso(1)
                 }}
               >
                 Continuar
@@ -389,66 +392,56 @@ export function OfferWizard({ o }: { o: Ofertable }) {
             </div>
           </Card>
         ) : (
-          <Card key="p1" className="step-in gap-6">
-            <div>
-              <h2 className="text-[24px]">Revisa tu oferta</h2>
-              <p className="mt-1 text-[14px]">
+          <Card key="p1" className="step-in min-w-0 gap-5 p-5 sm:p-6">
+            <div className="flex flex-col gap-1">
+              <h2 className="text-2xl leading-tight">Revisa tu oferta</h2>
+              <p className="text-muted-foreground">
                 Después de enviarla pasa a revisión, con el asesor de Serrano.
               </p>
             </div>
 
-            {[
-              [
-                "Tu oferta",
-                [
-                  ["Oferta", formatCOP(monto)],
-                  ["Precio publicado", formatCOP(precio)],
-                  [
-                    "Diferencia",
-                    diferenciaPct(monto, precio).replace(" que el precio", ""),
-                  ],
-                ],
-              ],
-              [
-                "Cómo pagas",
-                [
-                  ["Forma de pago", resumenPago],
-                  ...(pago !== "contado"
-                    ? [
-                        ["Cuota inicial", formatCOP(cuotaInicial)],
-                        ["Tu crédito", credito],
-                      ]
-                    : []),
-                ],
-              ],
-              [
-                "Condiciones",
-                [
-                  ["Escrituras", escrituras],
-                  ["Vigencia", `${vigencia}, hasta el ${venceEl(vigencia)}`],
-                  ["Mensaje", mensaje.trim() ? "Incluido" : "Sin mensaje"],
-                ],
-              ],
-            ].map(([titulo, filas]) => (
-              <section
-                key={titulo as string}
-                className="rounded-xl border border-border p-5"
-              >
-                <div className="mb-1 flex items-center justify-between">
-                  <b className="text-lg">{titulo as string}</b>
-                  <button
-                    type="button"
-                    onClick={() => setPaso(0)}
-                    className="cursor-pointer font-semibold underline"
-                  >
-                    Cambiar
-                  </button>
-                </div>
-                <Rows items={filas as [string, string][]} />
-              </section>
-            ))}
+            <div className="flex flex-col gap-3">
+              <Resumen titulo="Tu oferta" paso={0} ir={setPaso}>
+                <Datos
+                  items={[
+                    ["Valor que ofreces", formatCOP(monto)],
+                    ["Precio publicado", formatCOP(precio)],
+                    [
+                      "Diferencia",
+                      diferenciaPct(monto, precio).replace(
+                        " que el precio",
+                        ""
+                      ),
+                    ],
+                  ]}
+                />
+              </Resumen>
+              <Resumen titulo="Forma de pago" paso={0} ir={setPaso}>
+                <Datos
+                  items={[
+                    ["Cómo pagas", formaPagoLabel[pago]],
+                    ...((conCredito
+                      ? [
+                          ["Financias", formatCOP(financia)],
+                          ["Cuota inicial", formatCOP(cuotaInicial)],
+                          ["Tu crédito", credito],
+                        ]
+                      : []) as [string, string][]),
+                  ]}
+                />
+              </Resumen>
+              <Resumen titulo="Condiciones" paso={0} ir={setPaso}>
+                <Datos
+                  items={[
+                    ["Escrituras", escrituras],
+                    ["Vale por", `${vigencia}, hasta el ${venceEl(vigencia)}`],
+                    ["Mensaje", mensaje.trim() || "Sin mensaje"],
+                  ]}
+                />
+              </Resumen>
+            </div>
 
-            <label className="flex items-start gap-3">
+            <label className="flex items-start gap-3 text-sm">
               <Checkbox
                 checked={acepta}
                 onCheckedChange={(v) => setAcepta(v === true)}
@@ -470,7 +463,7 @@ export function OfferWizard({ o }: { o: Ofertable }) {
             </label>
 
             <div className="flex items-center justify-between gap-3 border-t border-border pt-5 max-sm:flex-col-reverse max-sm:items-stretch">
-              <Button variant="outline" onClick={() => setPaso(0)}>
+              <Button variant="ghost" onClick={() => setPaso(0)}>
                 ← Atrás
               </Button>
               <Button
@@ -491,8 +484,19 @@ export function OfferWizard({ o }: { o: Ofertable }) {
           </Card>
         )}
 
-        <aside className="flex flex-col gap-5 lg:sticky lg:top-6">
-          <OfertableCard o={o} />
+        <aside className="flex flex-col gap-4 lg:sticky lg:top-6">
+          <OfertableCard
+            o={o}
+            extra={[
+              ["Tu oferta", monto > 0 ? formatCOP(monto) : "—"],
+              ...((conCredito
+                ? [
+                    ["Financias", formatCOP(financia)],
+                    ["Cuota inicial", formatCOP(cuotaInicial)],
+                  ]
+                : []) as [string, string][]),
+            ]}
+          />
           <Note title="Todavía no es una compra">
             Tu oferta solo se concreta cuando el vendedor la acepta. Puedes
             retirarla antes de que responda.
