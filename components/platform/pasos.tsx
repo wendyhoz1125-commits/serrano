@@ -3,7 +3,7 @@ import { Check } from "lucide-react"
 import { Card } from "@/components/ui/card"
 import { cn } from "@/lib/utils"
 
-/** Avance de un formulario por pasos: en una sola línea. En el celular solo se lee el actual. */
+/** Avance de un formulario por pasos: en una sola línea. Si no caben todos los nombres, solo se lee el actual. */
 export function Pasos({
   pasos,
   paso,
@@ -13,9 +13,14 @@ export function Pasos({
   paso: number
   label?: string
 }) {
+  /* Con más de 5, en el celular se quitan las líneas para que quepan los números y el actual. */
+  const muchos = pasos.length > 5
   return (
-    <Card className="px-5 py-3">
-      <ol aria-label={label} className="flex items-center gap-3">
+    <Card className="@container px-5 py-3">
+      <ol
+        aria-label={label}
+        className={cn("flex items-center gap-3", muchos && "@max-md:gap-1")}
+      >
         {pasos.map((p, k) => {
           const hecho = k < paso
           const actual = k === paso
@@ -25,6 +30,8 @@ export function Pasos({
               aria-current={actual ? "step" : undefined}
               className={cn(
                 "flex items-center gap-2 text-sm text-muted-foreground",
+                muchos && "@max-md:after:hidden",
+                muchos && actual && "@max-md:pr-1.5",
                 hecho && "text-success",
                 actual && "font-medium text-foreground",
                 k < pasos.length - 1 &&
@@ -45,7 +52,15 @@ export function Pasos({
                   k + 1
                 )}
               </span>
-              <span className={cn(!actual && "max-md:sr-only")}>{p}</span>
+              <span
+                className={cn(
+                  muchos && "@max-[275px]:sr-only",
+                  !actual &&
+                    (muchos ? "@max-[940px]:sr-only" : "max-md:sr-only")
+                )}
+              >
+                {p}
+              </span>
             </li>
           )
         })}

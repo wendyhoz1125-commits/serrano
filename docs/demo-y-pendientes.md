@@ -12,7 +12,7 @@ Todo lo que se ve funciona en el navegador, pero **nada se envía ni se guarda e
 | Inmuebles y proyectos | Fijos en `lib/data.ts` | API y administración de contenido |
 | Favoritos y visitas | `localStorage` | Guardarlos por cuenta y avisar al asesor |
 | Ofertas, pagos, firmas y notaría | Simulados | Integraciones reales de pago y firma electrónica |
-| Créditos y seguros | Solicitudes de ejemplo en `localStorage` | Envío a las entidades y estados reales |
+| Créditos y seguros | Solicitudes de ejemplo en `localStorage`. Los dos formularios llegan llenos con datos de ejemplo para revisarlos sin escribir (`inicial` en `credit-wizard.tsx` y `seguro-wizard.tsx`); en producción se quitan | Envío a las entidades y estados reales |
 | Cotizadores | Tasas, porcentajes y mínimos **inventados**. Los datos de contacto no se envían ni pasan a la solicitud | Cifras confirmadas y registro del contacto |
 | Chat | Sigue un guion; ningún asesor recibe los mensajes | Servidor de mensajes, asignación del asesor y aviso de fuera de horario |
 | Conversaciones de la plataforma | Respuestas automáticas de ejemplo | Mensajería real |

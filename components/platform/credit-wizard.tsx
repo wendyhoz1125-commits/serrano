@@ -1,36 +1,50 @@
 "use client"
 
 import Link from "@/components/site/link"
-import {
-  Armchair,
-  Briefcase,
-  Home,
-  Search,
-  ShieldCheck,
-  Store,
-} from "lucide-react"
 import { useRouter, useSearchParams } from "next/navigation"
 import { Suspense, useState, useSyncExternalStore } from "react"
 
 import { ContactAdvisorButton } from "@/components/platform/contact-advisor-button"
+import {
+  anioActual,
+  AvisoErrores,
+  Campo,
+  ErroresDeCampos,
+  FechaNacimiento,
+  Field,
+  Input,
+  MoneyInput,
+  pedir,
+  PhoneInput,
+  Select,
+  useMarcas,
+  type ErroresCampos,
+} from "@/components/platform/campos"
 import { DocumentoCredito } from "@/components/platform/documento-credito"
+import {
+  Ayuda,
+  Datos as Lista,
+  g2,
+  g3,
+  Resumen,
+  Seccion,
+  Segmentado,
+  Valor,
+} from "@/components/platform/formulario"
 import {
   BackLink,
   Banner,
-  Field,
-  MoneyInput,
   Note,
   PageHead,
-  RadioTiles,
   ResultCard,
   Rows,
-  Stepper,
   Timeline,
 } from "@/components/platform/parts"
+import { Pasos } from "@/components/platform/pasos"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { Checkbox } from "@/components/ui/checkbox"
-import { Input, PhoneInput, Select } from "@/components/ui/input"
+import { Label } from "@/components/ui/input"
 import { useCompraCredito } from "@/lib/credito-compra"
 import {
   RENTA,
@@ -59,24 +73,34 @@ const pasos = [
   "Revisión",
 ]
 const ULTIMO = pasos.length - 1
+const titulos = [
+  [
+    "Cuéntanos quién eres",
+    "Escríbelo como aparece en tu documento de identidad.",
+  ],
+  [
+    "¿Cómo te contactamos?",
+    "Te avisamos aquí y por correo cuando haya novedades de tu solicitud.",
+  ],
+  [
+    "Cuéntanos de tus ingresos",
+    "Con esto la entidad financiera calcula cuánto puedes pedir.",
+  ],
+  [
+    "¿Qué crédito necesitas?",
+    "Puedes cambiar estos datos hasta enviar la solicitud.",
+  ],
+  [
+    "Sube tus documentos",
+    "Se revisan solos al subirlos: que se lean bien, estén vigentes y a tu nombre. PDF, JPG o PNG.",
+  ],
+  [
+    "Revisa y envía",
+    "Un asesor de Serrano la gestiona con varias entidades y te responde por aquí.",
+  ],
+]
 const entidades = ["Bancolombia", "Davivienda", "Banco de Bogotá"]
 
-const meses = [
-  "Enero",
-  "Febrero",
-  "Marzo",
-  "Abril",
-  "Mayo",
-  "Junio",
-  "Julio",
-  "Agosto",
-  "Septiembre",
-  "Octubre",
-  "Noviembre",
-  "Diciembre",
-]
-const anioActual = 2026
-const anios = Array.from({ length: 70 }, (_, i) => String(anioActual - 18 - i))
 const plazos = Array.from({ length: 6 }, (_, i) => String(5 + i * 5))
 const ciudades = [
   "Bucaramanga",
@@ -88,6 +112,17 @@ const ciudades = [
   "Cali",
   "Otra ciudad",
 ]
+
+const ocupaciones = {
+  asalariado: ["Asalariado", "Trabajas con contrato laboral."],
+  pensionado: ["Pensionado", "Recibes una pensión."],
+  independiente: [
+    "Independiente",
+    "Tienes un negocio propio o prestas servicios.",
+  ],
+} as const
+const YA = "Sí, ya lo escogí"
+const NO = "Todavía no"
 
 type Datos = {
   nombres: string
@@ -122,86 +157,101 @@ type Datos = {
   compra?: CompraCredito
 }
 
+/* Datos de ejemplo de la demostración: el formulario llega lleno para revisarlo sin escribir. */
 const inicial: Datos = {
-  nombres: "",
-  apellidos: "",
-  dia: "",
-  mes: "",
-  anio: "",
+  nombres: "Camila Andrea",
+  apellidos: "Rodríguez Pardo",
+  dia: "14",
+  mes: "Marzo",
+  anio: "1989",
   tipoDoc: "Cédula de ciudadanía",
-  doc: "",
-  doc2: "",
+  doc: "1098765432",
+  doc2: "1098765432",
   genero: "",
   ind: "+57",
-  celular: "",
-  celular2: "",
-  correo: "",
-  correo2: "",
+  celular: "300 123 4567",
+  celular2: "300 123 4567",
+  correo: "camila.rodriguez@correo.com",
+  correo2: "camila.rodriguez@correo.com",
   ocupacion: "asalariado",
-  ingresos: 0,
+  ingresos: 9_500_000,
   ciudad: "Bucaramanga",
   segundo: false,
   tipoCredito: "Crédito de vivienda",
   vivienda: "Vivienda usada",
   plazo: "20",
-  monto: 0,
-  cuota: 0,
-  conInmueble: "no",
-  valor: 0,
+  monto: 245_000_000,
+  cuota: 105_000_000,
+  conInmueble: "si",
+  valor: 350_000_000,
   preferencia: "",
-  documentos: {},
+  /* Los tres certificados, para poder cambiar la ocupación sin subir nada. */
+  documentos: {
+    "Cédula de ciudadanía": "cedula.pdf",
+    "Certificado laboral": "certificado-laboral.pdf",
+    "Certificado de pensión": "certificado-pension.pdf",
+    "Certificado de ingresos": "certificado-ingresos.pdf",
+    "Extractos de 3 meses": "extractos.pdf",
+  },
 }
 
 const soloDigitos = (s: string) => s.replace(/\D/g, "")
 
-function errores(d: Datos, paso: number): Record<string, string> {
-  const e: Record<string, string> = {}
+/** Lo que falta en el paso: la clave es el id del campo. */
+function errores(d: Datos, paso: number, acepta: boolean): ErroresCampos {
+  const e: ErroresCampos = {}
   if (paso === 0) {
-    if (!d.nombres.trim()) e.nombres = "Escribe tus nombres."
-    if (!d.apellidos.trim()) e.apellidos = "Escribe tus apellidos."
-    if (!d.dia || !d.mes || !d.anio) e.nacimiento = "Elige día, mes y año."
-    else {
-      const edad = anioActual - Number(d.anio)
-      if (edad >= 75)
-        e.nacimiento = "Para este crédito debes tener menos de 75 años."
-    }
+    if (!d.nombres.trim())
+      e["cr-nombres"] = pedir(d.nombres, "Escribe tus nombres.")
+    if (!d.apellidos.trim())
+      e["cr-apellidos"] = pedir(d.apellidos, "Escribe tus apellidos.")
+    if (!d.dia || !d.mes || !d.anio)
+      e["cr-nacimiento"] = pedir("", "Elige día, mes y año.")
+    else if (anioActual - Number(d.anio) >= 75)
+      e["cr-nacimiento"] = "Para este crédito debes tener menos de 75 años."
     const n = soloDigitos(d.doc)
     if (n.length < 5 || n.length > 12)
-      e.doc = "Escribe un número de 5 a 12 dígitos."
-    if (d.doc2 !== d.doc || !d.doc2) e.doc2 = "Los números no coinciden."
+      e["cr-doc"] = pedir(d.doc, "Escribe un número de 5 a 12 dígitos.")
+    if (d.doc2 !== d.doc || !d.doc2)
+      e["cr-doc2"] = d.doc2
+        ? "Los números no coinciden."
+        : pedir("", "Escribe el número otra vez.")
   }
   if (paso === 1) {
     if (soloDigitos(d.celular).length !== 10)
-      e.celular = "Escribe un celular de 10 dígitos."
+      e["cr-celular"] = pedir(d.celular, "Escribe un celular de 10 dígitos.")
     if (soloDigitos(d.celular2) !== soloDigitos(d.celular) || !d.celular2)
-      e.celular2 = "Los números no coinciden."
+      e["cr-celular2"] = d.celular2
+        ? "Los números no coinciden."
+        : pedir("", "Escribe el celular otra vez.")
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d.correo))
-      e.correo = "Escribe un correo válido."
+      e["cr-correo"] = pedir(d.correo, "Escribe un correo válido.")
     if (
       d.correo2.trim().toLowerCase() !== d.correo.trim().toLowerCase() ||
       !d.correo2
     )
-      e.correo2 = "Los correos no coinciden."
+      e["cr-correo2"] = d.correo2
+        ? "Los correos no coinciden."
+        : pedir("", "Escribe el correo otra vez.")
   }
-  if (paso === 2) {
-    if (d.ingresos <= 0) e.ingresos = "Escribe tus ingresos mensuales."
-  }
+  if (paso === 2 && d.ingresos <= 0)
+    e["cr-ingresos"] = pedir("", "Escribe tus ingresos mensuales.")
   if (paso === 3) {
-    if (d.monto <= 0) e.monto = "Escribe cuánto necesitas."
+    if (d.monto <= 0) e["cr-monto"] = pedir("", "Escribe cuánto necesitas.")
     if (d.conInmueble === "si" || d.compra) {
-      if (d.valor <= 0) e.valor = "Escribe el valor del inmueble."
+      if (d.valor <= 0)
+        e["cr-valor"] = pedir("", "Escribe el valor del inmueble.")
       else if (d.monto > d.valor)
-        e.monto = "No puede ser más que el valor del inmueble."
+        e["cr-monto"] = "No puede ser más que el valor del inmueble."
     }
   }
   if (paso === 4)
     for (const t of documentosCredito(d.ocupacion))
       if (!d.documentos[t]) e[t] = "Falta este documento."
+  if (paso === ULTIMO && !acepta)
+    e["cr-acepta"] = "Debes aceptar para enviar la solicitud."
   return e
 }
-
-const dosCols =
-  "grid gap-5 grid-cols-[repeat(auto-fit,minmax(min(100%,max(260px,calc(50%_-_10px))),1fr))]"
 
 const nada = () => () => {}
 
@@ -261,7 +311,6 @@ function Asistente({ comienzo }: { comienzo: { d: Datos; paso: number } }) {
   const router = useRouter()
   const [paso, setPaso] = useState(comienzo.paso)
   const [d, setD] = useState<Datos>(comienzo.d)
-  const [intento, setIntento] = useState(false)
   const [acepta, setAcepta] = useState(false)
   const [enviada, setEnviada] = useState<string | null>(null)
   /* Documentos que la revisión no aceptó, y cuántas veces. */
@@ -271,9 +320,8 @@ function Asistente({ comienzo }: { comienzo: { d: Datos; paso: number } }) {
   const set = <K extends keyof Datos>(k: K, v: Datos[K]) =>
     setD((x) => ({ ...x, [k]: v }))
 
-  const err = errores(d, paso)
-  const ver = (k: string) => (intento ? err[k] : undefined)
-  const bad = (k: string) => (intento && err[k] ? true : undefined)
+  const pendientes = errores(d, paso, acepta)
+  const { errores: err, marcar, limpiar } = useMarcas(pendientes)
 
   function subir(nombre: string, archivo: string) {
     const problema = revisarDocumento(archivo)
@@ -284,20 +332,17 @@ function Asistente({ comienzo }: { comienzo: { d: Datos; paso: number } }) {
     setMalos((x) => ({ ...x, [nombre]: problema ?? "" }))
     if (problema) setRechazos((x) => ({ ...x, [nombre]: (x[nombre] ?? 0) + 1 }))
   }
-  function siguiente() {
-    setIntento(true)
-    if (Object.keys(err).length === 0) {
-      setPaso(paso + 1)
-      setIntento(false)
-    }
-  }
   function ir(p: number) {
     setPaso(p)
-    setIntento(false)
+    limpiar()
+    window.scrollTo({ top: 0 })
+  }
+  function siguiente() {
+    if (Object.keys(pendientes).length) return marcar()
+    ir(paso + 1)
   }
   function enviar() {
-    setIntento(true)
-    if (!acepta) return
+    if (Object.keys(pendientes).length) return marcar()
     const id = numeroSolicitud()
     const s: SolicitudCredito = {
       id,
@@ -330,7 +375,11 @@ function Asistente({ comienzo }: { comienzo: { d: Datos; paso: number } }) {
           title="Solicitud enviada"
           subtitle="Ya la estamos revisando."
         />
-        <Stepper steps={pasos} now={pasos.length} />
+        <Pasos
+          label="Pasos de la solicitud"
+          pasos={pasos}
+          paso={pasos.length}
+        />
         <ResultCard
           title="Recibimos tu solicitud"
           chip={`Solicitud ${enviada}`}
@@ -357,7 +406,7 @@ function Asistente({ comienzo }: { comienzo: { d: Datos; paso: number } }) {
           {d.compra && ` Quedó unida a ${d.compra.nombre}.`}
         </ResultCard>
         <Card className="gap-4">
-          <h3 className="text-2xl">Qué sigue</h3>
+          <h3 className="text-lg">Qué sigue</h3>
           <Timeline
             items={[
               { state: "done", title: "Solicitud enviada", text: "Hoy" },
@@ -414,16 +463,13 @@ function Asistente({ comienzo }: { comienzo: { d: Datos; paso: number } }) {
         <Link
           href="/plataforma/creditos"
           className={buttonVariants({
-            variant: paso < ULTIMO ? "ghost" : "outline",
+            variant: "ghost",
           })}
         >
           Cancelar
         </Link>
       ) : (
-        <Button
-          variant={paso < ULTIMO ? "ghost" : "outline"}
-          onClick={() => ir(paso - 1)}
-        >
+        <Button variant="ghost" onClick={() => ir(paso - 1)}>
           ← Atrás
         </Button>
       )}
@@ -447,7 +493,8 @@ function Asistente({ comienzo }: { comienzo: { d: Datos; paso: number } }) {
     </div>
   )
 
-  const resumen: [string, number, [string, React.ReactNode][]][] = [
+  const obligatorios = documentosCredito(d.ocupacion)
+  const resumen: [string, number, [string, string][]][] = [
     [
       "Tus datos",
       0,
@@ -469,7 +516,7 @@ function Asistente({ comienzo }: { comienzo: { d: Datos; paso: number } }) {
       "Ingresos",
       2,
       [
-        ["Ocupación", d.ocupacion[0].toUpperCase() + d.ocupacion.slice(1)],
+        ["Ocupación", ocupaciones[d.ocupacion][0]],
         ["Ingresos mensuales", formatCOP(d.ingresos)],
         ["Ciudad de trabajo", d.ciudad],
         ["Segundo solicitante", d.segundo ? "Sí, lo agrego" : "No"],
@@ -511,105 +558,42 @@ function Asistente({ comienzo }: { comienzo: { d: Datos; paso: number } }) {
           <BackLink href="/plataforma/creditos">Mis solicitudes</BackLink>
         }
       />
-      <Stepper steps={pasos} now={paso} />
+      <Pasos label="Pasos de la solicitud" pasos={pasos} paso={paso} />
 
-      <div className="grid items-start gap-7 lg:grid-cols-[minmax(0,1fr)_340px]">
-        <Card key={paso} className="step-in gap-6">
-          {paso === 0 && (
-            <>
-              <div>
-                <h2 className="text-[24px]">Cuéntanos quién eres</h2>
-                <p className="mt-1 text-[14px]">
-                  Escríbelo como aparece en tu documento de identidad.
-                </p>
-              </div>
-              <div className={dosCols}>
-                <Field label="Nombres" error={ver("nombres")}>
-                  {(id) => (
-                    <Input
-                      id={id}
-                      value={d.nombres}
-                      aria-invalid={bad("nombres")}
-                      onChange={(e) => set("nombres", e.target.value)}
+      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_300px]">
+        <Card key={paso} className="step-in min-w-0 gap-5 p-5 sm:p-6">
+          <div className="flex flex-col gap-1">
+            <h2 className="text-2xl leading-tight">{titulos[paso][0]}</h2>
+            <p className="text-muted-foreground">{titulos[paso][1]}</p>
+          </div>
+
+          <ErroresDeCampos value={err}>
+            {paso === 0 && (
+              <>
+                <Seccion titulo="Datos personales">
+                  <div className={g2}>
+                    <Campo id="cr-nombres" label="Nombres">
+                      <Input
+                        id="cr-nombres"
+                        value={d.nombres}
+                        onChange={(e) => set("nombres", e.target.value)}
+                      />
+                    </Campo>
+                    <Campo id="cr-apellidos" label="Apellidos">
+                      <Input
+                        id="cr-apellidos"
+                        value={d.apellidos}
+                        onChange={(e) => set("apellidos", e.target.value)}
+                      />
+                    </Campo>
+                    <FechaNacimiento
+                      id="cr-nacimiento"
+                      value={d}
+                      onChange={(f) => setD((x) => ({ ...x, ...f }))}
                     />
-                  )}
-                </Field>
-                <Field label="Apellidos" error={ver("apellidos")}>
-                  {(id) => (
-                    <Input
-                      id={id}
-                      value={d.apellidos}
-                      aria-invalid={bad("apellidos")}
-                      onChange={(e) => set("apellidos", e.target.value)}
-                    />
-                  )}
-                </Field>
-              </div>
-              <div className="flex flex-col gap-2.5">
-                <b>Fecha de nacimiento</b>
-                <div className="grid grid-cols-3 gap-3">
-                  <Select
-                    aria-label="Día"
-                    value={d.dia}
-                    onChange={(e) => set("dia", e.target.value)}
-                  >
-                    <option value="">Día</option>
-                    {Array.from({ length: 31 }, (_, i) => (
-                      <option key={i}>{i + 1}</option>
-                    ))}
-                  </Select>
-                  <Select
-                    aria-label="Mes"
-                    value={d.mes}
-                    onChange={(e) => set("mes", e.target.value)}
-                  >
-                    <option value="">Mes</option>
-                    {meses.map((m) => (
-                      <option key={m}>{m}</option>
-                    ))}
-                  </Select>
-                  <Select
-                    aria-label="Año"
-                    value={d.anio}
-                    onChange={(e) => set("anio", e.target.value)}
-                  >
-                    <option value="">Año</option>
-                    {anios.map((a) => (
-                      <option key={a}>{a}</option>
-                    ))}
-                  </Select>
-                </div>
-                {(ver("nacimiento") ||
-                  (d.anio && anioActual - Number(d.anio) >= 75)) && (
-                  <span
-                    role="alert"
-                    className="text-[14px] font-semibold text-destructive"
-                  >
-                    {ver("nacimiento") ||
-                      "Para solicitar un crédito de vivienda debes tener menos de 75 años."}
-                  </span>
-                )}
-              </div>
-              <div className="flex flex-col gap-3">
-                <b>Documento de identidad</b>
-                <div className={dosCols}>
-                  <Field label="Tipo de documento">
-                    {(id) => (
+                    <Campo id="cr-genero" label="Género" opcional>
                       <Select
-                        id={id}
-                        value={d.tipoDoc}
-                        onChange={(e) => set("tipoDoc", e.target.value)}
-                      >
-                        <option>Cédula de ciudadanía</option>
-                        <option>Cédula de extranjería</option>
-                        <option>Pasaporte</option>
-                      </Select>
-                    )}
-                  </Field>
-                  <Field label="Género (opcional)">
-                    {(id) => (
-                      <Select
-                        id={id}
+                        id="cr-genero"
                         value={d.genero}
                         onChange={(e) => set("genero", e.target.value)}
                       >
@@ -618,476 +602,387 @@ function Asistente({ comienzo }: { comienzo: { d: Datos; paso: number } }) {
                         <option>Masculino</option>
                         <option>Otro</option>
                       </Select>
-                    )}
-                  </Field>
-                  <Field label="Número de documento" error={ver("doc")}>
-                    {(id) => (
+                    </Campo>
+                  </div>
+                </Seccion>
+                <Seccion titulo="Documento de identidad">
+                  <div className={g3}>
+                    <Campo id="cr-tipo-doc" label="Tipo de documento">
+                      <Select
+                        id="cr-tipo-doc"
+                        value={d.tipoDoc}
+                        onChange={(e) => set("tipoDoc", e.target.value)}
+                      >
+                        <option>Cédula de ciudadanía</option>
+                        <option>Cédula de extranjería</option>
+                        <option>Pasaporte</option>
+                      </Select>
+                    </Campo>
+                    <Campo id="cr-doc" label="Número de documento">
                       <Input
-                        id={id}
+                        id="cr-doc"
                         inputMode="numeric"
                         value={d.doc}
-                        aria-invalid={bad("doc")}
                         onChange={(e) =>
                           set("doc", soloDigitos(e.target.value))
                         }
                       />
-                    )}
-                  </Field>
-                  <Field label="Confirma el número" error={ver("doc2")}>
-                    {(id) => (
+                    </Campo>
+                    <Campo id="cr-doc2" label="Confirma el número">
                       <Input
-                        id={id}
+                        id="cr-doc2"
                         inputMode="numeric"
                         value={d.doc2}
-                        aria-invalid={bad("doc2")}
                         onChange={(e) =>
                           set("doc2", soloDigitos(e.target.value))
                         }
                       />
-                    )}
-                  </Field>
-                </div>
-              </div>
-            </>
-          )}
+                    </Campo>
+                  </div>
+                </Seccion>
+              </>
+            )}
 
-          {paso === 1 && (
-            <>
-              <div>
-                <h2 className="text-[24px]">¿Cómo te contactamos?</h2>
-                <p className="mt-1 text-[14px]">
-                  Te avisamos aquí y por correo cuando haya novedades de tu
-                  solicitud.
-                </p>
-              </div>
-              <div className={dosCols}>
-                <Field label="Celular" error={ver("celular")}>
-                  {(id) => (
+            {paso === 1 && (
+              <Seccion titulo="Celular y correo">
+                <div className={g2}>
+                  <Campo id="cr-celular" label="Celular">
                     <PhoneInput
-                      id={id}
+                      id="cr-celular"
                       name="celular"
+                      codigo={d.ind}
                       onCodigoChange={(c) => set("ind", c)}
                       placeholder="300 123 4567"
                       value={d.celular}
-                      aria-invalid={bad("celular")}
                       onChange={(e) => set("celular", e.target.value)}
                     />
-                  )}
-                </Field>
-                <Field label="Confirma el celular" error={ver("celular2")}>
-                  {(id) => (
+                  </Campo>
+                  <Campo id="cr-celular2" label="Confirma el celular">
                     <PhoneInput
-                      id={id}
+                      key={d.ind}
+                      id="cr-celular2"
                       name="celular2"
                       codigo={d.ind}
                       onCodigoChange={(c) => set("ind", c)}
-                      placeholder="Confirma el número"
+                      placeholder="Escríbelo otra vez"
                       value={d.celular2}
-                      aria-invalid={bad("celular2")}
                       onChange={(e) => set("celular2", e.target.value)}
                     />
-                  )}
-                </Field>
-                <Field label="Correo electrónico" error={ver("correo")}>
-                  {(id) => (
+                  </Campo>
+                  <Campo id="cr-correo" label="Correo electrónico">
                     <Input
-                      id={id}
+                      id="cr-correo"
                       type="email"
                       value={d.correo}
-                      aria-invalid={bad("correo")}
                       onChange={(e) => set("correo", e.target.value)}
                     />
-                  )}
-                </Field>
-                <Field label="Confirma el correo" error={ver("correo2")}>
-                  {(id) => (
+                  </Campo>
+                  <Campo id="cr-correo2" label="Confirma el correo">
                     <Input
-                      id={id}
+                      id="cr-correo2"
                       type="email"
                       placeholder="Escríbelo otra vez"
                       value={d.correo2}
-                      aria-invalid={bad("correo2")}
                       onChange={(e) => set("correo2", e.target.value)}
                     />
-                  )}
-                </Field>
-              </div>
-              <p className="text-[14px] text-muted-foreground">
-                Usamos el celular solo para validar tu identidad y avisarte de
-                tu solicitud.
-              </p>
-            </>
-          )}
-
-          {paso === 2 && (
-            <>
-              <div>
-                <h2 className="text-[24px]">Cuéntanos de tus ingresos</h2>
-                <p className="mt-1 text-[14px]">
-                  Con esto la entidad financiera calcula cuánto puedes pedir.
-                </p>
-              </div>
-              <div className="flex flex-col gap-2.5">
-                <b>¿Cómo recibes tus ingresos?</b>
-                <RadioTiles
-                  label="Ocupación"
-                  value={d.ocupacion}
-                  onChange={(v) => set("ocupacion", v)}
-                  options={[
-                    {
-                      value: "asalariado",
-                      title: "Asalariado",
-                      text: "Contrato laboral.",
-                      icon: <Briefcase aria-hidden />,
-                    },
-                    {
-                      value: "pensionado",
-                      title: "Pensionado",
-                      text: "Pensión.",
-                      icon: <Armchair aria-hidden />,
-                    },
-                    {
-                      value: "independiente",
-                      title: "Independiente",
-                      text: "Negocio propio.",
-                      icon: <Store aria-hidden />,
-                    },
-                  ]}
-                />
-              </div>
-              <div className={dosCols}>
-                <Field label="Ingresos mensuales" error={ver("ingresos")}>
-                  {(id) => (
-                    <MoneyInput
-                      id={id}
-                      value={d.ingresos}
-                      onChange={(n) => set("ingresos", n)}
-                      invalid={bad("ingresos")}
-                    />
-                  )}
-                </Field>
-                <Field label="Ciudad donde trabajas">
-                  {(id) => (
-                    <Select
-                      id={id}
-                      value={d.ciudad}
-                      onChange={(e) => set("ciudad", e.target.value)}
-                    >
-                      {ciudades.map((c) => (
-                        <option key={c}>{c}</option>
-                      ))}
-                    </Select>
-                  )}
-                </Field>
-              </div>
-              <div className="flex flex-col gap-2.5">
-                <b>¿Lo pides con alguien más?</b>
-                <label className="flex cursor-pointer items-center gap-3">
-                  <Checkbox
-                    checked={d.segundo}
-                    onCheckedChange={(v) => set("segundo", v === true)}
-                    aria-label="Agregar segundo solicitante"
-                  />
-                  Agregar segundo solicitante
-                </label>
-                <span className="text-[14px] text-muted-foreground">
-                  Si lo agregas, te pediremos sus datos después de enviar. Sus
-                  ingresos suman a la consulta.
-                </span>
-              </div>
-            </>
-          )}
-
-          {paso === 3 && (
-            <>
-              <div>
-                <h2 className="text-[24px]">¿Qué crédito necesitas?</h2>
-                <p className="mt-1 text-[14px]">
-                  Puedes cambiar estos datos hasta enviar la solicitud.
-                </p>
-              </div>
-              <div className="grid gap-5 sm:grid-cols-3">
-                <Field label="Tipo de crédito">
-                  {(id) => (
-                    <Select
-                      id={id}
-                      value={d.tipoCredito}
-                      onChange={(e) => set("tipoCredito", e.target.value)}
-                    >
-                      <option>Crédito de vivienda</option>
-                      <option>Leasing habitacional</option>
-                      <option>Libre inversión</option>
-                    </Select>
-                  )}
-                </Field>
-                <Field label="Tipo de vivienda">
-                  {(id) => (
-                    <Select
-                      id={id}
-                      value={d.vivienda}
-                      onChange={(e) => set("vivienda", e.target.value)}
-                    >
-                      <option>Vivienda nueva</option>
-                      <option>Vivienda usada</option>
-                    </Select>
-                  )}
-                </Field>
-                <Field label="Plazo">
-                  {(id) => (
-                    <Select
-                      id={id}
-                      value={d.plazo}
-                      onChange={(e) => set("plazo", e.target.value)}
-                    >
-                      {plazos.map((p) => (
-                        <option key={p} value={p}>
-                          {p} años
-                        </option>
-                      ))}
-                    </Select>
-                  )}
-                </Field>
-              </div>
-              <div className={dosCols}>
-                <Field label="Monto que necesitas" error={ver("monto")}>
-                  {(id) => (
-                    <MoneyInput
-                      id={id}
-                      value={d.monto}
-                      onChange={(n) => set("monto", n)}
-                      invalid={bad("monto")}
-                    />
-                  )}
-                </Field>
-                <Field label="Cuota inicial que tienes (opcional)">
-                  {(id) => (
-                    <MoneyInput
-                      id={id}
-                      value={d.cuota}
-                      onChange={(n) => set("cuota", n)}
-                    />
-                  )}
-                </Field>
-              </div>
-              <Field
-                label="Entidad que prefieres (opcional)"
-                hint="Es una guía: tu asesor te trae opciones de varias y tú eliges."
-              >
-                {(id) => (
-                  <Select
-                    id={id}
-                    value={d.preferencia}
-                    onChange={(e) => set("preferencia", e.target.value)}
-                  >
-                    <option value="">Sin preferencia</option>
-                    {entidades.map((x) => (
-                      <option key={x}>{x}</option>
-                    ))}
-                  </Select>
-                )}
-              </Field>
-              {d.compra && (
-                <section className="rounded-xl border border-border p-5">
-                  <b className="text-lg">Para tu compra</b>
-                  <Rows
-                    items={[
-                      ["Inmueble", d.compra.nombre],
-                      ["Precio acordado", formatCOP(d.valor)],
-                    ]}
-                  />
-                </section>
-              )}
-              {!d.compra && (
-                <div className="flex flex-col gap-2.5">
-                  <b>¿Ya sabes qué inmueble quieres comprar?</b>
-                  <RadioTiles
-                    label="Inmueble escogido"
-                    value={d.conInmueble}
-                    onChange={(v) => set("conInmueble", v)}
-                    options={[
-                      {
-                        value: "si",
-                        title: "Sí, ya lo escogí",
-                        text: "Dinos cuánto vale.",
-                        icon: <Home aria-hidden />,
-                      },
-                      {
-                        value: "no",
-                        title: "Todavía no",
-                        text: "Sigo buscando.",
-                        icon: <Search aria-hidden />,
-                      },
-                    ]}
-                  />
+                  </Campo>
                 </div>
-              )}
-              {!d.compra && d.conInmueble === "si" && (
-                <div className={dosCols}>
-                  <Field label="Valor del inmueble" error={ver("valor")}>
-                    {(id) => (
-                      <MoneyInput
-                        id={id}
-                        value={d.valor}
-                        onChange={(n) => set("valor", n)}
-                        invalid={bad("valor")}
-                      />
-                    )}
+                <Ayuda>
+                  Usamos el celular solo para validar tu identidad y avisarte de
+                  tu solicitud.
+                </Ayuda>
+              </Seccion>
+            )}
+
+            {paso === 2 && (
+              <>
+                <Seccion titulo="Tus ingresos">
+                  <Field>
+                    <Label>¿Cómo los recibes?</Label>
+                    <Segmentado
+                      label="Ocupación"
+                      value={ocupaciones[d.ocupacion][0]}
+                      onChange={(l) =>
+                        set(
+                          "ocupacion",
+                          (
+                            Object.keys(ocupaciones) as Datos["ocupacion"][]
+                          ).find((k) => ocupaciones[k][0] === l)!
+                        )
+                      }
+                      options={Object.values(ocupaciones).map(([l]) => l)}
+                    />
+                    <Ayuda>{ocupaciones[d.ocupacion][1]}</Ayuda>
                   </Field>
-                </div>
-              )}
-            </>
-          )}
-
-          {paso === 4 && (
-            <>
-              <div>
-                <h2 className="text-[24px]">Sube tus documentos</h2>
-                <p className="mt-1 text-[14px]">
-                  Se revisan solos al subirlos: que se lean bien, estén vigentes
-                  y a tu nombre. PDF, JPG o PNG.
-                </p>
-              </div>
-              <ul className="flex flex-col">
-                {documentosCredito(d.ocupacion).map((t) => (
-                  <DocumentoCredito
-                    key={t}
-                    nombre={t}
-                    detalle={
-                      t.startsWith("Certificado")
-                        ? "Con fecha de este mes."
-                        : t.startsWith("Extractos")
-                          ? "Los 3 últimos, en un solo archivo."
-                          : "Por ambos lados."
-                    }
-                    archivo={d.documentos[t]}
-                    error={malos[t] || ver(t)}
-                    rechazado={!!malos[t]}
-                    onArchivo={(a) => subir(t, a)}
-                  />
-                ))}
-                <DocumentoCredito
-                  nombre="Declaración de renta (opcional)"
-                  detalle="Si la presentas."
-                  archivo={d.documentos[RENTA]}
-                  error={malos[RENTA]}
-                  rechazado={!!malos[RENTA]}
-                  onArchivo={(a) => subir(RENTA, a)}
-                />
-              </ul>
-              {Object.values(rechazos).some((n) => n >= 2) && (
-                <div className="flex flex-col items-start gap-3">
-                  <Banner tone="warn" title="Ya van 2 rechazos del documento">
-                    Un asesor te ayuda a corregirlo. Tu solicitud se puede
-                    guardar mientras tanto.
-                  </Banner>
-                  <ContactAdvisorButton detalle="Documentos de mi crédito" />
-                </div>
-              )}
-            </>
-          )}
-
-          {paso === ULTIMO && (
-            <>
-              <div>
-                <h2 className="text-[24px]">Revisa y envía</h2>
-                <p className="mt-1 text-[14px]">
-                  Si todo está bien, envía tu solicitud. Un asesor de Serrano la
-                  gestiona con varias entidades y te responde por aquí.
-                </p>
-              </div>
-              {resumen.map(([titulo, p, filas]) => (
-                <section
-                  key={titulo}
-                  className="rounded-xl border border-border p-5"
-                >
-                  <div className="mb-1 flex items-center justify-between">
-                    <b className="text-lg">{titulo}</b>
-                    <button
-                      type="button"
-                      onClick={() => ir(p)}
-                      className="cursor-pointer font-semibold underline"
-                    >
-                      Editar
-                    </button>
+                  <div className={g2}>
+                    <Campo id="cr-ingresos" label="Ingresos mensuales">
+                      <MoneyInput
+                        id="cr-ingresos"
+                        value={d.ingresos}
+                        onChange={(n) => set("ingresos", n)}
+                      />
+                    </Campo>
+                    <Campo id="cr-ciudad" label="Ciudad donde trabajas">
+                      <Select
+                        id="cr-ciudad"
+                        value={d.ciudad}
+                        onChange={(e) => set("ciudad", e.target.value)}
+                      >
+                        {ciudades.map((c) => (
+                          <option key={c}>{c}</option>
+                        ))}
+                      </Select>
+                    </Campo>
                   </div>
-                  <Rows items={filas} />
-                </section>
-              ))}
-              <label className="flex cursor-pointer items-start gap-3">
-                <Checkbox
-                  checked={acepta}
-                  onCheckedChange={(v) => setAcepta(v === true)}
-                  aria-label="Autorizo la consulta y acepto los términos"
-                  className="mt-0.5"
-                />
-                <span>
-                  Autorizo a Serrano y a las entidades financieras a consultar
-                  mi información, también en centrales de riesgo, para estudiar
-                  el crédito, y acepto los{" "}
-                  <a
-                    href="/terminos-de-uso/"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="font-semibold underline"
-                  >
-                    términos de uso
-                  </a>{" "}
-                  y la{" "}
-                  <a
-                    href="/politica-de-datos/"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="font-semibold underline"
-                  >
-                    política de tratamiento de datos
-                  </a>
-                  .
-                </span>
-              </label>
-              {intento && !acepta && (
-                <span
-                  role="alert"
-                  className="text-[14px] font-semibold text-destructive"
-                >
-                  Debes aceptar para enviar la solicitud.
-                </span>
-              )}
-            </>
-          )}
+                </Seccion>
+                <Seccion titulo="¿Lo pides con alguien más?">
+                  <label className="flex cursor-pointer items-start gap-3 text-sm">
+                    <Checkbox
+                      checked={d.segundo}
+                      onCheckedChange={(v) => set("segundo", v === true)}
+                      aria-label="Agregar segundo solicitante"
+                    />
+                    <span className="flex flex-col gap-0.5">
+                      <span className="font-medium">
+                        Agregar segundo solicitante
+                      </span>
+                      <Ayuda>
+                        Te pediremos sus datos después de enviar. Sus ingresos
+                        suman a la consulta.
+                      </Ayuda>
+                    </span>
+                  </label>
+                </Seccion>
+              </>
+            )}
 
+            {paso === 3 && (
+              <>
+                <Seccion titulo="Tu crédito">
+                  <div className={g3}>
+                    <Campo id="cr-tipo" label="Tipo de crédito">
+                      <Select
+                        id="cr-tipo"
+                        value={d.tipoCredito}
+                        onChange={(e) => set("tipoCredito", e.target.value)}
+                      >
+                        <option>Crédito de vivienda</option>
+                        <option>Leasing habitacional</option>
+                        <option>Libre inversión</option>
+                      </Select>
+                    </Campo>
+                    <Campo id="cr-vivienda" label="Tipo de vivienda">
+                      <Select
+                        id="cr-vivienda"
+                        value={d.vivienda}
+                        onChange={(e) => set("vivienda", e.target.value)}
+                      >
+                        <option>Vivienda nueva</option>
+                        <option>Vivienda usada</option>
+                      </Select>
+                    </Campo>
+                    <Campo id="cr-plazo" label="Plazo">
+                      <Select
+                        id="cr-plazo"
+                        value={d.plazo}
+                        onChange={(e) => set("plazo", e.target.value)}
+                      >
+                        {plazos.map((p) => (
+                          <option key={p} value={p}>
+                            {p} años
+                          </option>
+                        ))}
+                      </Select>
+                    </Campo>
+                    <Campo id="cr-monto" label="Monto que necesitas">
+                      <MoneyInput
+                        id="cr-monto"
+                        value={d.monto}
+                        onChange={(n) => set("monto", n)}
+                      />
+                    </Campo>
+                    <Campo id="cr-cuota" label="Cuota inicial" opcional>
+                      <MoneyInput
+                        id="cr-cuota"
+                        value={d.cuota}
+                        onChange={(n) => set("cuota", n)}
+                      />
+                    </Campo>
+                    <Campo
+                      id="cr-entidad"
+                      label="Entidad que prefieres"
+                      opcional
+                    >
+                      <Select
+                        id="cr-entidad"
+                        value={d.preferencia}
+                        onChange={(e) => set("preferencia", e.target.value)}
+                      >
+                        <option value="">Sin preferencia</option>
+                        {entidades.map((x) => (
+                          <option key={x}>{x}</option>
+                        ))}
+                      </Select>
+                    </Campo>
+                  </div>
+                  <Ayuda>
+                    La entidad es una guía: tu asesor te trae opciones de varias
+                    y tú eliges.
+                  </Ayuda>
+                </Seccion>
+                {d.compra ? (
+                  <Seccion titulo="Para tu compra">
+                    <div className={g2}>
+                      <Campo id="cr-compra" label="Inmueble">
+                        <Valor id="cr-compra">{d.compra.nombre}</Valor>
+                      </Campo>
+                      <Campo id="cr-valor" label="Precio acordado">
+                        <Valor id="cr-valor">{formatCOP(d.valor)}</Valor>
+                      </Campo>
+                    </div>
+                  </Seccion>
+                ) : (
+                  <Seccion titulo="Inmueble">
+                    <div className={g2}>
+                      <Field>
+                        <Label>¿Ya sabes cuál quieres comprar?</Label>
+                        <Segmentado
+                          label="Inmueble escogido"
+                          value={d.conInmueble === "si" ? YA : NO}
+                          onChange={(l) =>
+                            set("conInmueble", l === YA ? "si" : "no")
+                          }
+                          options={[YA, NO]}
+                        />
+                      </Field>
+                      {d.conInmueble === "si" && (
+                        <Campo id="cr-valor" label="Valor del inmueble">
+                          <MoneyInput
+                            id="cr-valor"
+                            value={d.valor}
+                            onChange={(n) => set("valor", n)}
+                          />
+                        </Campo>
+                      )}
+                    </div>
+                  </Seccion>
+                )}
+              </>
+            )}
+
+            {paso === 4 && (
+              <>
+                <ul className="flex flex-col border-t border-border pt-5">
+                  {documentosCredito(d.ocupacion).map((t) => (
+                    <DocumentoCredito
+                      key={t}
+                      nombre={t}
+                      detalle={
+                        t.startsWith("Certificado")
+                          ? "Con fecha de este mes."
+                          : t.startsWith("Extractos")
+                            ? "Los 3 últimos, en un solo archivo."
+                            : "Por ambos lados."
+                      }
+                      archivo={d.documentos[t]}
+                      error={malos[t] || err[t]}
+                      rechazado={!!malos[t]}
+                      campo={t in err ? t : undefined}
+                      onArchivo={(a) => subir(t, a)}
+                    />
+                  ))}
+                  <DocumentoCredito
+                    nombre="Declaración de renta (opcional)"
+                    detalle="Si la presentas."
+                    archivo={d.documentos[RENTA]}
+                    error={malos[RENTA]}
+                    rechazado={!!malos[RENTA]}
+                    onArchivo={(a) => subir(RENTA, a)}
+                  />
+                </ul>
+                {Object.values(rechazos).some((n) => n >= 2) && (
+                  <div className="flex flex-col items-start gap-3">
+                    <Banner tone="warn" title="Ya van 2 rechazos del documento">
+                      Un asesor te ayuda a corregirlo. Tu solicitud se puede
+                      guardar mientras tanto.
+                    </Banner>
+                    <ContactAdvisorButton detalle="Documentos de mi crédito" />
+                  </div>
+                )}
+              </>
+            )}
+
+            {paso === ULTIMO && (
+              <>
+                <div className="flex flex-col gap-3">
+                  {resumen.map(([titulo, p, filas]) => (
+                    <Resumen key={titulo} titulo={titulo} paso={p} ir={ir}>
+                      <Lista items={filas} />
+                    </Resumen>
+                  ))}
+                </div>
+                <Field campo="cr-acepta">
+                  <label className="flex cursor-pointer items-start gap-3 text-sm">
+                    <Checkbox
+                      checked={acepta}
+                      onCheckedChange={(v) => setAcepta(v === true)}
+                      aria-label="Autorizo la consulta y acepto los términos"
+                    />
+                    <span>
+                      Autorizo a Serrano y a las entidades financieras a
+                      consultar mi información, también en centrales de riesgo,
+                      para estudiar el crédito, y acepto los{" "}
+                      <a
+                        href="/terminos-de-uso/"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="font-semibold underline"
+                      >
+                        términos de uso
+                      </a>{" "}
+                      y la{" "}
+                      <a
+                        href="/politica-de-datos/"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="font-semibold underline"
+                      >
+                        política de tratamiento de datos
+                      </a>
+                      .
+                    </span>
+                  </label>
+                </Field>
+              </>
+            )}
+          </ErroresDeCampos>
+
+          {paso < ULTIMO && (
+            <AvisoErrores errores={err} documentos={paso === 4} />
+          )}
           {pie}
         </Card>
 
-        <aside className="flex flex-col gap-4">
+        <aside className="flex flex-col gap-4 lg:sticky lg:top-6">
+          <Card className="gap-1 p-4">
+            <h3 className="text-lg">Tu solicitud</h3>
+            <Rows
+              items={[
+                ["Tipo", d.tipoCredito],
+                ["Monto", d.monto ? formatCOP(d.monto) : "—"],
+                ["Plazo", `${d.plazo} años`],
+                ["Cuota inicial", d.cuota ? formatCOP(d.cuota) : "—"],
+                [
+                  "Documentos",
+                  `${obligatorios.filter((t) => d.documentos[t]).length} de ${obligatorios.length}`,
+                ],
+              ]}
+            />
+            <Ayuda>Si te falta algo, guárdala: queda como borrador.</Ayuda>
+          </Card>
           <Note title="Consulta sin costo y sin compromiso">
             Tus datos y documentos se usan solo para estudiar tu crédito.
           </Note>
-          <Card className="gap-3 p-5">
-            <h3 className="flex items-center gap-2 text-lg">
-              <ShieldCheck aria-hidden className="size-5" />
-              Lo que llevas
-            </h3>
-            <ul className="flex flex-col">
-              {pasos.map((t, k) => (
-                <li
-                  key={t}
-                  className="flex items-baseline justify-between gap-3 border-t border-border py-2 first:border-t-0"
-                >
-                  {t}
-                  <span className="text-muted-foreground">
-                    {k < paso
-                      ? "✓ Listo"
-                      : k === paso
-                        ? "En curso"
-                        : "Pendiente"}
-                  </span>
-                </li>
-              ))}
-            </ul>
-            <span className="text-[14px] text-muted-foreground">
-              Si te falta algo, guárdala: queda como borrador.
-            </span>
-          </Card>
         </aside>
       </div>
     </>

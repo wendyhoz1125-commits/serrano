@@ -1,4 +1,4 @@
-/* Piezas de los formularios compactos: crear inmueble o proyecto y hacer una oferta. */
+/* Piezas de los formularios compactos: crear inmueble o proyecto, hacer una oferta, crédito y seguro. */
 import { cn } from "@/lib/utils"
 
 /** Rejilla de campos: 3 o 2 columnas en computador, una en celular. */
@@ -72,6 +72,53 @@ export function Segmentado<T extends string>({
           )}
         >
           {v}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+/** Opciones que necesitan una explicación: título y una línea, sin ícono. */
+export function Opciones<T extends string>({
+  label,
+  value,
+  onChange,
+  options,
+}: {
+  label: string
+  value: T
+  onChange: (v: T) => void
+  options: readonly { value: T; title: string; text: string }[]
+}) {
+  return (
+    <div
+      role="radiogroup"
+      aria-label={label}
+      className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,205px),1fr))] gap-3"
+    >
+      {options.map((o) => (
+        <button
+          key={o.value}
+          type="button"
+          role="radio"
+          aria-checked={value === o.value}
+          onClick={() => onChange(o.value)}
+          className={cn(
+            "flex cursor-pointer flex-col gap-0.5 rounded-lg border border-border px-3.5 py-3 text-left text-sm leading-snug hover:border-primary hover:bg-accent active:translate-y-px",
+            value === o.value && "border-primary bg-accent ring-1 ring-primary"
+          )}
+        >
+          <span className="flex items-center gap-2 font-medium">
+            <span
+              aria-hidden
+              className={cn(
+                "size-4 shrink-0 rounded-full border border-input bg-background",
+                value === o.value && "border-[5px] border-primary"
+              )}
+            />
+            {o.title}
+          </span>
+          <span className="pl-6 text-muted-foreground">{o.text}</span>
         </button>
       ))}
     </div>

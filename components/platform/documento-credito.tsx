@@ -12,6 +12,7 @@ export function DocumentoCredito({
   archivo,
   error,
   rechazado = false,
+  campo,
   onArchivo,
 }: {
   nombre: React.ReactNode
@@ -21,10 +22,15 @@ export function DocumentoCredito({
   error?: string
   /** Se subió, pero la revisión no lo aceptó. */
   rechazado?: boolean
+  /** Marca para llevar a la persona al primer documento que falta. */
+  campo?: string
   onArchivo: (archivo: string) => void
 }) {
   return (
-    <li className="flex flex-wrap items-center justify-between gap-3 border-t border-border py-3 first:border-t-0">
+    <li
+      data-campo-error={campo}
+      className="flex flex-wrap items-center justify-between gap-3 border-t border-border py-3 first:border-t-0 first:pt-0"
+    >
       <div className="flex min-w-0 flex-1 basis-52 flex-col">
         <b>{nombre}</b>
         {error ? (
