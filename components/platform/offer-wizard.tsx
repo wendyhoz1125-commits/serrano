@@ -30,6 +30,7 @@ import {
   ResultCard,
 } from "@/components/platform/parts"
 import { Pasos } from "@/components/platform/pasos"
+import { SimularCredito } from "@/components/platform/simular-credito"
 import { conIdentidad } from "@/components/site/access-modal"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
@@ -87,7 +88,7 @@ export function OfferWizard({ o }: { o: Ofertable }) {
   const [pago, setPago] = useState<FormaPago>("credito")
   const [financiaEditado, setFinancia] = useState<number | null>(null)
   const financia =
-    financiaEditado ?? Math.round((precio * 0.7) / 1_000_000) * 1_000_000
+    financiaEditado ?? Math.floor((monto * 0.7) / 1_000_000) * 1_000_000
   const [credito, setCredito] = useState("Tengo una preaprobación")
   const [escrituras, setEscrituras] = useState("En 60 días")
   const [vigencia, setVigencia] = useState<string>("5 días")
@@ -95,6 +96,7 @@ export function OfferWizard({ o }: { o: Ofertable }) {
     "Estamos muy interesados. Podemos firmar la promesa esta misma semana."
   )
   const [acepta, setAcepta] = useState(false)
+  const [simula, setSimula] = useState(false)
 
   const conCredito = pago !== "contado"
   const pendientes: ErroresCampos = {}
@@ -132,12 +134,9 @@ export function OfferWizard({ o }: { o: Ofertable }) {
                 Ver mis ofertas
               </Link>
               {pago !== "contado" && (
-                <Link
-                  href="/financiacion#cotizador"
-                  className={buttonVariants({ variant: "outline" })}
-                >
+                <Button variant="outline" onClick={() => setSimula(true)}>
                   Simular mi crédito
-                </Link>
+                </Button>
               )}
             </>
           }
@@ -173,6 +172,13 @@ export function OfferWizard({ o }: { o: Ofertable }) {
             </ul>
           </Card>
         </div>
+        {simula && (
+          <SimularCredito
+            valor={monto}
+            financia={financia}
+            onClose={() => setSimula(false)}
+          />
+        )}
       </>
     )
   }
@@ -283,12 +289,14 @@ export function OfferWizard({ o }: { o: Ofertable }) {
                 titulo="Forma de pago"
                 accion={
                   conCredito && (
-                    <Link
-                      href="/financiacion#cotizador"
-                      className="text-sm font-medium underline underline-offset-4"
+                    <button
+                      type="button"
+                      aria-haspopup="dialog"
+                      onClick={() => setSimula(true)}
+                      className="cursor-pointer text-sm font-medium underline underline-offset-4"
                     >
                       Simular mi crédito
-                    </Link>
+                    </button>
                   )
                 }
               >
@@ -503,6 +511,14 @@ export function OfferWizard({ o }: { o: Ofertable }) {
           </Note>
         </aside>
       </div>
+      {simula && (
+        <SimularCredito
+          valor={monto || precio}
+          financia={financia}
+          onUsar={setFinancia}
+          onClose={() => setSimula(false)}
+        />
+      )}
     </>
   )
 }

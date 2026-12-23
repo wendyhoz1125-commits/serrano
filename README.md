@@ -85,7 +85,7 @@ El inicio de sesión, el registro y recuperar la contraseña se hacen en una ven
 | Menú y pie | `lib/nav.ts` |
 | Inmuebles y proyectos de ejemplo | `lib/data.ts` |
 | Preguntas y opciones del chat | `lib/chat-guion.ts` |
-| Tasas y mínimos de los cotizadores | `components/site/cotizador-credito.tsx`, `cotizador-seguro.tsx` |
+| Tasas y mínimos de los cotizadores | `lib/creditos.ts` (`condicionesCredito`), `components/site/cotizador-credito.tsx`, `cotizador-seguro.tsx` |
 | Textos legales | `lib/legal.ts` |
 | Plantillas de correo | `lib/emails.ts` |
 | Porcentajes de comisión, notaría, impuesto y registro | `lib/gastos.ts` |

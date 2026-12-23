@@ -18,7 +18,11 @@ import { Cotizador, Pregunta } from "@/components/site/cotizadores"
 import Link from "@/components/site/link"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { Input, Select } from "@/components/ui/input"
-import { cuotaMensual, guardarSimulacion } from "@/lib/creditos"
+import {
+  condicionesCredito as condiciones,
+  cuotaMensual,
+  guardarSimulacion,
+} from "@/lib/creditos"
 import { useNombre } from "@/lib/session"
 import { cn } from "@/lib/utils"
 
@@ -26,32 +30,6 @@ import { cn } from "@/lib/utils"
 
 type Para = "vivienda" | "leasing" | "libre"
 
-const condiciones = {
-  vivienda: {
-    nombre: "Crédito hipotecario",
-    tasa: 0.12,
-    financia: 0.7,
-    montoMin: 30_000_000,
-    plazos: ["5", "10", "15", "20", "25", "30"],
-    plazo: "20",
-  },
-  leasing: {
-    nombre: "Leasing habitacional",
-    tasa: 0.125,
-    financia: 0.8,
-    montoMin: 30_000_000,
-    plazos: ["5", "10", "15", "20"],
-    plazo: "15",
-  },
-  libre: {
-    nombre: "Libre inversión",
-    tasa: 0.22,
-    financia: 1,
-    montoMin: 5_000_000,
-    plazos: ["1", "3", "5", "7"],
-    plazo: "5",
-  },
-}
 const VALOR_MIN = 70_000_000
 const INGRESOS_MIN = 2_000_000
 

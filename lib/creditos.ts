@@ -70,6 +70,34 @@ export type SolicitudCredito = {
   nueva?: boolean
 }
 
+/** Condiciones de los simuladores. Tasas, porcentajes y mínimos son de ejemplo: los confirma la entidad. */
+export const condicionesCredito = {
+  vivienda: {
+    nombre: "Crédito hipotecario",
+    tasa: 0.12,
+    financia: 0.7,
+    montoMin: 30_000_000,
+    plazos: ["5", "10", "15", "20", "25", "30"],
+    plazo: "20",
+  },
+  leasing: {
+    nombre: "Leasing habitacional",
+    tasa: 0.125,
+    financia: 0.8,
+    montoMin: 30_000_000,
+    plazos: ["5", "10", "15", "20"],
+    plazo: "15",
+  },
+  libre: {
+    nombre: "Libre inversión",
+    tasa: 0.22,
+    financia: 1,
+    montoMin: 5_000_000,
+    plazos: ["1", "3", "5", "7"],
+    plazo: "5",
+  },
+}
+
 /** Cuota mensual de un préstamo con tasa efectiva anual (0,12 = 12 %). */
 export function cuotaMensual(monto: number, tasaAnual: number, anos: number) {
   const i = Math.pow(1 + tasaAnual, 1 / 12) - 1
