@@ -39,7 +39,7 @@ con negro, gris y bordes. Las únicas excepciones son el azul claro `info` (esta
 | `input` | #6e747a | Borde de campos y botones de contorno |
 | `ring` | #7d848b | Anillo de foco |
 | `destructive` | #9f1d14 | Errores |
-| `destructive-strong` | #6e1610 | Fondo del mensaje de error (texto blanco) sobre franjas oscuras |
+| `destructive-on-dark` | #ffa39b | Texto del mensaje de error sobre franjas oscuras (sin contenedor, como en el registro) |
 | `success` / `success-soft` | #1f4d38 / #dceae3 | Proyectos, marcas ✓, éxito |
 | `silver` | #9fa5ab | Borde de la insignia clara |
 | `info` / `info-soft` | #1e4d8f / #e0edff | Único tono azul: estado que espera respuesta de la persona (insignia `info`, p. ej. "Contraoferta recibida") |

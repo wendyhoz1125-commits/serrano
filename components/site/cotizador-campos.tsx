@@ -1,6 +1,5 @@
 "use client"
 
-import { CircleAlert } from "lucide-react"
 import { useState } from "react"
 
 import { Pregunta } from "@/components/site/cotizadores"
@@ -22,7 +21,7 @@ export const pesos = (x: number) => formatCOP(Math.round(x / 1000) * 1000)
 export const millones = (x: number) => `$ ${x / 1_000_000} millones`
 export const soloDigitos = (s: string) => s.replace(/\D/g, "")
 
-/* Sobre la franja oscura, el rojo solo se lee como fondo: el mensaje va en blanco sobre `destructive-strong`. */
+/* El error va en texto, como en el registro; sobre la franja oscura usa el rojo claro `destructive-on-dark`. */
 export const campo = cn(
   campoOscuro,
   "aria-invalid:border-2 aria-invalid:border-destructive aria-invalid:hover:border-destructive"
@@ -48,14 +47,9 @@ export function Campo({
       </Label>
       {children}
       {error && (
-        <span
-          id={`${id}-nota`}
-          role="alert"
-          className="flex w-fit gap-1.5 rounded-md bg-destructive-strong px-2 py-1 text-sm font-semibold text-white"
-        >
-          <CircleAlert aria-hidden className="mt-0.5 size-4 flex-none" />
+        <p id={`${id}-nota`} role="alert" className="text-destructive-on-dark">
           {error}
-        </span>
+        </p>
       )}
     </Field>
   )
@@ -234,11 +228,7 @@ export function DatosContacto({
         </label>
       </div>
       {ver("acepta") && (
-        <p
-          role="alert"
-          className="mt-1.5 flex w-fit gap-1.5 rounded-md bg-destructive-strong px-2 py-1 text-sm font-semibold text-white"
-        >
-          <CircleAlert aria-hidden className="mt-0.5 size-4 flex-none" />
+        <p role="alert" className="mt-1.5 text-destructive-on-dark">
           {ver("acepta")}
         </p>
       )}

@@ -12,7 +12,7 @@
   --color-input: var(--input);
   --color-border: var(--border);
   --color-destructive: var(--destructive);
-  --color-destructive-strong: var(--destructive-strong);
+  --color-destructive-on-dark: var(--destructive-on-dark);
   --color-accent-foreground: var(--accent-foreground);
   --color-accent: var(--accent);
   --color-muted-foreground: var(--muted-foreground);
@@ -72,7 +72,7 @@
   --accent: #eef0f2;
   --accent-foreground: #3c4044;
   --destructive: #9f1d14;
-  --destructive-strong: #6e1610; /* fondo del mensaje de error sobre franjas oscuras */
+  --destructive-on-dark: #ffa39b; /* texto del mensaje de error sobre franjas oscuras */
   --border: #d5d9dd;
   --input: #6e747a;
   --ring: #7d848b;
