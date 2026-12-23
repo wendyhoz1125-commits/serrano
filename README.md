@@ -49,7 +49,7 @@ pnpm build
 
 ### Cuentas de ejemplo
 
-`propietario@ejemplo.com` y `constructora@ejemplo.com`, con cualquier contraseña de 8 o más caracteres. No use contraseñas reales. Qué ve cada una: [cuentas de ejemplo](docs/demo-y-pendientes.md#cuentas-de-ejemplo).
+`propietario@ejemplo.com` y `constructora@ejemplo.com`, con cualquier contraseña de 8 o más caracteres. También se entra con un clic desde el aviso «Modo de prueba» de la ventana de ingreso. No use contraseñas reales. Qué ve cada una: [cuentas de ejemplo](docs/demo-y-pendientes.md#cuentas-de-ejemplo).
 
 ## Estructura
 

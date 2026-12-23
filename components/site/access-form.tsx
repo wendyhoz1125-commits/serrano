@@ -11,6 +11,7 @@ import {
   buscarCuenta,
   campoRepetido,
   type Cuenta,
+  CUENTAS_EJEMPLO,
   enviarCodigos,
   guardarCuenta,
 } from "@/lib/identidad"
@@ -90,6 +91,27 @@ export function AccessForm({
     setErrores((previos) => ({ ...previos, [name]: next[name] }))
   }
 
+  function entrar(correo: string) {
+    const cuenta = buscarCuenta(correo)
+    if (cuenta && cuenta.estado !== "activa") {
+      /* Retoma la verificación donde quedó. */
+      onVerificar(
+        cuenta.contactoVerificado || cuenta.estado === "revision"
+          ? cuenta
+          : (enviarCodigos(cuenta) ?? cuenta)
+      )
+      return
+    }
+    guardarNombre((cuenta?.nombre ?? correo.split("@")[0]).split(" ")[0], cuenta?.tipo, correo)
+    /* Va al inicio de la plataforma, salvo que estuviera a mitad de algo (visita, crédito o seguro). Solo rutas del propio sitio. */
+    onListo()
+    router.push(
+      volver && volver.startsWith("/") && !volver.startsWith("//")
+        ? volver
+        : "/plataforma"
+    )
+  }
+
   function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
     const d = new FormData(e.currentTarget)
@@ -99,27 +121,7 @@ export function AccessForm({
     if (Object.keys(next).length) return
     const correo = val("correo").toLowerCase()
 
-    if (modo === "login") {
-      const cuenta = buscarCuenta(correo)
-      if (cuenta && cuenta.estado !== "activa") {
-        /* Retoma la verificación donde quedó. */
-        onVerificar(
-          cuenta.contactoVerificado || cuenta.estado === "revision"
-            ? cuenta
-            : (enviarCodigos(cuenta) ?? cuenta)
-        )
-        return
-      }
-      guardarNombre((cuenta?.nombre ?? correo.split("@")[0]).split(" ")[0], cuenta?.tipo, correo)
-      /* Va al inicio de la plataforma, salvo que estuviera a mitad de algo (visita, crédito o seguro). Solo rutas del propio sitio. */
-      onListo()
-      router.push(
-        volver && volver.startsWith("/") && !volver.startsWith("//")
-          ? volver
-          : "/plataforma"
-      )
-      return
-    }
+    if (modo === "login") return entrar(correo)
 
     const datos = {
       correo,
@@ -178,6 +180,8 @@ export function AccessForm({
           </button>
         ))}
       </div>
+
+      {modo === "login" && <CuentasPrueba onEntrar={entrar} />}
 
       <form
         onSubmit={onSubmit}
@@ -491,6 +495,49 @@ export function AccessForm({
 
 function CampoInput(props: React.ComponentProps<"input">) {
   return props.type === "tel" ? <PhoneInput {...props} /> : <Input {...props} />
+}
+
+/** Solo para la demostración: entrar con una cuenta de ejemplo. Se quita cuando exista el inicio de sesión real. */
+function CuentasPrueba({ onEntrar }: { onEntrar: (correo: string) => void }) {
+  return (
+    <section
+      aria-label="Cuentas de prueba"
+      className="flex flex-col gap-3 rounded-lg bg-accent px-4 py-3"
+    >
+      <p>
+        <b>Modo de prueba.</b> Entra con una cuenta de ejemplo, sin contraseña.
+      </p>
+      <ul className="flex flex-col gap-3">
+        {CUENTAS_EJEMPLO.map((c) => {
+          const tipo = c.tipo === "constructora" ? "Constructora" : "Propietario"
+          return (
+            <li
+              key={c.correo}
+              className="flex items-center justify-between gap-3"
+            >
+              <span className="min-w-0">
+                <b className="block">{tipo}</b>
+                <span className="block text-sm break-words text-muted-foreground">
+                  {c.correo}
+                </span>
+              </span>
+              <button
+                type="button"
+                aria-label={`Entrar como ${tipo.toLowerCase()}`}
+                onClick={() => onEntrar(c.correo)}
+                className={cn(
+                  buttonVariants({ variant: "outline" }),
+                  "flex-none cursor-pointer max-sm:w-auto"
+                )}
+              >
+                Entrar
+              </button>
+            </li>
+          )
+        })}
+      </ul>
+    </section>
+  )
 }
 
 export function Campo({

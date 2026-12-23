@@ -6,7 +6,7 @@ Todo lo que se ve funciona en el navegador, pero **nada se envía ni se guarda e
 
 | Función | Hoy | Para la versión real |
 | --- | --- | --- |
-| Inicio de sesión y registro | Valida el formato y acepta cualquier correo con clave de 8 o más caracteres. Solo guarda el nombre | Autenticación, verificación de correo y protección de las rutas `/plataforma` |
+| Inicio de sesión y registro | Valida el formato y acepta cualquier correo con clave de 8 o más caracteres. Solo guarda el nombre. El aviso «Modo de prueba» deja entrar sin contraseña con las cuentas de ejemplo | Autenticación, verificación de correo y protección de las rutas `/plataforma`. Quitar el aviso y las cuentas de ejemplo |
 | Recuperar contraseña | Solo pantallas | Envío de correo y enlace con vencimiento |
 | reCAPTCHA | Casilla de prueba si no hay clave | Verificar el token en el servidor |
 | Inmuebles y proyectos | Fijos en `lib/data.ts` | API y administración de contenido |
