@@ -122,6 +122,7 @@ Los plazos en *días hábiles* no cuentan sábados, domingos ni festivos. La vig
 | Una matrícula ya publicada bloquea el segundo anuncio | `lib/publicar.ts` |
 | Hipoteca, patrimonio de familia y afectación a vivienda se publican. Embargo, demanda y extinción de dominio, no | `crear-inmueble.tsx` |
 | Los datos de contacto salen de la cuenta: al crear o editar un inmueble o proyecto no se piden ni se muestran, y tampoco se pregunta por los propietarios | `crear-inmueble.tsx`, `crear-proyecto.tsx` |
+| Siempre hay un asesor de Serrano a cargo: se asigna solo al publicar, por zona y menor carga. El dueño solo elige si atiende él las visitas | `crear-inmueble.tsx`, `contrato-corretaje.tsx` |
 | Los documentos son obligatorios. Tras 2 rechazos se puede pedir un asesor | `crear-inmueble.tsx` |
 | Las fotos son opcionales. La sesión con fotógrafo es gratis, no frena la publicación y solo se ofrece en Bucaramanga, Floridablanca, Girón y Piedecuesta | `lib/fotos.ts` |
 | El contrato de corretaje dura 6 meses, se firma en 5 días hábiles y avisa desde 30 días antes de vencer | `lib/publicar.ts`, `lib/publicaciones.ts` |
@@ -226,6 +227,7 @@ Decisiones de Serrano. Una decisión nueva se agrega al final, con su fecha; si 
 | 22 dic. 2026 | La exclusividad se elige al crear el inmueble o proyecto, y se puede cambiar al firmar |
 | 22 dic. 2026 | Al crear no se piden los propietarios: son 4 pasos y las observaciones van en el segundo. El proyecto es de la constructora |
 | 22 dic. 2026 | Al crear no se pregunta si es usado o nuevo: lo que publica un propietario es usado y lo de una constructora es nuevo |
+| 22 dic. 2026 | Todo inmueble y proyecto tiene un asesor de Serrano a cargo desde que se publica. No se le pregunta al dueño si lo quiere |
 
 Qué se preguntó y por qué: [auditoría de flujos](docs/auditoria-flujos.md). Es un documento histórico: describe cómo estaba todo antes de los cambios.
 

@@ -25,8 +25,6 @@ export type Creada = Publicacion & {
   porcentaje: number
   /** Los demás dueños, si los hay: todos firman el contrato. Al crear no se piden. */
   otrosDuenos: string[]
-  /** Se asigna asesor ya: lo pidió o el dueño no atenderá las visitas. */
-  conAsesor: boolean
   secciones: Seccion[]
   /** Ya firmó quien publica; faltan los demás dueños. */
   firmaste?: boolean
@@ -117,7 +115,6 @@ export function crearPub(
     | "porcentaje"
     | "otrosDuenos"
     | "exclusiva"
-    | "conAsesor"
     | "secciones"
   >,
   fotos?: SesionFotos | null

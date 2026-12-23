@@ -627,7 +627,6 @@ export function CrearProyecto({
               porcentaje: COMISIONES.constructora[zonaDe(barrio, direccion)],
               otrosDuenos: [],
               exclusiva: exclusiva === "si",
-              conAsesor: true,
               secciones: [
                 { titulo: "Proyecto", items: datosProyecto },
                 {

@@ -125,10 +125,7 @@ export function ContratoCorretaje({ id }: { id: string }) {
             </>
           }
         >
-          Ya está en la web.{" "}
-          {creada?.conAsesor
-            ? "Te asignamos un asesor por zona para acompañarte."
-            : "Si necesitas un asesor, lo pides desde la publicación."}
+          Ya está en la web. Te asignamos un asesor por zona para acompañarte.
         </ResultCard>
         <div className="grid items-start gap-5 lg:grid-cols-2">
           {etapas}

@@ -339,7 +339,6 @@ export function CrearInmueble({
   const minima = COMISIONES[tipoCuenta][zonaInmueble]
   const [mayor, setMayor] = useState("")
   const [atiendeVisitas, setAtiendeVisitas] = useState<"Sí" | "No">("Sí")
-  const [quiereAsesor, setQuiereAsesor] = useState<"Sí" | "No">("No")
 
   const [exclusiva, setExclusiva] = useState<"si" | "no">("no")
   const [observ, setObserv] = useState("")
@@ -538,7 +537,6 @@ export function CrearInmueble({
                 porcentaje,
                 otrosDuenos: [],
                 exclusiva: exclusiva === "si",
-                conAsesor: quiereAsesor === "Sí" || atiendeVisitas === "No",
                 secciones: [
                   { titulo: "Inmueble", items: datosInmueble },
                   {
@@ -1263,7 +1261,7 @@ export function CrearInmueble({
       </section>
 
       <section className="flex flex-col gap-3 border-t border-border pt-5">
-        <h3 className="text-lg font-semibold">Visitas y asesor</h3>
+        <h3 className="text-lg font-semibold">Visitas</h3>
         <div className={g2}>
           <Field>
             <Label>¿Atenderás tú las visitas?</Label>
@@ -1274,21 +1272,11 @@ export function CrearInmueble({
               options={["Sí", "No"] as const}
             />
           </Field>
-          {atiendeVisitas === "No" ? (
-            <Note title="Un asesor atenderá las visitas">
-              Lo asignamos solo, por zona, al publicar.
-            </Note>
-          ) : (
-            <Field>
-              <Label>¿Quieres un asesor desde ya?</Label>
-              <Segmentado
-                label="¿Quieres un asesor desde ya?"
-                value={quiereAsesor}
-                onChange={setQuiereAsesor}
-                options={["Sí", "No"] as const}
-              />
-            </Field>
-          )}
+          <Note title="Un asesor de Serrano te acompaña">
+            {atiendeVisitas === "Sí"
+              ? "Lo asignamos al publicar y te apoya en todo el proceso. Las visitas las atiendes tú."
+              : "Lo asignamos al publicar, te apoya en todo el proceso y atiende las visitas."}
+          </Note>
         </div>
       </section>
 

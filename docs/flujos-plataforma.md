@@ -15,7 +15,7 @@ Base para pasar a código. Cada flujo dice quién actúa, qué se valida, qué p
 | Retiro | Sin costo si no hay oferta aceptada; con oferta aceptada hay que desistir. |
 | Cambio de precio | No exige firmar de nuevo; las ofertas hechas no cambian. |
 | Visitas | Confirma el dueño si atiende; si no, se confirman solas con el asesor. Cancelar hasta 2 horas antes. |
-| Asesor | Se asigna al publicar si lo piden o si el dueño no atiende visitas; si no, alertas diarias y asignación al aceptar una oferta. Responde en 2 días hábiles. |
+| Asesor | Siempre hay uno a cargo: se asigna solo al publicar, por zona y menor carga. No se le pregunta al dueño. Responde en 2 días hábiles. |
 | Tareas obligatorias del asesor | Validar costos y cobros al cierre, y responder créditos y seguros. |
 | Ofertas | Al aceptar una, las demás esperan el 1 %. Hasta 3 contraofertas por cada parte. |
 | Plazos de pago | 3 días hábiles para el 1 % y 5 para la promesa con el 10 %. |
@@ -89,7 +89,7 @@ No se preguntaron uno por uno: se completaron para que los flujos no tengan huec
 | 9 | Sistema | ¿La IA aprueba los documentos? | Tipo, legibilidad, vigencia, titular y limitaciones. Hipoteca, patrimonio de familia o afectación a vivienda: se acepta y se levanta al cierre. Ilegible o vencido: lo cambia al instante. Embargo, demanda o extinción de dominio: no se publica. | Dudoso: se rechaza con motivo. Sube otro; tras 2 rechazos puede pedir asesor. Con embargo no se publica. | Validando / Ajustes / Rechazado |  |
 | 10 | Persona | ¿Sube fotos? | Opcionales. Horizontales 3:2; valida tamaño y luz. En las ciudades habilitadas puede pedir una sesión con fotógrafo, sin costo. | Sin fotos: imagen genérica. Foto mala: se rechaza solo esa foto. | — |  |
 | 11 | Persona | ¿Firma el contrato de corretaje? | El sistema lo genera con la configuración del administrador: 6 meses y la comisión calculada. Viene con la exclusividad que eligió al crear y la puede cambiar (con ella sale destacado y no vende por fuera). Firma el dueño de la cuenta; cómo se registran otros dueños está por confirmar. 5 días hábiles. | No firma a tiempo: vuelve a Borrador y se le avisa. | Por firmar | P4 |
-| 12 | Sistema | ¿Necesita asesor ya? | Lo pidió, o el dueño no atenderá las visitas: se asigna solo, por zona y menor carga. | No: se publica sin asesor y empiezan las alertas diarias al administrador. | — |  |
+| 12 | Sistema | ¿Hay asesor disponible? | Siempre se asigna uno solo, por zona y menor carga. No se le pregunta al dueño. | No: se publica igual y empiezan las alertas diarias al administrador para que lo asigne. | — |  |
 | 13 | Sistema | Publica | Sale en la web y en los portales configurados. | — | Publicado. Aviso: ya está en línea |  |
 
 ## 3. Cambios, vencimiento y retiro
