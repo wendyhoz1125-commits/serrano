@@ -2,13 +2,16 @@
 
 import { RadioTiles } from "@/components/platform/parts"
 
-/** El dueño elige al firmar. No cambia la comisión ni el plazo. */
+/** El dueño elige al crear y puede cambiarla al firmar. No cambia la comisión ni el plazo. */
 export function Exclusividad({
   valor,
   onChange,
+  alCrear,
 }: {
   valor: "si" | "no"
   onChange: (v: "si" | "no") => void
+  /** Al crear todavía no se firma: se dice que se puede cambiar. */
+  alCrear?: boolean
 }) {
   return (
     <div className="flex flex-col gap-2">
@@ -35,6 +38,7 @@ export function Exclusividad({
         La comisión y el plazo son iguales.
         {valor === "si" &&
           " Mientras dure el contrato no puedes venderlo por fuera de Serrano."}
+        {alCrear && " Puedes cambiarla al firmar el contrato."}
       </p>
     </div>
   )

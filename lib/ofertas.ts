@@ -226,12 +226,12 @@ export const publicaciones: Publicacion[] = [
     validadoEl: "8 de noviembre",
     observaciones: [
       {
-        paso: 3,
+        paso: 2,
         texto:
           "La cédula del propietario no se lee bien. Sube una copia más clara.",
       },
       {
-        paso: 3,
+        paso: 2,
         texto:
           "El certificado de tradición y libertad tiene más de 30 días. Sube uno reciente.",
       },

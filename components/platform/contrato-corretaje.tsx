@@ -58,7 +58,9 @@ export function ContratoCorretaje({ id }: { id: string }) {
   const datos = usePubCambios()
   const tipoCuenta = useTipoCliente()
   const nombre = useNombre() || "Camila"
-  const [elegido, setExclusivo] = useState<"si" | "no">("no")
+  /* Empieza en lo que eligió al crear; al firmar todavía puede cambiarla. */
+  const [cambio, setExclusivo] = useState<"si" | "no">()
+  const elegido = cambio ?? (p?.exclusiva ? "si" : "no")
 
   if (!p)
     return (

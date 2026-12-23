@@ -1,3 +1,5 @@
+"use client"
+
 import { BotonFirma } from "@/components/platform/boton-firma"
 import { ContactAdvisorButton } from "@/components/platform/contact-advisor-button"
 import { ShieldCheck } from "lucide-react"

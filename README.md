@@ -116,16 +116,16 @@ Los plazos en *días hábiles* no cuentan sábados, domingos ni festivos. La vig
 | Regla | Código |
 | --- | --- |
 | Solo hay venta: no hay arriendos. Se publica casa, apartamento, lote, local comercial, oficina o proyecto | `components/platform/crear-inmueble.tsx` |
-| Solo publica el dueño, sin poder. Si hay varios dueños, firman todos. En proyectos, el representante legal de la constructora | `crear-inmueble.tsx`, `crear-proyecto.tsx`, `contrato-corretaje.tsx` |
+| Solo publica el dueño, sin poder. En proyectos, el dueño es la constructora y firma su representante legal | `crear-inmueble.tsx`, `crear-proyecto.tsx`, `contrato-corretaje.tsx` |
 | «Publicar proyecto» solo se le ofrece a la constructora | `components/platform/publicar-menu.tsx` |
 | La publicación es automática: se validan los documentos, el dueño firma y se publica. El equipo solo ve excepciones | `lib/publicar.ts`, `lib/publicaciones.ts` |
 | Una matrícula ya publicada bloquea el segundo anuncio | `lib/publicar.ts` |
 | Hipoteca, patrimonio de familia y afectación a vivienda se publican. Embargo, demanda y extinción de dominio, no | `crear-inmueble.tsx` |
-| Los datos de contacto salen de la cuenta: al crear o editar un inmueble o proyecto no se piden ni se muestran. Solo se piden los de otros propietarios, porque firman | `crear-inmueble.tsx`, `crear-proyecto.tsx` |
+| Los datos de contacto salen de la cuenta: al crear o editar un inmueble o proyecto no se piden ni se muestran, y tampoco se pregunta por los propietarios | `crear-inmueble.tsx`, `crear-proyecto.tsx` |
 | Los documentos son obligatorios. Tras 2 rechazos se puede pedir un asesor | `crear-inmueble.tsx` |
 | Las fotos son opcionales. La sesión con fotógrafo es gratis, no frena la publicación y solo se ofrece en Bucaramanga, Floridablanca, Girón y Piedecuesta | `lib/fotos.ts` |
 | El contrato de corretaje dura 6 meses, se firma en 5 días hábiles y avisa desde 30 días antes de vencer | `lib/publicar.ts`, `lib/publicaciones.ts` |
-| La exclusividad no cambia la comisión ni el plazo: el inmueble sale destacado y no se puede vender por fuera | `components/platform/exclusividad.tsx` |
+| Al crear se elige con o sin exclusividad, y se puede cambiar al firmar. La exclusividad no cambia la comisión ni el plazo: el inmueble sale destacado y no se puede vender por fuera | `components/platform/exclusividad.tsx` |
 | Editar no exige firmar de nuevo, salvo si cambia la ubicación o la matrícula. Si el cambio no pasa, sigue en línea la versión anterior | `crear-inmueble.tsx`, `crear-proyecto.tsx` |
 | Ocultar o retirar no cuesta, si no hay una oferta aceptada. Pide confirmar, y las visitas y ofertas abiertas se cierran solas con aviso a cada persona | `lib/publicaciones.ts` |
 
@@ -221,6 +221,11 @@ Decisiones de Serrano. Una decisión nueva se agrega al final, con su fecha; si 
 | 22 dic. 2026 | Varias compras por persona en un proyecto y precio por piso según el proyecto |
 | 22 dic. 2026 | El dueño tiene 1 día hábil para responder una visita |
 | 22 dic. 2026 | Al entrar o crear la cuenta se llega al inicio de la plataforma, no a la última pantalla abierta |
+| 22 dic. 2026 | Los gastos de escritura y la retención no se piden al crear: se suman al finalizar la compra como «Gastos agregados» |
+| 22 dic. 2026 | Al crear o editar no se piden ni se muestran datos de contacto: salen de la cuenta |
+| 22 dic. 2026 | La exclusividad se elige al crear el inmueble o proyecto, y se puede cambiar al firmar |
+| 22 dic. 2026 | Al crear no se piden los propietarios: son 4 pasos y las observaciones van en el segundo. El proyecto es de la constructora |
+| 22 dic. 2026 | Al crear no se pregunta si es usado o nuevo: lo que publica un propietario es usado y lo de una constructora es nuevo |
 
 Qué se preguntó y por qué: [auditoría de flujos](docs/auditoria-flujos.md). Es un documento histórico: describe cómo estaba todo antes de los cambios.
 
@@ -229,6 +234,7 @@ Qué se preguntó y por qué: [auditoría de flujos](docs/auditoria-flujos.md). 
 | Tema | Quién | Mientras tanto |
 | --- | --- | --- |
 | Porcentajes de notaría, impuesto y registro | Abogado | Valores de ejemplo |
+| Cómo se sabe que un inmueble tiene varios dueños, ahora que no se preguntan al crearlo | Serrano | Solo firma el dueño de la cuenta |
 | Qué pasa con el 10 % si alguien desiste con la promesa firmada | Serrano y el abogado | Lo revisa un asesor; no se cobra |
 | Textos del contrato de corretaje, la promesa y el contrato de unidad | Abogado | Textos de ejemplo |
 | Cuánto tiempo se guardan los documentos y cómo se elimina una cuenta | Abogado | No se borra nada solo |

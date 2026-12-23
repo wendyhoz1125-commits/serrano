@@ -23,7 +23,7 @@ export type Seccion = { titulo: string; items: [string, string][] }
 export type Creada = Publicacion & {
   /** Comisión acordada (fracción del precio, sin IVA). */
   porcentaje: number
-  /** Los demás dueños: todos firman el contrato. */
+  /** Los demás dueños, si los hay: todos firman el contrato. Al crear no se piden. */
   otrosDuenos: string[]
   /** Se asigna asesor ya: lo pidió o el dueño no atenderá las visitas. */
   conAsesor: boolean
@@ -116,6 +116,7 @@ export function crearPub(
     | "tipo"
     | "porcentaje"
     | "otrosDuenos"
+    | "exclusiva"
     | "conAsesor"
     | "secciones"
   >,

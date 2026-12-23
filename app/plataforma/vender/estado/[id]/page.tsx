@@ -85,12 +85,6 @@ function secciones(p: Publicacion): Seccion[] {
       ],
     },
     {
-      titulo: "Propietario",
-      items: [
-        ["Propietario", "Tú"],
-      ],
-    },
-    {
       titulo: "Documentos y fotografías",
       items: [
         ["Documentos", "5 de 5 subidos"],

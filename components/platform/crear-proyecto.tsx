@@ -38,10 +38,12 @@ import {
   type ErroresCampos,
 } from "@/components/platform/campos"
 import { COMISIONES } from "@/lib/gastos"
+import { Exclusividad } from "@/components/platform/exclusividad"
 import { PublicarFinal } from "@/components/platform/publicar-final"
 import { crearPub } from "@/lib/publicaciones"
 import { zonaDe } from "@/lib/publicar"
 import { BackLink, Opcional, PageHead } from "@/components/platform/parts"
+import { Pasos } from "@/components/platform/pasos"
 import { conIdentidad } from "@/components/site/access-modal"
 import { Badge } from "@/components/ui/badge"
 import { Button, buttonVariants } from "@/components/ui/button"
@@ -256,9 +258,9 @@ const textoTorre = (f: Fila) =>
 const corto = (n: number) => formatCOP(n).replace(/\.000\.000$/, " M")
 
 const grid3 =
-  "grid gap-5 grid-cols-[repeat(auto-fit,minmax(min(100%,max(260px,calc((100%_-_40px)/3))),1fr))]"
+  "grid gap-x-4 gap-y-3.5 grid-cols-[repeat(auto-fill,minmax(min(100%,max(205px,calc((100%_-_32px)/3))),1fr))]"
 const grid2 =
-  "grid gap-5 grid-cols-[repeat(auto-fit,minmax(min(100%,max(320px,calc(50%_-_10px))),1fr))]"
+  "grid gap-x-4 gap-y-3.5 grid-cols-[repeat(auto-fit,minmax(min(100%,max(260px,calc(50%_-_8px))),1fr))]"
 
 export function CrearProyecto({
   editar,
@@ -318,6 +320,7 @@ export function CrearProyecto({
   const [ahorro, setAhorro] = useState(false)
 
   // 3 · Documentos y fotos. Los datos de contacto salen de la cuenta: no se piden ni se muestran.
+  const [exclusiva, setExclusiva] = useState<"si" | "no">("no")
   const [observ, setObserv] = useState("")
   const [fotos, setFotos] = useState<string[]>([])
   const [subidos, setSubidos] = useState<Record<string, string>>({
@@ -504,6 +507,15 @@ export function CrearProyecto({
     ["Cuota inicial", cuotaInicial.replace(" del valor", "")],
     ["Cuotas durante la obra", cuotasObra.replace(" cuotas mensuales", "")],
     ["Fiduciaria", fiduciaria || "—"],
+    ...(editar
+      ? []
+      : ([["Exclusividad", exclusiva === "si" ? "Sí" : "No"]] as [
+          string,
+          string,
+        ][])),
+    ...(observ.trim()
+      ? ([["Observaciones", observ.trim()]] as [string, string][])
+      : []),
   ]
   const datosDocs: [string, string][] = [
     [
@@ -614,6 +626,7 @@ export function CrearProyecto({
               tipo: "proyecto",
               porcentaje: COMISIONES.constructora[zonaDe(barrio, direccion)],
               otrosDuenos: [],
+              exclusiva: exclusiva === "si",
               conAsesor: true,
               secciones: [
                 { titulo: "Proyecto", items: datosProyecto },
@@ -726,7 +739,7 @@ export function CrearProyecto({
               ].map((t) => (
                 <li
                   key={t}
-                  className="flex items-center justify-between gap-3 border-t border-border py-3 first:border-t-0"
+                  className="flex items-center justify-between gap-3 border-t border-border py-2 first:border-t-0"
                 >
                   {t}
                   <Check
@@ -765,11 +778,11 @@ export function CrearProyecto({
       <div
         key={id}
         data-campo-error={id in errores ? id : undefined}
-        className="flex flex-wrap items-center gap-4 border-t border-border py-4 first:border-t-0"
+        className="flex flex-wrap items-center gap-4 border-t border-border py-2.5 first:border-t-0"
       >
         <span
           className={cn(
-            "flex size-11 shrink-0 items-center justify-center rounded-full bg-accent",
+            "flex size-9 shrink-0 items-center justify-center rounded-full bg-accent",
             archivo && "bg-success text-background",
             id in errores && "bg-destructive text-background"
           )}
@@ -822,7 +835,7 @@ export function CrearProyecto({
 
   const titulo = (h: string, p: string) => (
     <div className="flex flex-col gap-1">
-      <h2 className="text-[26px] leading-tight">{h}</h2>
+      <h2 className="text-2xl leading-tight">{h}</h2>
       <p className="text-muted-foreground">{p}</p>
     </div>
   )
@@ -830,14 +843,14 @@ export function CrearProyecto({
   /* ---------- Contenido de cada paso ---------- */
   const contenido = [
     /* 1 · Proyecto */
-    <div key="0" className="flex flex-col gap-[22px]">
+    <div key="0" className="flex flex-col gap-5">
       {titulo(
         "Información del proyecto",
         "Con estos datos las personas encuentran tu proyecto."
       )}
 
-      <div className="flex flex-col gap-2.5">
-        <b>Etapa del proyecto</b>
+      <div className="flex flex-col gap-1">
+        <Label>Etapa del proyecto</Label>
         <Segmentado
           label="Etapa del proyecto"
           value={etapa}
@@ -969,7 +982,7 @@ export function CrearProyecto({
         <Label htmlFor="cp-desc">Descripción</Label>
         <textarea
           id="cp-desc"
-          rows={4}
+          rows={3}
           value={descripcion}
           onChange={(e) => setDescripcion(e.target.value)}
           className={textarea}
@@ -983,7 +996,7 @@ export function CrearProyecto({
           Zonas comunes
           <Opcional />
         </legend>
-        <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,230px),1fr))] gap-x-4 gap-y-3.5">
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,230px),1fr))] gap-x-4 gap-y-2.5">
           {zonasComunes.map((z) => (
             <label
               key={z}
@@ -1003,14 +1016,16 @@ export function CrearProyecto({
     </div>,
 
     /* 2 · Tipologías y precios */
-    <div key="1" className="flex flex-col gap-[22px]">
+    <div key="1" className="flex flex-col gap-5">
       {titulo(
         "Tipologías y precios",
         "Una tipología es un tipo de unidad que se repite. Dices en qué pisos está y cuánto cuesta ahí: así Serrano identifica cada inmueble."
       )}
 
       <div className="flex flex-col gap-3">
-        <b>Tipologías ({tipologias.length})</b>
+        <h3 className="text-lg font-semibold">
+          Tipologías ({tipologias.length})
+        </h3>
         <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,230px),1fr))] gap-3">
           {tipologias.map((t, i) => {
             const ok = completa(t, torres, pisos)
@@ -1022,7 +1037,7 @@ export function CrearProyecto({
                   aria-pressed={i === sel}
                   onClick={() => setSel(i)}
                   className={cn(
-                    "flex w-full cursor-pointer flex-col gap-1 rounded-xl border border-border bg-background p-4 text-left hover:border-primary",
+                    "flex w-full cursor-pointer flex-col gap-0.5 rounded-lg border border-border bg-background px-3.5 py-2.5 text-left hover:border-primary",
                     i === sel &&
                       "border-primary bg-muted shadow-[inset_0_0_0_1px_var(--primary)]",
                     conErrores(t) && "border-destructive"
@@ -1058,7 +1073,7 @@ export function CrearProyecto({
             <button
               type="button"
               onClick={agregarTipologia}
-              className="flex h-full min-h-[104px] w-full cursor-pointer items-center justify-center rounded-xl border-2 border-dashed border-input font-semibold hover:border-primary"
+              className="flex h-full min-h-16 w-full cursor-pointer items-center justify-center rounded-lg border border-dashed border-input font-medium hover:border-primary"
             >
               + Agregar tipología
             </button>
@@ -1068,10 +1083,10 @@ export function CrearProyecto({
 
       <section
         aria-label={`Editar ${tip.nombre}`}
-        className="flex flex-col gap-[22px] rounded-xl border border-border p-5"
+        className="flex flex-col gap-4 rounded-xl border border-border p-4"
       >
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h3 className="text-xl">{tip.nombre || "Tipología"}</h3>
+          <h3 className="text-lg font-semibold">{tip.nombre || "Tipología"}</h3>
           <div className="flex flex-wrap items-center gap-3">
             <Button
               variant="outline"
@@ -1200,10 +1215,10 @@ export function CrearProyecto({
           </div>
         </div>
 
-        <div className="flex flex-col gap-3">
-          <b>Plano</b>
-          <div className="flex flex-wrap items-center gap-4 rounded-xl border-2 border-dashed border-input bg-muted/40 p-5">
-            <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-accent">
+        <div className="flex flex-col gap-1">
+          <Label>Plano</Label>
+          <div className="flex flex-wrap items-center gap-3 rounded-lg border border-dashed border-input bg-muted/40 px-4 py-3">
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-accent">
               <FileText aria-hidden className="size-5" />
             </span>
             <div className="flex min-w-0 flex-1 basis-56 flex-col gap-0.5">
@@ -1248,7 +1263,7 @@ export function CrearProyecto({
               return (
                 <li
                   key={f.id}
-                  className="flex flex-col gap-3 rounded-xl border border-border bg-muted/40 p-4"
+                  className="flex flex-col gap-2 rounded-lg border border-border bg-muted/40 px-4 py-3"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <b>
@@ -1271,7 +1286,7 @@ export function CrearProyecto({
                       Quitar
                     </Button>
                   </div>
-                  <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,150px),1fr))] gap-4">
+                  <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,115px),1fr))] gap-x-3 gap-y-3">
                     <Field campo={`cp-f-torre-${f.id}`}>
                       <Label htmlFor={`cp-f-torre-${f.id}`}>Torre</Label>
                       <Select
@@ -1336,9 +1351,7 @@ export function CrearProyecto({
                       </Select>
                     </Field>
                     <Field campo={`cp-f-aptos-${f.id}`}>
-                      <Label htmlFor={`cp-f-aptos-${f.id}`}>
-                        Apartamentos en el piso
-                      </Label>
+                      <Label htmlFor={`cp-f-aptos-${f.id}`}>Apartamentos</Label>
                       <Input
                         id={`cp-f-aptos-${f.id}`}
                         value={f.aptos}
@@ -1349,9 +1362,7 @@ export function CrearProyecto({
                       />
                     </Field>
                     <Field campo={`cp-f-precio-${f.id}`}>
-                      <Label htmlFor={`cp-f-precio-${f.id}`}>
-                        Precio de cada uno
-                      </Label>
+                      <Label htmlFor={`cp-f-precio-${f.id}`}>Precio</Label>
                       <MoneyInput
                         id={`cp-f-precio-${f.id}`}
                         value={f.precio}
@@ -1374,11 +1385,13 @@ export function CrearProyecto({
 
       <section
         aria-label="Inmuebles del proyecto"
-        className="flex flex-col gap-3"
+        className="flex flex-col gap-3 border-t border-border pt-5"
       >
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-col gap-1">
-            <h3 className="text-xl">Inmuebles del proyecto ({total})</h3>
+            <h3 className="text-lg font-semibold">
+              Inmuebles del proyecto ({total})
+            </h3>
             <Ayuda>
               Así quedan identificados. Revisa que cada apartamento aparezca una
               sola vez.
@@ -1435,9 +1448,9 @@ export function CrearProyecto({
 
       <section
         aria-label="Información financiera"
-        className="flex flex-col gap-4"
+        className="flex flex-col gap-3 border-t border-border pt-5"
       >
-        <b className="text-lg">Información financiera</b>
+        <h3 className="text-lg font-semibold">Información financiera</h3>
         <div className={grid2}>
           <Field>
             <Label htmlFor="cp-sep">Valor de la separación</Label>
@@ -1487,7 +1500,7 @@ export function CrearProyecto({
             />
           </Field>
         </div>
-        <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,260px),1fr))] gap-x-4 gap-y-3.5">
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,260px),1fr))] gap-x-4 gap-y-2.5">
           {(
             [
               ["Acepta crédito hipotecario", credito, setCredito],
@@ -1507,22 +1520,43 @@ export function CrearProyecto({
         Los precios y beneficios se publican como los escribes. La comisión
         queda en el contrato que firmas.
       </Note>
+
+      {!editar && (
+        <Exclusividad alCrear valor={exclusiva} onChange={setExclusiva} />
+      )}
+
+      <div className="flex flex-col gap-1">
+        <Label htmlFor="cp-obs2">
+          Observaciones
+          <Opcional />
+        </Label>
+        <textarea
+          id="cp-obs2"
+          rows={3}
+          value={observ}
+          onChange={(e) => setObserv(e.target.value)}
+          className={textarea}
+        />
+        <Ayuda>
+          Cuéntanos lo que no preguntamos arriba y quieras que sepamos.
+        </Ayuda>
+      </div>
     </div>,
 
     /* 3 · Documentos y fotos */
-    <div key="2" className="flex flex-col gap-[22px]">
+    <div key="2" className="flex flex-col gap-5">
       {titulo(
         "Documentos y fotografías",
         "Los validamos de forma automática para comprobar que el proyecto puede venderse; no se publican. Las fotografías son opcionales."
       )}
       <div className="flex flex-col gap-1">
-        <b className="text-lg">Del proyecto</b>
+        <h3 className="text-lg font-semibold">Del proyecto</h3>
         {docsProyecto.map(([t, d]) => (
           <Fragment key={t}>{fila(t, d)}</Fragment>
         ))}
       </div>
       <div className="flex flex-col gap-1">
-        <b className="text-lg">De la constructora</b>
+        <h3 className="text-lg font-semibold">De la constructora</h3>
         {docsConstructora.map(([t, d]) => (
           <Fragment key={t}>{fila(t, d)}</Fragment>
         ))}
@@ -1537,10 +1571,10 @@ export function CrearProyecto({
       </Note>
 
       <div className="flex flex-col gap-4">
-        <b className="text-lg">
+        <h3 className="text-lg font-semibold">
           Fotografías
           <Opcional />
-        </b>
+        </h3>
         {fotos.length > 0 && (
           <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
             {fotos.map((f, i) => (
@@ -1566,14 +1600,16 @@ export function CrearProyecto({
             ))}
           </ul>
         )}
-        <div className="flex flex-col items-center gap-2.5 rounded-xl border-2 border-dashed border-input bg-muted/40 p-7 text-center">
-          <span className="flex size-14 items-center justify-center rounded-full bg-accent">
-            <Upload aria-hidden className="size-6" />
+        <div className="flex flex-wrap items-center gap-3 rounded-xl border border-dashed border-input bg-muted/40 px-4 py-3.5">
+          <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-accent">
+            <Upload aria-hidden className="size-4" />
           </span>
-          <b>Arrastra tus imágenes aquí</b>
-          <span className="text-muted-foreground">
-            Fachada, zonas comunes y renders. JPG o PNG, hasta 10 MB cada una.
-          </span>
+          <div className="flex min-w-0 flex-1 basis-56 flex-col">
+            <b>Arrastra tus imágenes aquí</b>
+            <span className="text-muted-foreground">
+              Fachada, zonas comunes y renders. JPG o PNG, hasta 10 MB cada una.
+            </span>
+          </div>
           <label
             className={cn(
               buttonVariants({ variant: "outline" }),
@@ -1602,27 +1638,10 @@ export function CrearProyecto({
             : `${fotos.length} ${fotos.length === 1 ? "imagen" : "imágenes"}. La primera es la portada.`}
         </p>
       </div>
-
-      <div className="flex flex-col gap-2.5">
-        <Label htmlFor="cp-obs2">
-          Observaciones
-          <Opcional />
-        </Label>
-        <textarea
-          id="cp-obs2"
-          rows={4}
-          value={observ}
-          onChange={(e) => setObserv(e.target.value)}
-          className={textarea}
-        />
-        <Ayuda>
-          Cuéntanos lo que no preguntamos arriba y quieras que sepamos.
-        </Ayuda>
-      </div>
     </div>,
 
     /* 4 · Resumen */
-    <div key="3" className="flex flex-col gap-[22px]">
+    <div key="3" className="flex flex-col gap-5">
       {titulo(
         "Revisa y envía",
         "Mira que todo esté bien. Al enviar, lo validamos de forma automática; con tu firma del contrato queda publicado."
@@ -1745,54 +1764,10 @@ export function CrearProyecto({
         </section>
       )}
 
-      <Card className="px-7 pt-[22px] pb-[18px]">
-        <ol aria-label="Pasos para crear" className="flex">
-          {pasos.map((p, k) => {
-            const done = k < paso
-            const now = k === paso
-            return (
-              <li
-                key={p}
-                aria-current={now ? "step" : undefined}
-                className={cn(
-                  "relative flex flex-1 flex-col items-center gap-1.5 text-center text-muted-foreground",
-                  done && "text-success",
-                  now && "text-primary",
-                  k < pasos.length - 1 &&
-                    "after:absolute after:top-[18px] after:right-[calc(-50%+24px)] after:left-[calc(50%+24px)] after:h-[3px] after:rounded-sm after:bg-border",
-                  done && "after:bg-success"
-                )}
-              >
-                <span
-                  className={cn(
-                    "relative z-10 flex size-[38px] items-center justify-center rounded-full border-[2.5px] border-border bg-background font-bold text-secondary",
-                    done && "border-success bg-success text-background",
-                    now &&
-                      "border-primary bg-primary text-primary-foreground shadow-[0_0_0_6px_rgb(26_28_30/0.12)]"
-                  )}
-                >
-                  {done ? (
-                    <Check aria-hidden className="size-4" strokeWidth={3} />
-                  ) : (
-                    k + 1
-                  )}
-                </span>
-                <b
-                  className={cn(
-                    "text-[14px] font-medium max-md:hidden",
-                    now && "font-semibold"
-                  )}
-                >
-                  {p}
-                </b>
-              </li>
-            )
-          })}
-        </ol>
-      </Card>
+      <Pasos pasos={pasos} paso={paso} />
 
-      <div className="grid items-start gap-7 lg:grid-cols-[minmax(0,1fr)_340px]">
-        <Card className="min-w-0 gap-[22px]">
+      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_300px]">
+        <Card className="min-w-0 gap-5 p-5 sm:p-6">
           {observaciones
             ?.filter((o) => o.paso === paso)
             .map((o, i) => (
@@ -1856,7 +1831,7 @@ export function CrearProyecto({
           </div>
         </Card>
 
-        <aside className="flex flex-col gap-5 lg:sticky lg:top-6">
+        <aside className="flex flex-col gap-4 lg:sticky lg:top-6">
           {paso === pasos.length - 1 ? (
             <div
               role="status"
@@ -1892,11 +1867,11 @@ export function CrearProyecto({
           {paso === 0 && (
             <Card className="gap-3">
               <div className="flex items-center gap-4">
-                <div className="relative size-[84px] shrink-0 overflow-hidden rounded-xl">
+                <div className="relative size-16 shrink-0 overflow-hidden rounded-xl">
                   <Photo tone={1} label={nombre} />
                 </div>
                 <div className="min-w-0">
-                  <h3 className="text-[19px]">{nombre || "Tu proyecto"}</h3>
+                  <h3 className="text-lg">{nombre || "Tu proyecto"}</h3>
                   <span className="text-muted-foreground">
                     {ciudad} · Proyecto
                   </span>
@@ -1910,7 +1885,7 @@ export function CrearProyecto({
 
           {paso === 1 && (
             <Card>
-              <h3 className="text-[19px]">Resumen del proyecto</h3>
+              <h3 className="text-lg">Resumen del proyecto</h3>
               <ul className="flex flex-col">
                 {[
                   ["Tipologías", String(tipologias.length)],
@@ -1934,7 +1909,7 @@ export function CrearProyecto({
                 ].map(([k, v]) => (
                   <li
                     key={k}
-                    className="flex items-center justify-between gap-3 border-t border-border py-3 first:border-t-0"
+                    className="flex items-center justify-between gap-3 border-t border-border py-2 first:border-t-0"
                   >
                     <span className="text-muted-foreground">{k}</span>
                     <b>{v}</b>
@@ -1950,7 +1925,7 @@ export function CrearProyecto({
 
           {paso === 2 && (
             <Card>
-              <h3 className="text-[19px]">Para buenas imágenes</h3>
+              <h3 className="text-lg">Para buenas imágenes</h3>
               <ul className="flex flex-col">
                 {[
                   "Renders y fotos de buena calidad",
@@ -1959,7 +1934,7 @@ export function CrearProyecto({
                 ].map((t) => (
                   <li
                     key={t}
-                    className="border-t border-border py-3 first:border-t-0"
+                    className="border-t border-border py-2 first:border-t-0"
                   >
                     {t}
                   </li>
@@ -1969,12 +1944,12 @@ export function CrearProyecto({
           )}
 
           <Card>
-            <h3 className="text-[19px]">Lo que llevas</h3>
+            <h3 className="text-lg">Lo que llevas</h3>
             <ul className="flex flex-col">
               {pasos.map((p, k) => (
                 <li
                   key={p}
-                  className="flex items-center justify-between gap-3 border-t border-border py-3 first:border-t-0"
+                  className="flex items-center justify-between gap-3 border-t border-border py-2 first:border-t-0"
                 >
                   {p}
                   <span

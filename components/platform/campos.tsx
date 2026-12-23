@@ -40,7 +40,7 @@ export function ErrorCampo({ id }: { id: string }) {
   return (
     <p
       id={`${id}-error`}
-      className="text-[14px] font-semibold text-destructive"
+      className="text-sm leading-snug font-medium text-destructive"
     >
       {mensaje}
     </p>

@@ -36,6 +36,7 @@ import {
   type ErroresCampos,
 } from "@/components/platform/campos"
 import { BackLink, Opcional, PageHead } from "@/components/platform/parts"
+import { Pasos } from "@/components/platform/pasos"
 import { conIdentidad } from "@/components/site/access-modal"
 import { Badge } from "@/components/ui/badge"
 import { Button, buttonVariants } from "@/components/ui/button"
@@ -44,13 +45,13 @@ import { Checkbox } from "@/components/ui/checkbox"
 import { Label } from "@/components/ui/input"
 import { COMISIONES } from "@/lib/gastos"
 import { ContactAdvisorButton } from "@/components/platform/contact-advisor-button"
+import { Exclusividad } from "@/components/platform/exclusividad"
 import { PublicarFinal } from "@/components/platform/publicar-final"
 import { PedirFotos } from "@/components/platform/sesion-fotos"
 import { formatCOP } from "@/lib/format"
 import { hayFotografo, textoSesion, type SesionFotos } from "@/lib/fotos"
 import {
   comision,
-  correoValido,
   IVA,
   matriculaPublicada,
   precioReferencia,
@@ -64,7 +65,6 @@ import { cn } from "@/lib/utils"
 const pasos = [
   "Inmueble",
   "Precio y disponibilidad",
-  "Propietario",
   "Documentos y fotos",
   "Resumen",
 ]
@@ -161,7 +161,7 @@ export function Contador({
       aria-labelledby={id}
       aria-describedby={error["aria-describedby"]}
       className={cn(
-        "flex h-9 items-center overflow-hidden rounded-lg border border-input bg-background",
+        "flex h-8 items-center overflow-hidden rounded-lg border border-input bg-background",
         error["aria-invalid"] && "border-destructive"
       )}
     >
@@ -169,18 +169,18 @@ export function Contador({
         type="button"
         aria-label={`Menos ${label.toLowerCase()}`}
         onClick={() => onChange(Math.max(0, value - 1))}
-        className="flex h-full w-10 cursor-pointer items-center justify-center bg-muted hover:bg-accent"
+        className="flex h-full w-9 cursor-pointer items-center justify-center bg-muted hover:bg-accent"
       >
         <Minus aria-hidden className="size-4" />
       </button>
-      <b className="flex-1 text-center" aria-live="polite">
+      <b className="flex-1 text-center font-medium" aria-live="polite">
         {value}
       </b>
       <button
         type="button"
         aria-label={`Más ${label.toLowerCase()}`}
         onClick={() => onChange(Math.min(20, value + 1))}
-        className="flex h-full w-10 cursor-pointer items-center justify-center bg-muted hover:bg-accent"
+        className="flex h-full w-9 cursor-pointer items-center justify-center bg-muted hover:bg-accent"
       >
         <Plus aria-hidden className="size-4" />
       </button>
@@ -203,7 +203,7 @@ export function Segmentado<T extends string>({
     <div
       role="radiogroup"
       aria-label={label}
-      className="inline-flex max-w-full flex-wrap self-start rounded-[10px] border border-border bg-background p-1"
+      className="inline-flex min-h-8 max-w-full flex-wrap self-start rounded-lg border border-border bg-background p-0.5"
     >
       {options.map((v) => (
         <button
@@ -213,7 +213,7 @@ export function Segmentado<T extends string>({
           aria-checked={value === v}
           onClick={() => onChange(v)}
           className={cn(
-            "cursor-pointer rounded-[7px] px-[18px] py-2 font-semibold text-muted-foreground hover:bg-accent hover:text-primary",
+            "cursor-pointer rounded-md px-3.5 py-1 text-sm leading-snug font-medium text-muted-foreground hover:bg-accent hover:text-primary",
             value === v &&
               "bg-primary text-primary-foreground hover:bg-primary hover:text-primary-foreground"
           )}
@@ -226,7 +226,11 @@ export function Segmentado<T extends string>({
 }
 
 export function Ayuda({ children }: { children: React.ReactNode }) {
-  return <span className="text-[14px] text-muted-foreground">{children}</span>
+  return (
+    <span className="text-sm leading-snug text-muted-foreground">
+      {children}
+    </span>
+  )
 }
 
 export function Resumen({
@@ -241,13 +245,13 @@ export function Resumen({
   children: React.ReactNode
 }) {
   return (
-    <div className="flex flex-col gap-3 rounded-xl border border-border px-5 py-[18px]">
+    <div className="flex flex-col gap-2.5 rounded-xl border border-border px-4 py-3.5">
       <div className="flex items-center justify-between gap-3">
-        <b className="text-lg">{titulo}</b>
+        <h3 className="text-lg font-semibold">{titulo}</h3>
         <button
           type="button"
           onClick={() => ir(paso)}
-          className="cursor-pointer font-semibold underline underline-offset-4"
+          className="cursor-pointer font-medium underline underline-offset-4"
         >
           Editar
         </button>
@@ -259,11 +263,11 @@ export function Resumen({
 
 export function Datos({ items }: { items: [string, string][] }) {
   return (
-    <dl className="grid gap-x-5 gap-y-3 sm:grid-cols-3">
+    <dl className="grid grid-cols-2 gap-x-5 gap-y-2 sm:grid-cols-3">
       {items.map(([k, v]) => (
         <div key={k}>
           <dt className="text-muted-foreground">{k}</dt>
-          <dd className="font-semibold">{v}</dd>
+          <dd className="font-medium break-words">{v}</dd>
         </div>
       ))}
     </dl>
@@ -271,9 +275,9 @@ export function Datos({ items }: { items: [string, string][] }) {
 }
 
 const g3 =
-  "grid gap-5 grid-cols-[repeat(auto-fit,minmax(min(100%,max(260px,calc((100%_-_40px)/3))),1fr))]"
+  "grid gap-x-4 gap-y-3.5 grid-cols-[repeat(auto-fill,minmax(min(100%,max(205px,calc((100%_-_32px)/3))),1fr))]"
 const g2 =
-  "grid gap-5 grid-cols-[repeat(auto-fit,minmax(min(100%,max(320px,calc(50%_-_10px))),1fr))]"
+  "grid gap-x-4 gap-y-3.5 grid-cols-[repeat(auto-fit,minmax(min(100%,max(260px,calc(50%_-_8px))),1fr))]"
 
 const pct = (n: number) =>
   (n * 100).toLocaleString("es-CO", { maximumFractionDigits: 2 })
@@ -298,7 +302,6 @@ export function CrearInmueble({
   // 1 · Información del inmueble
   const [matricula, setMatricula] = useState(editar ? "300-999999" : "")
   const [tipo, setTipo] = useState("Apartamento")
-  const [estado, setEstado] = useState<"Usado" | "Nuevo">("Usado")
   const [ciudad, setCiudad] = useState("Bucaramanga, Santander")
   const [comuna, setComuna] = useState("")
   const [barrio, setBarrio] = useState("Cabecera del Llano")
@@ -338,15 +341,14 @@ export function CrearInmueble({
   const [atiendeVisitas, setAtiendeVisitas] = useState<"Sí" | "No">("Sí")
   const [quiereAsesor, setQuiereAsesor] = useState<"Sí" | "No">("No")
 
-  // 3 · Propietario. Los datos de contacto salen de la cuenta: no se piden ni se muestran.
+  const [exclusiva, setExclusiva] = useState<"si" | "no">("no")
   const [observ, setObserv] = useState("")
+
   const [refirmado, setRefirmado] = useState(false)
   /* Lo que había al abrir: al editar se compara para saber qué cambió. */
   const [inicial] = useState({ matricula, ciudad, barrio, direccion, venta })
-  const [masDuenos, setMasDuenos] = useState<"Sí" | "No">("No")
-  const [otros, setOtros] = useState([{ nombre: "", doc: "", correo: "" }])
 
-  // 4 · Documentos y fotografías
+  // 3 · Documentos y fotografías
   const [fotos, setFotos] = useState<string[]>([])
   const [sesionPedida, setSesion] = useState<SesionFotos | null>(null)
   /* Si cambia a una ciudad sin fotógrafo, la sesión no aplica. */
@@ -375,7 +377,7 @@ export function CrearInmueble({
     URL.revokeObjectURL(url)
   }
 
-  // 5 · Resumen
+  // 4 · Resumen
   const [declaro, setDeclaro] = useState(false)
 
   const fileRef = useRef<HTMLInputElement>(null)
@@ -401,12 +403,10 @@ export function CrearInmueble({
   const resultados = Object.fromEntries(
     Object.entries(subidos).map(([k, v]) => [k, validarDocumento(v)])
   )
-  const nombresOtros =
-    masDuenos === "Sí" ? otros.map((o) => o.nombre.trim()).filter(Boolean) : []
 
   /* Lo que se revisa al enviar y lo que después se ve en «Estado». */
   const datosInmueble: [string, string][] = [
-    ["Tipo", `${tipo} · ${estado}`],
+    ["Tipo", tipo],
     ["Ciudad", ciudadCorta],
     ["Barrio", barrio || "—"],
     ["Conjunto", conjunto || "—"],
@@ -440,9 +440,15 @@ export function CrearInmueble({
     ...(arrendado && canon
       ? ([["Canon", formatCOP(canon)]] as [string, string][])
       : []),
-  ]
-  const datosPropietario: [string, string][] = [
-    ["Propietario", ["Tú", ...nombresOtros].join(", ")],
+    ...(editar
+      ? []
+      : ([["Exclusividad", exclusiva === "si" ? "Sí" : "No"]] as [
+          string,
+          string,
+        ][])),
+    ...(observ.trim()
+      ? ([["Observaciones", observ.trim()]] as [string, string][])
+      : []),
   ]
   const datosDocs: [string, string][] = [
     [
@@ -499,24 +505,7 @@ export function CrearInmueble({
       else if (mayor !== "" && pedida > 0.2)
         e["ci-mayor"] = "La comisión no puede ser mayor a 20 %."
     }
-    if (paso === 2) {
-      if (masDuenos === "Sí")
-        otros.forEach((o, k) => {
-          if (o.nombre.trim().length < 2)
-            e[`ci-on${k}`] = pedir(o.nombre, "Escribe el nombre completo.")
-          if (o.doc.replace(/\D/g, "").length < 5)
-            e[`ci-od${k}`] = pedir(
-              o.doc,
-              "Escribe el documento, de al menos 5 números."
-            )
-          if (!correoValido(o.correo))
-            e[`ci-oc${k}`] = pedir(
-              o.correo,
-              "Escribe un correo válido, por ejemplo nombre@correo.com."
-            )
-        })
-    }
-    if (paso === 3)
+    if (paso === 2)
       for (const t of docsInmueble) {
         if (!subidos[t]) e[t] = "Documento obligatorio. Súbelo para continuar."
         /* El motivo del rechazo ya se lee en la fila. */
@@ -526,7 +515,7 @@ export function CrearInmueble({
         )
           e[t] = ""
       }
-    if (paso === 4 && !declaro)
+    if (paso === 3 && !declaro)
       e["ci-declaro"] = "Campo obligatorio. Marca la declaración para enviar."
     return e
   }
@@ -536,7 +525,7 @@ export function CrearInmueble({
   function continuar() {
     if (Object.keys(pendientes).length) return marcar()
     limpiar()
-    if (paso === 4)
+    if (paso === 3)
       conIdentidad(() => {
         if (!editar)
           setIdNueva(
@@ -547,7 +536,8 @@ export function CrearInmueble({
                 precio: venta,
                 tipo: "inmueble",
                 porcentaje,
-                otrosDuenos: nombresOtros,
+                otrosDuenos: [],
+                exclusiva: exclusiva === "si",
                 conAsesor: quiereAsesor === "Sí" || atiendeVisitas === "No",
                 secciones: [
                   { titulo: "Inmueble", items: datosInmueble },
@@ -555,7 +545,6 @@ export function CrearInmueble({
                     titulo: "Financiera y disponibilidad",
                     items: datosPrecio,
                   },
-                  { titulo: "Propietario", items: datosPropietario },
                   { titulo: "Documentos y fotografías", items: datosDocs },
                 ],
               },
@@ -685,7 +674,7 @@ export function CrearInmueble({
               ].map((t) => (
                 <li
                   key={t}
-                  className="flex items-center justify-between gap-3 border-t border-border py-3 first:border-t-0"
+                  className="flex items-center justify-between gap-3 border-t border-border py-2 first:border-t-0"
                 >
                   {t}
                   <Check
@@ -724,11 +713,11 @@ export function CrearInmueble({
       <div
         key={id}
         data-campo-error={id in errores ? id : undefined}
-        className="flex flex-wrap items-center gap-4 border-t border-border py-4 first:border-t-0"
+        className="flex flex-wrap items-center gap-4 border-t border-border py-2.5 first:border-t-0"
       >
         <span
           className={cn(
-            "flex size-11 shrink-0 items-center justify-center rounded-full bg-accent",
+            "flex size-9 shrink-0 items-center justify-center rounded-full bg-accent",
             archivo && "bg-success text-background",
             id in errores && "bg-destructive text-background"
           )}
@@ -840,45 +829,47 @@ export function CrearInmueble({
   /* ---------- Contenido de cada paso ---------- */
   const portada = [
     /* 1 · Información del inmueble */
-    <div key="0" className="flex flex-col gap-[22px]">
+    <div key="0" className="flex flex-col gap-5">
       <div className="flex flex-col gap-1">
-        <h2 className="text-[26px] leading-tight">Información del inmueble</h2>
+        <h2 className="text-2xl leading-tight">Información del inmueble</h2>
         <p className="text-muted-foreground">
           Con estos datos las personas encuentran tu inmueble.
         </p>
       </div>
 
-      <Field campo="ci-matricula">
-        <Label htmlFor="ci-matricula">Matrícula inmobiliaria</Label>
-        <Input
-          id="ci-matricula"
-          value={matricula}
-          onChange={(e) => setMatricula(e.target.value)}
-          placeholder="Ej. 300-123456"
-          aria-invalid={duplicada}
-        />
-        {duplicada ? (
-          <>
-            <p role="alert" className="text-destructive">
-              Este inmueble ya tiene un anuncio activo. Si el otro anuncio no es
-              tuyo, un asesor lo revisa.
-            </p>
-            <ContactAdvisorButton
-              className="w-fit"
-              detalle={`Anuncio repetido, matrícula ${matricula}`}
-            />
-          </>
-        ) : (
-          <Ayuda>Aparece en el certificado de tradición y libertad.</Ayuda>
-        )}
-      </Field>
+      <div className={g2}>
+        <Field campo="ci-matricula">
+          <Label htmlFor="ci-matricula">Matrícula inmobiliaria</Label>
+          <Input
+            id="ci-matricula"
+            value={matricula}
+            onChange={(e) => setMatricula(e.target.value)}
+            placeholder="Ej. 300-123456"
+            aria-invalid={duplicada}
+          />
+          {duplicada ? (
+            <>
+              <p role="alert" className="text-destructive">
+                Este inmueble ya tiene un anuncio activo. Si el otro anuncio no
+                es tuyo, un asesor lo revisa.
+              </p>
+              <ContactAdvisorButton
+                className="w-fit"
+                detalle={`Anuncio repetido, matrícula ${matricula}`}
+              />
+            </>
+          ) : (
+            <Ayuda>Aparece en el certificado de tradición y libertad.</Ayuda>
+          )}
+        </Field>
+      </div>
 
-      <div className="flex flex-col gap-2.5">
-        <b>Tipo de inmueble</b>
+      <div className="flex flex-col gap-1.5">
+        <Label>Tipo de inmueble</Label>
         <div
           role="radiogroup"
           aria-label="Tipo de inmueble"
-          className="grid grid-cols-1 gap-3 sm:grid-cols-5 sm:gap-3.5"
+          className="grid grid-cols-2 gap-2 sm:grid-cols-5"
         >
           {tipos.map(({ v, Icon }) => {
             const on = tipo === v
@@ -890,19 +881,12 @@ export function CrearInmueble({
                 aria-checked={on}
                 onClick={() => setTipo(v)}
                 className={cn(
-                  "flex cursor-pointer items-center gap-3.5 rounded-xl border border-border bg-background px-4 py-3 text-left font-semibold hover:border-primary sm:flex-col sm:gap-3 sm:px-2.5 sm:pt-5 sm:pb-4 sm:text-center",
+                  "flex cursor-pointer items-center gap-2 rounded-lg border border-border bg-background px-3 py-2.5 text-left font-medium hover:border-primary sm:flex-col sm:gap-1.5 sm:px-2 sm:py-3 sm:text-center",
                   on &&
                     "border-primary bg-muted shadow-[inset_0_0_0_1px_var(--primary)]"
                 )}
               >
-                <span
-                  className={cn(
-                    "flex size-10 shrink-0 items-center justify-center rounded-full bg-accent sm:size-[52px]",
-                    on && "bg-primary text-primary-foreground"
-                  )}
-                >
-                  <Icon aria-hidden className="size-5 sm:size-[26px]" />
-                </span>
+                <Icon aria-hidden className="size-5 shrink-0" />
                 {v}
               </button>
             )
@@ -910,243 +894,239 @@ export function CrearInmueble({
         </div>
       </div>
 
-      <div className="flex flex-col gap-2.5">
-        <b>Estado</b>
-        <Segmentado
-          label="Estado"
-          value={estado}
-          onChange={setEstado}
-          options={["Usado", "Nuevo"] as const}
-        />
-      </div>
-
-      <div className={g3}>
-        <Field>
-          <Label htmlFor="ci-ciudad">Ciudad</Label>
-          <Select
-            id="ci-ciudad"
-            value={ciudad}
-            onChange={(e) => setCiudad(e.target.value)}
-          >
-            <option>Bucaramanga, Santander</option>
-            <option>Floridablanca, Santander</option>
-            <option>Girón, Santander</option>
-            <option>Piedecuesta, Santander</option>
-          </Select>
-        </Field>
-        <Field>
-          <Label htmlFor="ci-comuna">
-            Comuna
-            <Opcional />
-          </Label>
-          <Input
-            id="ci-comuna"
-            value={comuna}
-            onChange={(e) => setComuna(e.target.value)}
-          />
-        </Field>
-        <Field campo="ci-barrio">
-          <Label htmlFor="ci-barrio">Barrio</Label>
-          <Input
-            id="ci-barrio"
-            value={barrio}
-            placeholder="Por ejemplo, Cabecera del Llano"
-            onChange={(e) => setBarrio(e.target.value)}
-          />
-        </Field>
-        <Field campo="ci-conjunto">
-          <Label htmlFor="ci-conjunto">
-            Nombre del conjunto
-            {!esApto && <Opcional />}
-          </Label>
-          <Input
-            id="ci-conjunto"
-            value={conjunto}
-            onChange={(e) => setConjunto(e.target.value)}
-          />
-        </Field>
-        <Field campo="ci-numero">
-          <Label htmlFor="ci-numero">Número del inmueble</Label>
-          <Input
-            id="ci-numero"
-            value={numero}
-            placeholder="Por ejemplo, 804"
-            onChange={(e) => setNumero(e.target.value)}
-          />
-        </Field>
-        <Field campo="ci-direccion">
-          <Label htmlFor="ci-direccion">Dirección</Label>
-          <Input
-            id="ci-direccion"
-            value={direccion}
-            placeholder="Por ejemplo, Carrera 33 #45-20"
-            onChange={(e) => setDireccion(e.target.value)}
-          />
-          <Ayuda>
-            Solo la verá Serrano; en la publicación se muestra la zona.
-          </Ayuda>
-        </Field>
-        <Field>
-          <Label htmlFor="ci-estrato">Estrato</Label>
-          <Select
-            id="ci-estrato"
-            value={estrato}
-            onChange={(e) => setEstrato(e.target.value)}
-          >
-            {[1, 2, 3, 4, 5, 6].map((n) => (
-              <option key={n}>{n}</option>
-            ))}
-          </Select>
-        </Field>
-        {conPiso && (
+      <section className="flex flex-col gap-3 border-t border-border pt-5">
+        <h3 className="text-lg font-semibold">Ubicación</h3>
+        <div className={g3}>
           <Field>
-            <Label htmlFor="ci-piso">Piso</Label>
+            <Label htmlFor="ci-ciudad">Ciudad</Label>
             <Select
-              id="ci-piso"
-              value={piso}
-              onChange={(e) => setPiso(e.target.value)}
+              id="ci-ciudad"
+              value={ciudad}
+              onChange={(e) => setCiudad(e.target.value)}
             >
-              {Array.from({ length: 40 }, (_, i) => (
-                <option key={i}>{i + 1}</option>
+              <option>Bucaramanga, Santander</option>
+              <option>Floridablanca, Santander</option>
+              <option>Girón, Santander</option>
+              <option>Piedecuesta, Santander</option>
+            </Select>
+          </Field>
+          <Field>
+            <Label htmlFor="ci-comuna">
+              Comuna
+              <Opcional />
+            </Label>
+            <Input
+              id="ci-comuna"
+              value={comuna}
+              onChange={(e) => setComuna(e.target.value)}
+            />
+          </Field>
+          <Field campo="ci-barrio">
+            <Label htmlFor="ci-barrio">Barrio</Label>
+            <Input
+              id="ci-barrio"
+              value={barrio}
+              placeholder="Por ejemplo, Cabecera del Llano"
+              onChange={(e) => setBarrio(e.target.value)}
+            />
+          </Field>
+          <Field campo="ci-conjunto">
+            <Label htmlFor="ci-conjunto">
+              Nombre del conjunto
+              {!esApto && <Opcional />}
+            </Label>
+            <Input
+              id="ci-conjunto"
+              value={conjunto}
+              onChange={(e) => setConjunto(e.target.value)}
+            />
+          </Field>
+          <Field campo="ci-numero">
+            <Label htmlFor="ci-numero">Número del inmueble</Label>
+            <Input
+              id="ci-numero"
+              value={numero}
+              placeholder="Por ejemplo, 804"
+              onChange={(e) => setNumero(e.target.value)}
+            />
+          </Field>
+          <Field campo="ci-direccion">
+            <Label htmlFor="ci-direccion">Dirección</Label>
+            <Input
+              id="ci-direccion"
+              value={direccion}
+              placeholder="Por ejemplo, Carrera 33 #45-20"
+              onChange={(e) => setDireccion(e.target.value)}
+            />
+            <Ayuda>
+              Solo la verá Serrano; en la publicación se muestra la zona.
+            </Ayuda>
+          </Field>
+        </div>
+      </section>
+
+      <section className="flex flex-col gap-3 border-t border-border pt-5">
+        <h3 className="text-lg font-semibold">Características</h3>
+        <div className={g3}>
+          <Field>
+            <Label htmlFor="ci-estrato">Estrato</Label>
+            <Select
+              id="ci-estrato"
+              value={estrato}
+              onChange={(e) => setEstrato(e.target.value)}
+            >
+              {[1, 2, 3, 4, 5, 6].map((n) => (
+                <option key={n}>{n}</option>
               ))}
             </Select>
           </Field>
-        )}
-        {conPiso && (
-          <Field>
-            <Label id="ci-asc">Ascensor</Label>
-            <Segmentado
-              label="Ascensor"
-              value={ascensor}
-              onChange={setAscensor}
-              options={["Sí", "No"] as const}
-            />
-          </Field>
-        )}
-        <Field>
-          <Label htmlFor="ci-vista">
-            Vista
-            <Opcional />
-          </Label>
-          <Select
-            id="ci-vista"
-            value={vista}
-            onChange={(e) => setVista(e.target.value)}
-          >
-            <option value="">Sin indicar</option>
-            {[
-              "Exterior",
-              "Interior",
-              "Panorámica",
-              "A la montaña",
-              "A la ciudad",
-              "A zona verde",
-            ].map((o) => (
-              <option key={o}>{o}</option>
-            ))}
-          </Select>
-        </Field>
-      </div>
-
-      <div className={g3}>
-        {!esLote && (
-          <>
+          {conPiso && (
             <Field>
-              <Label htmlFor="ci-ap">
-                Área privada (m²)
-                <Opcional />
-              </Label>
-              <Input
-                id="ci-ap"
-                inputMode="numeric"
-                value={areaP}
-                onChange={(e) => setAreaP(e.target.value.replace(/\D/g, ""))}
-              />
+              <Label htmlFor="ci-piso">Piso</Label>
+              <Select
+                id="ci-piso"
+                value={piso}
+                onChange={(e) => setPiso(e.target.value)}
+              >
+                {Array.from({ length: 40 }, (_, i) => (
+                  <option key={i}>{i + 1}</option>
+                ))}
+              </Select>
             </Field>
-            <Field campo="ci-ac">
-              <Label htmlFor="ci-ac">Área construida (m²)</Label>
-              <Input
-                id="ci-ac"
-                inputMode="numeric"
-                value={areaC}
-                onChange={(e) => setAreaC(e.target.value.replace(/\D/g, ""))}
-              />
-            </Field>
-          </>
-        )}
-        <Field campo="ci-al">
-          <Label htmlFor="ci-al">
-            Área del lote (m²)
-            {!esLote && <Opcional />}
-          </Label>
-          <Input
-            id="ci-al"
-            inputMode="numeric"
-            value={areaL}
-            onChange={(e) => setAreaL(e.target.value.replace(/\D/g, ""))}
-          />
-        </Field>
-        {(esCasa || esApto) && (
-          <Field campo="ci-hab">
-            <Label id="ci-hab">Habitaciones</Label>
-            <Contador
-              id="ci-hab"
-              label="Habitaciones"
-              value={hab}
-              onChange={setHab}
-            />
-          </Field>
-        )}
-        {!esLote && (
-          <>
-            <Field campo="ci-banos">
-              <Label id="ci-banos">Baños</Label>
-              <Contador
-                id="ci-banos"
-                label="Baños"
-                value={banos}
-                onChange={setBanos}
-              />
-            </Field>
+          )}
+          {conPiso && (
             <Field>
-              <Label id="ci-parq">Parqueaderos</Label>
-              <Contador
-                id="ci-parq"
-                label="Parqueaderos"
-                value={parq}
-                onChange={setParq}
-              />
-            </Field>
-            <Field>
-              <Label id="ci-dep">Depósito</Label>
+              <Label id="ci-asc">Ascensor</Label>
               <Segmentado
-                label="Depósito"
-                value={deposito}
-                onChange={setDeposito}
+                label="Ascensor"
+                value={ascensor}
+                onChange={setAscensor}
                 options={["Sí", "No"] as const}
               />
             </Field>
-            <Field campo="ci-anio">
-              <Label htmlFor="ci-anio">Año de construcción</Label>
-              <Input
-                id="ci-anio"
-                inputMode="numeric"
-                maxLength={4}
-                value={anio}
-                onChange={(e) => setAnio(e.target.value.replace(/\D/g, ""))}
+          )}
+          <Field>
+            <Label htmlFor="ci-vista">
+              Vista
+              <Opcional />
+            </Label>
+            <Select
+              id="ci-vista"
+              value={vista}
+              onChange={(e) => setVista(e.target.value)}
+            >
+              <option value="">Sin indicar</option>
+              {[
+                "Exterior",
+                "Interior",
+                "Panorámica",
+                "A la montaña",
+                "A la ciudad",
+                "A zona verde",
+              ].map((o) => (
+                <option key={o}>{o}</option>
+              ))}
+            </Select>
+          </Field>
+          {!esLote && (
+            <>
+              <Field>
+                <Label htmlFor="ci-ap">
+                  Área privada (m²)
+                  <Opcional />
+                </Label>
+                <Input
+                  id="ci-ap"
+                  inputMode="numeric"
+                  value={areaP}
+                  onChange={(e) => setAreaP(e.target.value.replace(/\D/g, ""))}
+                />
+              </Field>
+              <Field campo="ci-ac">
+                <Label htmlFor="ci-ac">Área construida (m²)</Label>
+                <Input
+                  id="ci-ac"
+                  inputMode="numeric"
+                  value={areaC}
+                  onChange={(e) => setAreaC(e.target.value.replace(/\D/g, ""))}
+                />
+              </Field>
+            </>
+          )}
+          <Field campo="ci-al">
+            <Label htmlFor="ci-al">
+              Área del lote (m²)
+              {!esLote && <Opcional />}
+            </Label>
+            <Input
+              id="ci-al"
+              inputMode="numeric"
+              value={areaL}
+              onChange={(e) => setAreaL(e.target.value.replace(/\D/g, ""))}
+            />
+          </Field>
+          {(esCasa || esApto) && (
+            <Field campo="ci-hab">
+              <Label id="ci-hab">Habitaciones</Label>
+              <Contador
+                id="ci-hab"
+                label="Habitaciones"
+                value={hab}
+                onChange={setHab}
               />
             </Field>
-          </>
-        )}
-      </div>
+          )}
+          {!esLote && (
+            <>
+              <Field campo="ci-banos">
+                <Label id="ci-banos">Baños</Label>
+                <Contador
+                  id="ci-banos"
+                  label="Baños"
+                  value={banos}
+                  onChange={setBanos}
+                />
+              </Field>
+              <Field>
+                <Label id="ci-parq">Parqueaderos</Label>
+                <Contador
+                  id="ci-parq"
+                  label="Parqueaderos"
+                  value={parq}
+                  onChange={setParq}
+                />
+              </Field>
+              <Field>
+                <Label id="ci-dep">Depósito</Label>
+                <Segmentado
+                  label="Depósito"
+                  value={deposito}
+                  onChange={setDeposito}
+                  options={["Sí", "No"] as const}
+                />
+              </Field>
+              <Field campo="ci-anio">
+                <Label htmlFor="ci-anio">Año de construcción</Label>
+                <Input
+                  id="ci-anio"
+                  inputMode="numeric"
+                  maxLength={4}
+                  value={anio}
+                  onChange={(e) => setAnio(e.target.value.replace(/\D/g, ""))}
+                />
+              </Field>
+            </>
+          )}
+        </div>
+      </section>
 
       {!esLote && (
-        <fieldset className="flex flex-col gap-3">
-          <legend className="mb-3 font-bold">
+        <fieldset className="flex flex-col">
+          <legend className="mb-2 text-sm font-medium">
             Zona social
             <Opcional />
           </legend>
-          <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,230px),1fr))] gap-x-4 gap-y-3.5">
+          <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,230px),1fr))] gap-x-4 gap-y-2.5">
             {zonaSocial.map((a) => (
               <label
                 key={a}
@@ -1167,9 +1147,9 @@ export function CrearInmueble({
     </div>,
 
     /* 2 · Información financiera y disponibilidad */
-    <div key="1" className="flex flex-col gap-[22px]">
+    <div key="1" className="flex flex-col gap-5">
       <div className="flex flex-col gap-1">
-        <h2 className="text-[26px] leading-tight">
+        <h2 className="text-2xl leading-tight">
           Información financiera y disponibilidad
         </h2>
         <p className="text-muted-foreground">
@@ -1178,9 +1158,9 @@ export function CrearInmueble({
         </p>
       </div>
 
-      <div className="flex flex-col gap-4">
-        <b className="text-lg">Información financiera</b>
-        <div className={g2}>
+      <section className="flex flex-col gap-3 border-t border-border pt-5">
+        <h3 className="text-lg font-semibold">Información financiera</h3>
+        <div className={g3}>
           <Field campo="ci-venta">
             <Label htmlFor="ci-venta">Precio de venta</Label>
             <MoneyInput id="ci-venta" value={venta} onChange={setVenta} />
@@ -1226,7 +1206,7 @@ export function CrearInmueble({
             </>
           )}
         </div>
-      </div>
+      </section>
 
       {editar && (
         <Note title="Cambiar el precio no exige firmar otra vez">
@@ -1236,16 +1216,16 @@ export function CrearInmueble({
         </Note>
       )}
 
-      <div className="flex flex-col gap-4">
-        <b className="text-lg">Comisión de Serrano</b>
-        <div className={g2}>
+      <section className="flex flex-col gap-3 border-t border-border pt-5">
+        <h3 className="text-lg font-semibold">Comisión de Serrano</h3>
+        <div className={g3}>
           <Field>
             <Label htmlFor="ci-comision">
               Comisión mínima, {pct(minima)} %
             </Label>
             <output
               id="ci-comision"
-              className="flex min-h-10 w-full items-center rounded-lg bg-muted px-3 text-base font-medium"
+              className="flex min-h-8 w-full items-center rounded-lg bg-muted px-2.5 text-sm font-medium"
             >
               {formatCOP(Math.round(venta * minima))}
             </output>
@@ -1257,7 +1237,7 @@ export function CrearInmueble({
           </Field>
           <Field campo="ci-mayor">
             <Label htmlFor="ci-mayor">
-              Ofrecer una comisión mayor, en %
+              Comisión mayor, en %
               <Opcional />
             </Label>
             <Input
@@ -1273,43 +1253,47 @@ export function CrearInmueble({
             <Label htmlFor="ci-iva">IVA, {pct(IVA)} % de la comisión</Label>
             <output
               id="ci-iva"
-              className="flex min-h-10 w-full items-center rounded-lg bg-muted px-3 text-base font-medium"
+              className="flex min-h-8 w-full items-center rounded-lg bg-muted px-2.5 text-sm font-medium"
             >
               {formatCOP(com.iva)}
             </output>
             <Ayuda>Se suma aparte de la comisión.</Ayuda>
           </Field>
         </div>
-      </div>
+      </section>
 
-      <div className="flex flex-col gap-4">
-        <b className="text-lg">Visitas y asesor</b>
-        <b>¿Atenderás tú las visitas?</b>
-        <Segmentado
-          label="¿Atenderás tú las visitas?"
-          value={atiendeVisitas}
-          onChange={setAtiendeVisitas}
-          options={["Sí", "No"] as const}
-        />
-        {atiendeVisitas === "No" ? (
-          <Note title="Un asesor atenderá las visitas">
-            Lo asignamos solo, por zona, al publicar.
-          </Note>
-        ) : (
-          <>
-            <b>¿Quieres un asesor desde ya?</b>
+      <section className="flex flex-col gap-3 border-t border-border pt-5">
+        <h3 className="text-lg font-semibold">Visitas y asesor</h3>
+        <div className={g2}>
+          <Field>
+            <Label>¿Atenderás tú las visitas?</Label>
             <Segmentado
-              label="¿Quieres un asesor desde ya?"
-              value={quiereAsesor}
-              onChange={setQuiereAsesor}
+              label="¿Atenderás tú las visitas?"
+              value={atiendeVisitas}
+              onChange={setAtiendeVisitas}
               options={["Sí", "No"] as const}
             />
-          </>
-        )}
-      </div>
+          </Field>
+          {atiendeVisitas === "No" ? (
+            <Note title="Un asesor atenderá las visitas">
+              Lo asignamos solo, por zona, al publicar.
+            </Note>
+          ) : (
+            <Field>
+              <Label>¿Quieres un asesor desde ya?</Label>
+              <Segmentado
+                label="¿Quieres un asesor desde ya?"
+                value={quiereAsesor}
+                onChange={setQuiereAsesor}
+                options={["Sí", "No"] as const}
+              />
+            </Field>
+          )}
+        </div>
+      </section>
 
-      <div className="flex flex-col gap-4">
-        <b className="text-lg">Disponibilidad</b>
+      <section className="flex flex-col gap-3 border-t border-border pt-5">
+        <h3 className="text-lg font-semibold">Disponibilidad</h3>
         <div className={g2}>
           <Field>
             <Label htmlFor="ci-disp">¿Cómo está el inmueble?</Label>
@@ -1348,122 +1332,20 @@ export function CrearInmueble({
             </Field>
           )}
         </div>
-      </div>
-    </div>,
+      </section>
 
-    /* 3 · Propietario */
-    <div key="2" className="flex flex-col gap-[22px]">
+      {!editar && (
+        <Exclusividad alCrear valor={exclusiva} onChange={setExclusiva} />
+      )}
+
       <div className="flex flex-col gap-1">
-        <h2 className="text-[26px] leading-tight">Propietario</h2>
-        <p className="text-muted-foreground">
-          Te avisamos y te enviamos el contrato al correo de tu cuenta.
-        </p>
-      </div>
-
-      <Note title="Solo el dueño puede publicar">
-        El inmueble debe estar a tu nombre en el certificado de tradición y
-        libertad, o al de tu empresa si la cuenta es de ella. Lo comprobamos al
-        validar tus documentos.
-      </Note>
-
-      <div className="flex flex-col gap-3">
-        <b>¿Hay más propietarios?</b>
-        <Segmentado
-          label="¿Hay más propietarios?"
-          value={masDuenos}
-          onChange={setMasDuenos}
-          options={["No", "Sí"] as const}
-        />
-        {masDuenos === "Sí" && (
-          <>
-            <Ayuda>
-              Todos firman el contrato de corretaje: se lo enviamos a su correo.
-            </Ayuda>
-            {otros.map((o, k) => (
-              <div key={k} className={g2}>
-                <Field campo={`ci-on${k}`}>
-                  <Label htmlFor={`ci-on${k}`}>
-                    Nombre del propietario {k + 2}
-                  </Label>
-                  <Input
-                    id={`ci-on${k}`}
-                    value={o.nombre}
-                    onChange={(e) =>
-                      setOtros((l) =>
-                        l.map((x, j) =>
-                          j === k ? { ...x, nombre: e.target.value } : x
-                        )
-                      )
-                    }
-                  />
-                </Field>
-                <Field campo={`ci-od${k}`}>
-                  <Label htmlFor={`ci-od${k}`}>Documento</Label>
-                  <Input
-                    id={`ci-od${k}`}
-                    inputMode="numeric"
-                    value={o.doc}
-                    onChange={(e) =>
-                      setOtros((l) =>
-                        l.map((x, j) =>
-                          j === k
-                            ? { ...x, doc: e.target.value.replace(/\D/g, "") }
-                            : x
-                        )
-                      )
-                    }
-                  />
-                </Field>
-                <Field campo={`ci-oc${k}`}>
-                  <Label htmlFor={`ci-oc${k}`}>Correo electrónico</Label>
-                  <Input
-                    id={`ci-oc${k}`}
-                    type="email"
-                    value={o.correo}
-                    onChange={(e) =>
-                      setOtros((l) =>
-                        l.map((x, j) =>
-                          j === k ? { ...x, correo: e.target.value } : x
-                        )
-                      )
-                    }
-                  />
-                </Field>
-                {otros.length > 1 && (
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    className="w-fit"
-                    onClick={() => setOtros((l) => l.filter((_, j) => j !== k))}
-                  >
-                    Quitar propietario {k + 2}
-                  </Button>
-                )}
-              </div>
-            ))}
-            <Button
-              type="button"
-              variant="outline"
-              className="w-fit"
-              onClick={() =>
-                setOtros((l) => [...l, { nombre: "", doc: "", correo: "" }])
-              }
-            >
-              <Plus aria-hidden />
-              Agregar otro propietario
-            </Button>
-          </>
-        )}
-      </div>
-
-      <div className="flex flex-col gap-2.5">
         <Label htmlFor="ci-obs2">
           Observaciones
           <Opcional />
         </Label>
         <textarea
           id="ci-obs2"
-          rows={4}
+          rows={3}
           value={observ}
           onChange={(e) => setObserv(e.target.value)}
           className={textarea}
@@ -1474,10 +1356,10 @@ export function CrearInmueble({
       </div>
     </div>,
 
-    /* 4 · Documentos y fotografías */
-    <div key="3" className="flex flex-col gap-[22px]">
+    /* 3 · Documentos y fotografías */
+    <div key="2" className="flex flex-col gap-5">
       <div className="flex flex-col gap-1">
-        <h2 className="text-[26px] leading-tight">Documentos y fotografías</h2>
+        <h2 className="text-2xl leading-tight">Documentos y fotografías</h2>
         <p className="text-muted-foreground">
           Los validamos de forma automática para comprobar que puedes vender; no
           se publican. Las fotografías son opcionales.
@@ -1485,7 +1367,7 @@ export function CrearInmueble({
       </div>
 
       <div className="flex flex-col gap-1">
-        <b className="text-lg">Documentos</b>
+        <h3 className="text-lg font-semibold">Documentos</h3>
         <div className="@container">
           {documentos.map(([t, d]) => fila(t, d))}
         </div>
@@ -1496,11 +1378,11 @@ export function CrearInmueble({
         asesor.
       </Note>
 
-      <div className="flex flex-col gap-4">
-        <b className="text-lg">
+      <section className="flex flex-col gap-3 border-t border-border pt-5">
+        <h3 className="text-lg font-semibold">
           Fotografías
           <Opcional />
-        </b>
+        </h3>
         {
           <>
             {fotos.length > 0 && (
@@ -1530,14 +1412,16 @@ export function CrearInmueble({
                 ))}
               </ul>
             )}
-            <div className="flex flex-col items-center gap-2.5 rounded-xl border-2 border-dashed border-input bg-muted/40 p-7 text-center">
-              <span className="flex size-14 items-center justify-center rounded-full bg-accent">
-                <Upload aria-hidden className="size-6" />
+            <div className="flex flex-wrap items-center gap-3 rounded-xl border border-dashed border-input bg-muted/40 px-4 py-3.5">
+              <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-accent">
+                <Upload aria-hidden className="size-4" />
               </span>
-              <b>Arrastra tus fotos aquí</b>
-              <span className="text-muted-foreground">
-                JPG o PNG, hasta 10 MB cada una.
-              </span>
+              <div className="flex min-w-0 flex-1 basis-56 flex-col">
+                <b>Arrastra tus fotos aquí</b>
+                <span className="text-muted-foreground">
+                  JPG o PNG, hasta 10 MB cada una.
+                </span>
+              </div>
               <label
                 className={cn(
                   buttonVariants({ variant: "outline" }),
@@ -1573,13 +1457,13 @@ export function CrearInmueble({
             />
           </>
         }
-      </div>
+      </section>
     </div>,
 
-    /* 5 · Resumen */
-    <div key="4" className="flex flex-col gap-[22px]">
+    /* 4 · Resumen */
+    <div key="3" className="flex flex-col gap-5">
       <div className="flex flex-col gap-1">
-        <h2 className="text-[26px] leading-tight">Revisa y envía</h2>
+        <h2 className="text-2xl leading-tight">Revisa y envía</h2>
         <p className="text-muted-foreground">
           Mira que todo esté bien. Al enviar, lo validamos de forma automática;
           con tu firma del contrato queda publicado.
@@ -1591,10 +1475,7 @@ export function CrearInmueble({
       <Resumen titulo="Financiera y disponibilidad" paso={1} ir={ir}>
         <Datos items={datosPrecio} />
       </Resumen>
-      <Resumen titulo="Propietario" paso={2} ir={ir}>
-        <Datos items={datosPropietario} />
-      </Resumen>
-      <Resumen titulo="Documentos y fotografías" paso={3} ir={ir}>
+      <Resumen titulo="Documentos y fotografías" paso={2} ir={ir}>
         <Datos items={datosDocs} />
       </Resumen>
       <Field campo="ci-declaro">
@@ -1686,54 +1567,10 @@ export function CrearInmueble({
         </section>
       )}
 
-      <Card className="px-7 pt-[22px] pb-[18px]">
-        <ol aria-label="Pasos para crear" className="flex">
-          {pasos.map((p, k) => {
-            const done = k < paso
-            const now = k === paso
-            return (
-              <li
-                key={p}
-                aria-current={now ? "step" : undefined}
-                className={cn(
-                  "relative flex flex-1 flex-col items-center gap-1.5 text-center text-muted-foreground",
-                  done && "text-success",
-                  now && "text-primary",
-                  k < pasos.length - 1 &&
-                    "after:absolute after:top-[18px] after:right-[calc(-50%+24px)] after:left-[calc(50%+24px)] after:h-[3px] after:rounded-sm after:bg-border",
-                  done && "after:bg-success"
-                )}
-              >
-                <span
-                  className={cn(
-                    "relative z-10 flex size-[38px] items-center justify-center rounded-full border-[2.5px] border-border bg-background font-bold text-secondary",
-                    done && "border-success bg-success text-background",
-                    now &&
-                      "border-primary bg-primary text-primary-foreground shadow-[0_0_0_6px_rgb(26_28_30/0.12)]"
-                  )}
-                >
-                  {done ? (
-                    <Check aria-hidden className="size-4" strokeWidth={3} />
-                  ) : (
-                    k + 1
-                  )}
-                </span>
-                <b
-                  className={cn(
-                    "text-[14px] font-medium max-md:hidden",
-                    now && "font-semibold"
-                  )}
-                >
-                  {p}
-                </b>
-              </li>
-            )
-          })}
-        </ol>
-      </Card>
+      <Pasos pasos={pasos} paso={paso} />
 
-      <div className="grid items-start gap-7 lg:grid-cols-[minmax(0,1fr)_340px]">
-        <Card className="min-w-0 gap-[22px]">
+      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_300px]">
+        <Card className="min-w-0 gap-5 p-5 sm:p-6">
           {observaciones
             ?.filter((o) => o.paso === paso)
             .map((o, i) => (
@@ -1751,7 +1588,7 @@ export function CrearInmueble({
             ))}
           <ErroresDeCampos value={errores}>{portada[paso]}</ErroresDeCampos>
 
-          <AvisoErrores errores={errores} documentos={paso === 3} />
+          <AvisoErrores errores={errores} documentos={paso === 2} />
 
           <div className="flex flex-col-reverse gap-3 border-t border-border pt-5 sm:flex-row sm:items-center sm:justify-between">
             {paso > 0 || editar ? (
@@ -1797,7 +1634,7 @@ export function CrearInmueble({
           </div>
         </Card>
 
-        <aside className="flex flex-col gap-5 lg:sticky lg:top-6">
+        <aside className="flex flex-col gap-4 lg:sticky lg:top-6">
           {paso === pasos.length - 1 ? (
             <div
               role="status"
@@ -1833,11 +1670,11 @@ export function CrearInmueble({
           {paso === 0 && (
             <Card className="gap-3">
               <div className="flex items-center gap-4">
-                <div className="relative size-[84px] shrink-0 overflow-hidden rounded-xl">
+                <div className="relative size-16 shrink-0 overflow-hidden rounded-xl">
                   <Photo tone={1} label={nombre} />
                 </div>
                 <div className="min-w-0">
-                  <h3 className="text-[19px]">{nombre}</h3>
+                  <h3 className="text-lg">{nombre}</h3>
                   <span className="text-muted-foreground">{ciudad}</span>
                 </div>
               </div>
@@ -1849,7 +1686,7 @@ export function CrearInmueble({
 
           {paso === 1 && (
             <Card>
-              <h3 className="text-[19px]">Precios de referencia</h3>
+              <h3 className="text-lg">Precios de referencia</h3>
               <p className="text-muted-foreground">
                 {esLote
                   ? `Lote de ${areaL || "—"} m²`
@@ -1882,9 +1719,9 @@ export function CrearInmueble({
             </Card>
           )}
 
-          {paso === 3 && (
+          {paso === 2 && (
             <Card>
-              <h3 className="text-[19px]">Para buenas fotos</h3>
+              <h3 className="text-lg">Para buenas fotos</h3>
               <ul className="flex flex-col">
                 {[
                   "Con luz natural, de día",
@@ -1893,7 +1730,7 @@ export function CrearInmueble({
                 ].map((t) => (
                   <li
                     key={t}
-                    className="border-t border-border py-3 first:border-t-0"
+                    className="border-t border-border py-2 first:border-t-0"
                   >
                     {t}
                   </li>
@@ -1903,12 +1740,12 @@ export function CrearInmueble({
           )}
 
           <Card>
-            <h3 className="text-[19px]">Lo que llevas</h3>
+            <h3 className="text-lg">Lo que llevas</h3>
             <ul className="flex flex-col">
               {pasos.map((p, k) => (
                 <li
                   key={p}
-                  className="flex items-center justify-between gap-3 border-t border-border py-3 first:border-t-0"
+                  className="flex items-center justify-between gap-3 border-t border-border py-2 first:border-t-0"
                 >
                   {p}
                   <span
@@ -1947,11 +1784,9 @@ export function Note({
   return (
     <div
       role="note"
-      className="flex items-start gap-3.5 rounded-xl border-l-[6px] border-primary bg-accent px-[18px] py-4"
+      className="flex items-start gap-3 rounded-lg border-l-4 border-primary bg-accent px-4 py-3 text-sm"
     >
-      <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground">
-        <ShieldCheck aria-hidden className="size-5" />
-      </span>
+      <ShieldCheck aria-hidden className="mt-0.5 size-4 shrink-0" />
       <div className="flex flex-col gap-0.5">
         {title && <b>{title}</b>}
         <span className="text-accent-foreground">{children}</span>
