@@ -91,6 +91,19 @@ El inicio de sesión, el registro y recuperar la contraseña se hacen en una ven
 | Porcentajes de comisión, notaría, impuesto y registro | `lib/gastos.ts` |
 | Plazos y vigencias | `lib/plazos.ts` |
 | Colores y tipografía | `app/globals.css` |
+| Datos con los que llegan llenas las solicitudes de crédito y de seguro | `inicial`, en `credit-wizard.tsx` y `seguro-wizard.tsx` |
+
+### Formularios de la plataforma
+
+Todos usan el mismo estilo compacto: hasta 3 columnas en computador y una en celular, secciones separadas por una línea fina y los pasos en una sola línea. Un formulario nuevo se arma con estas piezas, sin crear otras:
+
+| Archivo | Qué trae |
+| --- | --- |
+| `components/platform/formulario.tsx` | Rejillas, secciones, opciones, ayudas, valores calculados y resumen |
+| `components/platform/campos.tsx` | Campos y sus errores |
+| `components/platform/pasos.tsx` | Línea de pasos |
+
+El detalle está en la [guía de estilos](docs/estilos.md).
 
 ## Reglas de negocio
 
@@ -167,6 +180,7 @@ Notaría, impuesto y registro son **valores de ejemplo** hasta que los confirme 
 | Regla | Código |
 | --- | --- |
 | Una sola oferta abierta por persona e inmueble. Nadie oferta por lo suyo | `lib/negociacion.ts` |
+| «Simular crédito» abre una ventana sin salir de la oferta y puede llevar el monto simulado al formulario | `components/platform/simular-credito.tsx` |
 | El comprador elige la vigencia: 3, 5, 7 o 10 días | `lib/plazos.ts` |
 | Hasta 3 contraofertas por cada parte, con 3 días para responder cada una. Los pagos usan el último precio aceptado | `lib/negociacion.ts`, `lib/avance.ts`, `lib/plazos.ts` |
 | Al aceptar una oferta, las demás quedan en espera hasta que se pague el 1 % | `components/platform/buyer-offer.tsx`, `owner-offer.tsx` |
@@ -239,6 +253,10 @@ Decisiones de Serrano. Una decisión nueva se agrega al final, con su fecha; si 
 | 22 dic. 2026 | Todo inmueble y proyecto tiene un asesor de Serrano a cargo desde que se publica. No se le pregunta al dueño si lo quiere |
 | 22 dic. 2026 | En los proyectos la tipología se elige al agendar la visita. El botón «Elegir unidad» pasa a llamarse «Comprar en este proyecto» |
 | 22 dic. 2026 | El estado Ajustes se mantiene solo para dos casos: los datos no coinciden al validar después de enviar, o el equipo pide otro documento. Lo ilegible o vencido se rechaza al subirlo |
+| 22 dic. 2026 | En la plataforma, Proyectos y Usados se filtran igual que en el sitio |
+| 23 dic. 2026 | En la oferta, el simulador de crédito abre en una ventana |
+| 23 dic. 2026 | Las solicitudes de crédito y de seguro llegan llenas con datos de ejemplo mientras se hacen pruebas. En producción se quitan |
+| 23 dic. 2026 | Todos los formularios de la plataforma usan el estilo compacto de crear inmueble o proyecto |
 
 Qué se preguntó y por qué: [auditoría de flujos](docs/auditoria-flujos.md). Es un documento histórico: describe cómo estaba todo antes de los cambios.
 
