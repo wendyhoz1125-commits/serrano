@@ -88,6 +88,7 @@ El inicio de sesión, el registro y recuperar la contraseña se hacen en una ven
 | Tasas y mínimos de los cotizadores | `lib/creditos.ts` (`condicionesCredito`), `components/site/cotizador-credito.tsx`, `cotizador-seguro.tsx` |
 | Textos legales | `lib/legal.ts` |
 | Plantillas de correo | `lib/emails.ts` |
+| Notificaciones de ejemplo | `lib/notificaciones.ts` |
 | Porcentajes de comisión, notaría, impuesto y registro | `lib/gastos.ts` |
 | Plazos y vigencias | `lib/plazos.ts` |
 | Colores y tipografía | `app/globals.css` |
@@ -225,6 +226,15 @@ No lleva 1 %, 10 % ni promesa (`lib/proyecto-compra.ts`).
 | El chat pasa a una persona si se la piden, si falla 2 veces o si el tema es de pagos, contratos, precios o legal | `lib/chat-guion.ts` |
 | Una conversación se cierra sola a los 5 días sin mensajes y se puede reabrir | `lib/conversaciones.ts` |
 
+### Notificaciones
+
+| Regla | Código |
+| --- | --- |
+| Cada cuenta ve solo las suyas | `components/platform/notifications.tsx` |
+| El menú muestra cuántas hay sin leer; en celular, también el botón del menú. Si no hay, no sale el número | `components/platform/shell.tsx` |
+| Se marcan como leídas al abrirlas o con «Marcar todo como leído» | `components/platform/notifications.tsx` |
+| Solo en la demostración: al cerrar sesión vuelven a quedar sin leer. En la versión real, lo leído se guarda en la cuenta | `lib/session.ts` |
+
 ## Registro de decisiones
 
 Decisiones de Serrano. Una decisión nueva se agrega al final, con su fecha; si reemplaza otra, se dice cuál.
@@ -257,6 +267,7 @@ Decisiones de Serrano. Una decisión nueva se agrega al final, con su fecha; si 
 | 23 dic. 2026 | En la oferta, el simulador de crédito abre en una ventana |
 | 23 dic. 2026 | Las solicitudes de crédito y de seguro llegan llenas con datos de ejemplo mientras se hacen pruebas. En producción se quitan |
 | 23 dic. 2026 | Todos los formularios de la plataforma usan el estilo compacto de crear inmueble o proyecto |
+| 23 dic. 2026 | Las notificaciones muestran un contador cuando hay alguna sin leer |
 
 Qué se preguntó y por qué: [auditoría de flujos](docs/auditoria-flujos.md). Es un documento histórico: describe cómo estaba todo antes de los cambios.
 
