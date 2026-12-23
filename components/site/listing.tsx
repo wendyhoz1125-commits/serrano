@@ -4,7 +4,6 @@ import { Check, ChevronDown } from "lucide-react"
 import { ProjectCard, PropertyCard } from "@/components/site/cards"
 import { AccountBand, Container } from "@/components/site/blocks"
 import { FilterBar, FiltrosActivos } from "@/components/site/filter-bar"
-import { FiltersSheet } from "@/components/site/filters-sheet"
 import {
   ListingSplit,
   VistaCards,
@@ -179,22 +178,30 @@ export function Listing({
   const encontrados = (
     <p className="text-lg">
       <b>
-        {total} {isProjects ? "proyectos" : "inmuebles"}
+        {total} {isProjects ? "proyecto" : "inmueble"}
+        {total === 1 ? "" : "s"}
       </b>{" "}
-      encontrados.
+      {total === 1 ? "encontrado" : "encontrados"}.
     </p>
   )
+  /* La misma barra en el sitio y en la plataforma. */
   const filtrosYVista = (
-    <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
-      <FiltersSheet
-        kind={kind === "ventas" ? "inmuebles" : "proyectos"}
-        total={total}
-      />
-      <VistaToggle />
-    </div>
+    <>
+      <div className="flex flex-wrap items-center gap-3">
+        <FilterBar
+          key={escribirFiltros(filtros).toString()}
+          inicial={filtros}
+          base={base}
+          tipo={filter}
+          proyectos={isProjects}
+        />
+        <VistaToggle />
+      </div>
+      <FiltrosActivos filtros={filtros} base={base} tipo={filter} />
+    </>
   )
 
-  /* Dentro de la plataforma: título con explicación y filtros en el panel lateral. */
+  /* Dentro de la plataforma: título con explicación y la misma barra de filtros del sitio. */
   const cabeceraPlataforma = (
     <>
       <div className="mb-2">
@@ -236,17 +243,7 @@ export function Listing({
         </div>
         {ordenar}
       </div>
-      <div className="flex flex-wrap items-center gap-3">
-        <FilterBar
-          key={escribirFiltros(filtros).toString()}
-          inicial={filtros}
-          base={base}
-          tipo={filter}
-          proyectos={isProjects}
-        />
-        <VistaToggle />
-      </div>
-      <FiltrosActivos filtros={filtros} base={base} tipo={filter} />
+      {filtrosYVista}
     </>
   )
 
@@ -255,13 +252,12 @@ export function Listing({
       <div className={enPlataforma ? "@container" : undefined}>
         <ListingSplit
           enPlataforma={enPlataforma}
-          cabecera={enPlataforma ? undefined : cabeceraSitio}
+          cabecera={enPlataforma ? cabeceraPlataforma : cabeceraSitio}
           resultados={
             <section
               aria-label="Resultados"
               className="flex min-w-0 flex-col gap-5"
             >
-              {enPlataforma && cabeceraPlataforma}
               <h2 className="sr-only">Resultados</h2>
               {total === 0 && (
                 <div className="flex flex-col items-start gap-3 rounded-xl border border-border p-6">

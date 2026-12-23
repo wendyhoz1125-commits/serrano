@@ -63,6 +63,17 @@ export function Chip({
   )
 }
 
+/** Si la lista se sale por la derecha del contenido, la corre a la izquierda lo justo. */
+function acomoda(d: HTMLDetailsElement) {
+  const lista = d.lastElementChild as HTMLElement
+  const limite = d.closest("form")?.parentElement
+  if (!d.open || !limite) return
+  lista.style.marginLeft = ""
+  const sobra =
+    lista.getBoundingClientRect().right - limite.getBoundingClientRect().right
+  if (sobra > 0) lista.style.marginLeft = `${-sobra}px`
+}
+
 function Desplegable({
   label,
   activos = 0,
@@ -78,6 +89,7 @@ function Desplegable({
     <details
       name="filtro"
       data-autoclose
+      onToggle={(e) => acomoda(e.currentTarget)}
       className="group/f min-[1101px]:relative"
     >
       <summary
@@ -98,10 +110,8 @@ function Desplegable({
         role="group"
         aria-label={label}
         className={cn(
-          "absolute top-full left-0 z-40 mt-2 flex max-w-full flex-col gap-3 rounded-lg bg-popover p-3 text-popover-foreground shadow-md ring-1 ring-foreground/10",
-          ancho
-            ? "w-[440px] min-[1101px]:right-0 min-[1101px]:left-auto min-[1101px]:max-w-none"
-            : "w-72 min-[1101px]:max-w-none"
+          "absolute top-full left-0 z-40 mt-2 flex max-w-full flex-col gap-3 rounded-lg bg-popover p-3 text-popover-foreground shadow-md ring-1 ring-foreground/10 min-[1101px]:max-w-none",
+          ancho ? "w-[440px]" : "w-72"
         )}
       >
         {children}

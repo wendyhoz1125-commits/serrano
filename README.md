@@ -146,6 +146,12 @@ Todos los porcentajes salen de `lib/gastos.ts`.
 
 Notaría, impuesto y registro son **valores de ejemplo** hasta que los confirme el abogado. Notaría, impuesto, registro y retención **no se piden ni se muestran al crear un inmueble o proyecto**: se suman como «Gastos agregados» al finalizar la compra (`gastosAgregados`, en `lib/cierre.ts`). La comisión se descuenta al girar el dinero, después del registro. Si es urbano o rural lo definirá el servidor con la ubicación; la demostración lo deduce por palabras como «vereda» o «finca» (`zonaDe`, en `lib/publicar.ts`), y la calculadora del inicio usa siempre urbano.
 
+### Búsqueda
+
+| Regla | Código |
+| --- | --- |
+| Proyectos y usados usan la misma barra de filtros en el sitio y en la plataforma. Los filtros quedan en la dirección de la página | `components/site/filter-bar.tsx`, `lib/filtros.ts` |
+
 ### Visitas
 
 | Regla | Código |
