@@ -126,7 +126,7 @@ Los plazos en *días hábiles* no cuentan sábados, domingos ni festivos. La vig
 | Los documentos son obligatorios. Tras 2 rechazos se puede pedir un asesor | `crear-inmueble.tsx` |
 | Las fotos son opcionales. La sesión con fotógrafo es gratis, no frena la publicación y solo se ofrece en Bucaramanga, Floridablanca, Girón y Piedecuesta. El dueño elige el día y la hora en la agenda del fotógrafo, igual que en las visitas, y queda reservada | `lib/fotos.ts` |
 | El contrato de corretaje dura 6 meses, se firma en 5 días hábiles y avisa desde 30 días antes de vencer | `lib/publicar.ts`, `lib/publicaciones.ts` |
-| Al crear se elige con o sin exclusividad, y se puede cambiar al firmar. La exclusividad no cambia la comisión ni el plazo: el inmueble sale destacado y no se puede vender por fuera | `components/platform/exclusividad.tsx` |
+| Al crear se elige con o sin exclusividad, y así queda en el contrato: al firmar solo se muestra. La exclusividad no cambia la comisión ni el plazo: el inmueble sale destacado y no se puede vender por fuera | `components/platform/exclusividad.tsx` |
 | Editar no exige firmar de nuevo, salvo si cambia la ubicación o la matrícula. Si el cambio no pasa, sigue en línea la versión anterior | `crear-inmueble.tsx`, `crear-proyecto.tsx` |
 | Ocultar o retirar no cuesta, si no hay una oferta aceptada. Pide confirmar, y las visitas y ofertas abiertas se cierran solas con aviso a cada persona | `lib/publicaciones.ts` |
 
@@ -225,7 +225,7 @@ Decisiones de Serrano. Una decisión nueva se agrega al final, con su fecha; si 
 | 22 dic. 2026 | Al entrar o crear la cuenta se llega al inicio de la plataforma, no a la última pantalla abierta |
 | 22 dic. 2026 | Los gastos de escritura y la retención no se piden al crear: se suman al finalizar la compra como «Gastos agregados» |
 | 22 dic. 2026 | Al crear o editar no se piden ni se muestran datos de contacto: salen de la cuenta |
-| 22 dic. 2026 | La exclusividad se elige al crear el inmueble o proyecto, y se puede cambiar al firmar |
+| 22 dic. 2026 | La exclusividad se elige solo al crear el inmueble o proyecto; al firmar el contrato ya no se pregunta |
 | 22 dic. 2026 | Al crear no se piden los propietarios: son 4 pasos y las observaciones van en el segundo. El proyecto es de la constructora |
 | 22 dic. 2026 | Al crear no se pregunta si es usado o nuevo: lo que publica un propietario es usado y lo de una constructora es nuevo |
 | 22 dic. 2026 | Todo inmueble y proyecto tiene un asesor de Serrano a cargo desde que se publica. No se le pregunta al dueño si lo quiere |

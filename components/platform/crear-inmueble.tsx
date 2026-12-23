@@ -1318,9 +1318,7 @@ export function CrearInmueble({
         </div>
       </section>
 
-      {!editar && (
-        <Exclusividad alCrear valor={exclusiva} onChange={setExclusiva} />
-      )}
+      {!editar && <Exclusividad valor={exclusiva} onChange={setExclusiva} />}
 
       <div className="flex flex-col gap-1">
         <Label htmlFor="ci-obs2">

@@ -2,11 +2,10 @@
 
 import { Check, FileText, ShieldCheck } from "lucide-react"
 import { useSearchParams } from "next/navigation"
-import { Suspense, useState } from "react"
+import { Suspense } from "react"
 
 import { ContactAdvisorButton } from "@/components/platform/contact-advisor-button"
 import { EtapasPublicacion } from "@/components/platform/etapas-publicacion"
-import { Exclusividad } from "@/components/platform/exclusividad"
 import {
   Avatar,
   BackLink,
@@ -58,9 +57,6 @@ export function ContratoCorretaje({ id }: { id: string }) {
   const datos = usePubCambios()
   const tipoCuenta = useTipoCliente()
   const nombre = useNombre() || "Camila"
-  /* Empieza en lo que eligió al crear; al firmar todavía puede cambiarla. */
-  const [cambio, setExclusivo] = useState<"si" | "no">()
-  const elegido = cambio ?? (p?.exclusiva ? "si" : "no")
 
   if (!p)
     return (
@@ -82,7 +78,6 @@ export function ContratoCorretaje({ id }: { id: string }) {
   const firmaste = !!creada?.firmaste
   const vencido = p.estado === "Borrador" && !!creada?.firmaVencida
   const firmado = etapaPublicacion(p.estado) === 5
-  const exclusivo = firmaste || firmado ? !!p.exclusiva : elegido === "si"
   const sesion = datos.fotos[id]
   const etapas = (
     <Card className="gap-3 p-5">
@@ -233,12 +228,11 @@ export function ContratoCorretaje({ id }: { id: string }) {
               ["Comisión", `${pct(porcentaje)} % · ${formatCOP(c.base)}`],
               [`IVA (${pct(IVA)} %)`, `${formatCOP(c.iva)} · aparte`],
               ["Se cobra", "Al firmar la escritura de venta"],
-              ...(firmaste
-                ? ([["Exclusividad", exclusivo ? "Sí" : "No"]] as [
-                    string,
-                    string,
-                  ][])
-                : []),
+              /* Se elige al crear; aquí solo se muestra. */
+              [
+                "Exclusividad",
+                p.exclusiva ? "Sí · no puedes venderlo por fuera" : "No",
+              ],
             ]}
           />
 
@@ -307,7 +301,7 @@ export function ContratoCorretaje({ id }: { id: string }) {
                   <button
                     type="button"
                     className={demo}
-                    onClick={() => firmarPub(id, exclusivo)}
+                    onClick={() => firmarPub(id)}
                   >
                     Demostración: simular que firmaron
                   </button>
@@ -338,13 +332,12 @@ export function ContratoCorretaje({ id }: { id: string }) {
                       </span>
                     </div>
                   </div>
-                  <div className="flex flex-col gap-5 border-t border-border pt-5">
-                    <Exclusividad valor={elegido} onChange={setExclusivo} />
+                  <div className="flex flex-col border-t border-border pt-5">
                     <Button
                       className="self-end max-sm:w-full"
                       onClick={() =>
                         conIdentidad(() => {
-                          firmarContrato(id, elegido === "si")
+                          firmarContrato(id)
                           window.scrollTo({ top: 0 })
                         })
                       }

@@ -41,8 +41,6 @@ type Datos = {
   historial: Record<string, Cambio[]>
   /** Sesiones de fotos pedidas. */
   fotos: Record<string, SesionFotos>
-  /** Firmadas con exclusividad: salen destacadas. */
-  exclusivas: Record<string, boolean>
   /** Al ocultarlas o retirarlas se cancelaron sus visitas. */
   sinVisitas: Record<string, boolean>
 }
@@ -59,7 +57,6 @@ const VACIO: Datos = {
   dias: {},
   historial: {},
   fotos: {},
-  exclusivas: {},
   sinVisitas: {},
 }
 let cache: { raw: string | null; datos: Datos } = { raw: null, datos: VACIO }
@@ -161,11 +158,10 @@ export function eliminarCreada(id: string) {
 }
 
 /** Firma quien publica. Si hay más dueños, se publica cuando firmen todos. */
-export function firmarContrato(id: string, exclusiva: boolean) {
+export function firmarContrato(id: string) {
   const c = leer().creadas.find((x) => x.id === id)
-  if (!c?.otrosDuenos.length) return firmarPub(id, exclusiva)
+  if (!c?.otrosDuenos.length) return firmarPub(id)
   cambiar((d) => {
-    d.exclusivas[id] = exclusiva
     for (const x of d.creadas) if (x.id === id) x.firmaste = true
     anotar(d, id, "Firmó el contrato; faltan los demás dueños")
   })
@@ -224,7 +220,6 @@ function alDia(p: Publicacion, d: Datos, marcas: string[]): Publicacion {
       ...p,
       estado,
       texto: textoDe(p, estado, "secciones" in p ? (p as Creada) : undefined),
-      exclusiva: d.exclusivas[p.id] ?? p.exclusiva,
       contratoDias: d.dias[p.id] ?? p.contratoDias,
       visitas: d.sinVisitas[p.id] ? 0 : p.visitas,
     },
@@ -274,16 +269,11 @@ export const rutaPub = (que: "estado" | "contrato", id: string) =>
     : `/plataforma/vender/${que}/${id}`
 
 /** La firma del contrato publica de inmediato. */
-export function firmarPub(id: string, exclusiva: boolean) {
+export function firmarPub(id: string) {
   cambiar((d) => {
     d.estados[id] = "Publicado"
     d.dias[id] = DIAS_CONTRATO
-    d.exclusivas[id] = exclusiva
-    anotar(
-      d,
-      id,
-      `Firmó el contrato ${exclusiva ? "con" : "sin"} exclusividad y quedó publicado`
-    )
+    anotar(d, id, "Firmó el contrato y quedó publicado")
   })
 }
 

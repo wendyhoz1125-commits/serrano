@@ -81,10 +81,7 @@ export function EstadoPublicacion({
                 {s.items.map(([k, v]) => (
                   <div key={k}>
                     <dt className="text-muted-foreground">{k}</dt>
-                    <dd className="font-semibold">
-                      {/* La exclusividad se puede cambiar al firmar. */}
-                      {k === "Exclusividad" ? (p.exclusiva ? "Sí" : "No") : v}
-                    </dd>
+                    <dd className="font-semibold">{v}</dd>
                   </div>
                 ))}
               </dl>

@@ -48,7 +48,7 @@ Salen de `docs/auditoria-flujos.md`. Código y láminas ya reflejan dinero y cie
 
 No se preguntaron uno por uno: se completaron para que los flujos no tengan huecos. Se pueden cambiar.
 
-- El dueño elige con o sin exclusividad al crear el inmueble o proyecto, y puede cambiarlo al firmar.
+- El dueño elige con o sin exclusividad al crear el inmueble o proyecto. Al firmar solo se muestra lo que eligió.
 - La comisión se causa al firmar escrituras, pero se descuenta cuando la fiduciaria gira, tras el registro.
 - Los plazos son en días hábiles, salvo la vigencia de ofertas y contraofertas, la mora y los avisos de vencimiento, que son calendario.
 - La matrícula se pide al principio, para detectar duplicados antes de subir documentos.
@@ -82,13 +82,13 @@ No se preguntaron uno por uno: se completaron para que los flujos no tengan huec
 | 2 | Persona | Tipo, matrícula y ubicación | Casa, apartamento, lote, local comercial, oficina o proyecto. No se pregunta si es usado o nuevo: el de un propietario es usado y el de una constructora, nuevo. Matrícula inmobiliaria, dirección y punto en el mapa. Guarda solo en cada paso. | Si sale, continúa después desde Mis publicaciones. | Borrador |  |
 | 3 | Sistema | ¿Ya está publicado? | Compara la matrícula con publicaciones activas. Va de primero para no hacerle subir todo en vano. | Sí: se bloquea. Puede pedir revisión al asesor si el otro anuncio no es legítimo. | — |  |
 | 4 | Sistema | ¿La ubicación es válida? | El backend define urbano o rural y con ello la comisión mínima: propietario 5 % / 3 %; constructora 3,33 % / 2 %. Más IVA. | No la encuentra: corrige el punto en el mapa. | — |  |
-| 5 | Persona | Datos, precio y visitas | Área, habitaciones, año, administración, ocupación, hipoteca. Comisión mayor opcional. Indica si atenderá las visitas y si quiere asesor. Elige con o sin exclusividad y puede dejar observaciones. | Sin los datos obligatorios no avanza. | — |  |
+| 5 | Persona | Datos, precio y visitas | Área, habitaciones, año, administración, ocupación, hipoteca. Comisión mayor opcional. Indica si atenderá las visitas. Elige con o sin exclusividad y puede dejar observaciones. | Sin los datos obligatorios no avanza. | — |  |
 | 6 | Sistema | Compara el precio | Aviso frente a inmuebles similares de la zona. | Muy alto o muy bajo: avisa, pero no bloquea. | — |  |
 | 7 | Persona | ¿Publica el dueño? | Solo publica el dueño: el certificado debe estar a su nombre. No se le preguntan los propietarios: sus datos salen de la cuenta. Proyecto: el dueño es la constructora y firma su representante legal. | Si está a nombre de otra persona, se rechaza el certificado. | — |  |
 | 8 | Persona | Sube documentos | Inmueble: certificado de tradición (máximo 30 días), última escritura pública, cédula de los dueños, predial y administración al día. Proyecto: además licencia de construcción, fiducia y Cámara de Comercio. La lista se configura. | Sin todos no puede enviar. | — |  |
 | 9 | Sistema | ¿La IA aprueba los documentos? | Tipo, legibilidad, vigencia, titular y limitaciones. Hipoteca, patrimonio de familia o afectación a vivienda: se acepta y se levanta al cierre. Ilegible o vencido: lo cambia al instante. Embargo, demanda o extinción de dominio: no se publica. | Dudoso: se rechaza con motivo. Sube otro; tras 2 rechazos puede pedir asesor. Con embargo no se publica. | Validando / Ajustes / Rechazado |  |
 | 10 | Persona | ¿Sube fotos? | Opcionales. Horizontales 3:2; valida tamaño y luz. En las ciudades habilitadas puede agendar una sesión con fotógrafo, sin costo, en los días y horas libres. | Sin fotos: imagen genérica. Foto mala: se rechaza solo esa foto. | — |  |
-| 11 | Persona | ¿Firma el contrato de corretaje? | El sistema lo genera con la configuración del administrador: 6 meses y la comisión calculada. Viene con la exclusividad que eligió al crear y la puede cambiar (con ella sale destacado y no vende por fuera). Firma el dueño de la cuenta; cómo se registran otros dueños está por confirmar. 5 días hábiles. | No firma a tiempo: vuelve a Borrador y se le avisa. | Por firmar | P4 |
+| 11 | Persona | ¿Firma el contrato de corretaje? | El sistema lo genera con la configuración del administrador: 6 meses y la comisión calculada. Muestra la exclusividad que eligió al crear, sin volver a preguntarla (con ella sale destacado y no vende por fuera). Firma el dueño de la cuenta; cómo se registran otros dueños está por confirmar. 5 días hábiles. | No firma a tiempo: vuelve a Borrador y se le avisa. | Por firmar | P4 |
 | 12 | Sistema | ¿Hay asesor disponible? | Siempre se asigna uno solo, por zona y menor carga. No se le pregunta al dueño. | No: se publica igual y empiezan las alertas diarias al administrador para que lo asigne. | — |  |
 | 13 | Sistema | Publica | Sale en la web y en los portales configurados. | — | Publicado. Aviso: ya está en línea |  |
 
