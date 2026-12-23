@@ -142,7 +142,10 @@ function Activa({
           )
         })}
       </ol>
-      <div className="flex flex-wrap gap-3 max-sm:flex-col">
+      <div
+        data-recorrido="acciones-solicitud"
+        className="flex flex-wrap gap-3 max-sm:flex-col"
+      >
         <Link href={detalle(s.id)} className={buttonVariants()}>
           {accion}
         </Link>

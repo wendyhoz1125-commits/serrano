@@ -187,7 +187,10 @@ export function Listing({
   /* La misma barra en el sitio y en la plataforma. */
   const filtrosYVista = (
     <>
-      <div className="flex flex-wrap items-center gap-3">
+      <div
+        data-recorrido="filtros"
+        className="flex flex-wrap items-center gap-3"
+      >
         <FilterBar
           key={escribirFiltros(filtros).toString()}
           inicial={filtros}

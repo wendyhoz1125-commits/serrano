@@ -543,6 +543,7 @@ export function ConversationCenter() {
         <button
           ref={boton}
           type="button"
+          data-recorrido="conversaciones"
           aria-expanded={abierto}
           aria-label={
             abierto

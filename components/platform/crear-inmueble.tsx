@@ -1442,6 +1442,7 @@ export function CrearInmueble({
       {observaciones && observaciones.length > 0 && (
         <section
           aria-labelledby="ci-obs"
+          data-recorrido="ajustes"
           className="flex flex-col gap-3 rounded-xl border-2 border-primary bg-accent px-5 py-[18px]"
         >
           <div className="flex items-center gap-3">

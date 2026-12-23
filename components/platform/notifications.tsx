@@ -44,7 +44,9 @@ function suscribir(f: () => void) {
   }
 }
 function marcar(ids: string[]) {
-  const nuevas = Array.from(new Set([...leer().split(",").filter(Boolean), ...ids]))
+  const nuevas = Array.from(
+    new Set([...leer().split(",").filter(Boolean), ...ids])
+  )
   try {
     localStorage.setItem(CLAVE_LEIDAS, nuevas.join(","))
   } catch {
@@ -90,6 +92,7 @@ function Fila({
   const Icono = iconos[n.categoria]
   return (
     <li
+      data-recorrido="aviso"
       className={cn(
         "relative flex cursor-pointer flex-wrap items-center gap-x-4 gap-y-3 border-t border-border px-5 py-4 transition-[background-color,filter] first:border-t-0 hover:bg-muted active:brightness-95",
         sinLeer && "bg-accent hover:bg-accent hover:brightness-95"
@@ -106,7 +109,12 @@ function Fila({
       </span>
       <div className="flex min-w-0 flex-1 basis-64 flex-col gap-0.5">
         <div className="flex flex-wrap items-center gap-2">
-          <h3 className={cn("text-[17px]", sinLeer ? "font-bold" : "font-semibold")}>
+          <h3
+            className={cn(
+              "text-[17px]",
+              sinLeer ? "font-bold" : "font-semibold"
+            )}
+          >
             <Link
               href={n.href}
               onClick={alAbrir}
@@ -124,7 +132,10 @@ function Fila({
       </div>
       <span
         aria-hidden
-        className={cn(buttonVariants({ variant: "outline", size: "sm" }), "relative")}
+        className={cn(
+          buttonVariants({ variant: "outline", size: "sm" }),
+          "relative"
+        )}
       >
         Ver
       </span>
@@ -198,7 +209,11 @@ export function NotificationCenter() {
         </Card>
       ) : (
         grupos.map(([grupo, lista]) => (
-          <section key={grupo} aria-label={grupo} className="flex flex-col gap-3">
+          <section
+            key={grupo}
+            aria-label={grupo}
+            className="flex flex-col gap-3"
+          >
             <h2 className="text-[20px]">{grupo}</h2>
             <Card className="gap-0 overflow-hidden p-0">
               <ul className="m-0 flex list-none flex-col p-0">

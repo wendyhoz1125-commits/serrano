@@ -20,6 +20,7 @@ export function OfertaCard({
   href,
   continuar,
   className,
+  marca,
 }: {
   /** Foto (compra) o iniciales (venta). */
   medio: React.ReactNode
@@ -34,9 +35,12 @@ export function OfertaCard({
   href: string
   continuar: boolean
   className?: string
+  /** La que explica el recorrido guiado. */
+  marca?: boolean
 }) {
   return (
     <Card
+      data-recorrido={marca ? "oferta" : undefined}
       className={cn(
         "grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-5 px-6 py-5 text-base max-sm:grid-cols-1 max-sm:px-5",
         className

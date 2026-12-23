@@ -358,6 +358,7 @@ function Solicitud({
 }) {
   return (
     <article
+      data-recorrido="solicitud"
       onClick={onVer}
       className={cn(
         "flex cursor-pointer flex-col gap-2.5 rounded-xl border border-border bg-background p-3.5 transition-[background-color,border-color,box-shadow,transform] duration-150 hover:border-primary/60 hover:bg-accent/50 active:translate-y-px active:bg-accent",

@@ -271,7 +271,7 @@ export function ProfileView() {
           detalle="Elige por dónde recibes cada aviso."
         />
         <div className="overflow-x-auto">
-          <table className="w-full border-collapse">
+          <table data-recorrido="avisos" className="w-full border-collapse">
             <thead>
               <tr>
                 <th

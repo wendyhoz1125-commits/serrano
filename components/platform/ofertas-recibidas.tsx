@@ -136,6 +136,7 @@ export function OfertasRecibidas({ p: base }: { p: Publicacion }) {
           return (
             <OfertaCard
               key={o.id}
+              marca
               medio={
                 <div className="max-sm:hidden">
                   <Avatar initials={o.iniciales} />

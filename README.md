@@ -235,6 +235,15 @@ No lleva 1 %, 10 % ni promesa (`lib/proyecto-compra.ts`).
 | Se marcan como leídas al abrirlas o con «Marcar todo como leído» | `components/platform/notifications.tsx` |
 | Solo en la demostración: al cerrar sesión vuelven a quedar sin leer. En la versión real, lo leído se guarda en la cuenta | `lib/session.ts` |
 
+### Recorrido guiado
+
+- La primera vez que la cuenta entra al inicio ve una bienvenida y un recorrido general de 8 pasos. Después, la primera vez que abre cada pantalla, se le explican sus acciones (26 pantallas, hasta 4 explicaciones).
+- Los dos se pueden saltar y salen una sola vez por cuenta en cada navegador. Se repiten desde Ayuda, junto a idioma y moneda: «Ver el recorrido» y «Cómo usar esta pantalla».
+- Solo se explica lo que la persona tiene a la vista: por ejemplo, «Responde» sale si hay una contraoferta.
+- Las opciones de crédito, los formularios de crédito y de seguro y los pasos de cierre no tienen explicación propia.
+- Desde un formulario, el recorrido general no cambia de pantalla, para no perder lo escrito.
+- Los textos están en `lib/recorrido.ts`. Cada explicación ubica su botón o tarjeta por el nombre: **si se cambia el nombre en la pantalla, se cambia también ahí**; si no, esa explicación deja de salir.
+
 ## Registro de decisiones
 
 Decisiones de Serrano. Una decisión nueva se agrega al final, con su fecha; si reemplaza otra, se dice cuál.
@@ -269,6 +278,7 @@ Decisiones de Serrano. Una decisión nueva se agrega al final, con su fecha; si 
 | 23 dic. 2026 | Todos los formularios de la plataforma usan el estilo compacto de crear inmueble o proyecto |
 | 23 dic. 2026 | Las notificaciones muestran un contador cuando hay alguna sin leer |
 | 23 dic. 2026 | La plataforma tiene un recorrido guiado de 8 pasos (`components/platform/recorrido.tsx`, textos en `lib/recorrido.ts`). Se abre solo la primera vez que la cuenta entra al inicio, se puede saltar y se vuelve a ver desde «Ayuda», junto a idioma y moneda. Si se abre desde un formulario, no cambia de pantalla, para no perder lo escrito |
+| 23 dic. 2026 | El recorrido guiado también explica las acciones de cada pantalla, igual que en el administrador. «Ayuda» tiene tres opciones: «Cómo usar esta pantalla», «Ver el recorrido» y «Centro de ayuda» |
 
 Qué se preguntó y por qué: [auditoría de flujos](docs/auditoria-flujos.md). Es un documento histórico: describe cómo estaba todo antes de los cambios.
 

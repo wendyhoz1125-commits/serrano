@@ -130,7 +130,7 @@ export function Tipologias({
           />
         </div>
 
-        <div className="flex flex-col gap-6">
+        <div data-recorrido="plan-pagos" className="flex flex-col gap-6">
           <h2 className="text-[28px]">Simula tu plan de pagos</h2>
           <Control
             label="Cuota inicial"

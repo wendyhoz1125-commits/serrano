@@ -149,7 +149,12 @@ function Tarjeta({
           )
         })}
       </ol>
-      <div className="flex flex-wrap gap-2 max-sm:flex-col">
+      <div
+        data-recorrido={
+          esActivaCredito(s.estado) ? "acciones-solicitud" : undefined
+        }
+        className="flex flex-wrap gap-2 max-sm:flex-col"
+      >
         <Link
           href={terminada ? "/plataforma/creditos/nueva" : ver}
           className={buttonVariants({

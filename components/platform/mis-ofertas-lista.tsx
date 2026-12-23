@@ -122,6 +122,7 @@ export function MisOfertasLista() {
             <OfertaCard
               key={o.id}
               nivel="h2"
+              marca
               medio={<Foto item={item} />}
               estado={
                 desiste

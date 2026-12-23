@@ -879,7 +879,10 @@ export function BuyerOffer({ o: base }: { o: MiOferta }) {
             {respondiendo ? (
               <OtroPrecio o={o} onCerrar={() => setRespondiendo(false)} />
             ) : (
-              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-5">
+              <div
+                data-recorrido="responder"
+                className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-5"
+              >
                 <Button variant="ghost" onClick={() => setRetirar(true)}>
                   Retirar mi oferta
                 </Button>

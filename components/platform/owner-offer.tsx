@@ -254,7 +254,7 @@ export function OwnerOffer({
             </Card>
           )}
 
-          <Card className="gap-4">
+          <Card data-recorrido="oferta-recibida" className="gap-4">
             <div className="flex items-center gap-4">
               <Avatar initials={o.iniciales} size={52} />
               <div className="flex flex-col">
