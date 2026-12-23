@@ -74,7 +74,7 @@ pnpm build
 | Ayuda | `/ayuda` |
 | Plataforma | `/plataforma` |
 
-El inicio de sesión y el registro se abren en una ventana (`components/site/access-modal.tsx`): cualquier enlace a `/acceso` la abre. Al entrar o crear la cuenta se llega al inicio de la plataforma; solo si la persona estaba a mitad de una visita, un crédito o un seguro (`volver`), sigue con eso.
+El inicio de sesión, el registro y recuperar la contraseña se hacen en una ventana (`components/site/access-modal.tsx`): cualquier enlace a `/acceso` o `/recuperar` la abre, también desde los correos. Al entrar o crear la cuenta se llega al inicio de la plataforma; solo si la persona estaba a mitad de una visita, un crédito o un seguro (`volver`), sigue con eso.
 
 `/cuenta` y `/publicar` son direcciones antiguas: llevan a `/plataforma` y a `/plataforma/publicar`.
 

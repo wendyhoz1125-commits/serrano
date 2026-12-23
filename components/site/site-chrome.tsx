@@ -13,7 +13,7 @@ export function SiteChrome({ children }: { children: React.ReactNode }) {
   const plataforma =
     pathname === "/plataforma" || pathname.startsWith("/plataforma/")
 
-  /* Cuenta y recuperar la clave son vistas independientes: sin barra de navegación ni pie. */
+  /* /acceso y /recuperar solo llevan a la portada con la ventana abierta: mientras tanto, sin barra ni pie. */
   const cuenta =
     pathname === "/acceso" ||
     pathname.startsWith("/acceso/") ||
