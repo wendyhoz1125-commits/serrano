@@ -78,7 +78,7 @@ export const notificaciones: Notificacion[] = [
     categoria: "publicaciones",
     titulo: "Tu inmueble necesita 2 ajustes",
     detalle:
-      "Casa San Juan de Girón necesita una cédula más clara y un certificado de tradición reciente.",
+      "En Casa San Juan de Girón, la matrícula no coincide con el certificado y falta una página de la escritura.",
     cuando: "Ayer · 4:30 p. m.",
     grupo: "Ayer",
     href: "/plataforma/publicar/ajustes/casa-san-juan-de-giron",

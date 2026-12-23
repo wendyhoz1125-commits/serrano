@@ -58,6 +58,7 @@ import {
   validarDocumento,
   zonaDe,
 } from "@/lib/publicar"
+import { getPublicacion } from "@/lib/ofertas"
 import { crearPub } from "@/lib/publicaciones"
 import { useTipoCliente } from "@/lib/session"
 import { cn } from "@/lib/utils"
@@ -285,6 +286,7 @@ const AÑO_ACTUAL = new Date().getFullYear()
 
 export function CrearInmueble({
   editar,
+  id,
   observaciones,
   validadoEl,
 }: {
@@ -292,6 +294,8 @@ export function CrearInmueble({
   editar?: "inmueble" | "proyecto"
   /** Ajustes que encontró la validación: se muestran arriba y en el paso al que corresponden. */
   observaciones?: { paso: number; texto: string }[]
+  /** La publicación que se corrige: al enviar se valida otra vez y pasa a firmar. */
+  id?: string
   validadoEl?: string
 }) {
   const [paso, setPaso] = useState(0)
@@ -560,6 +564,15 @@ export function CrearInmueble({
   }
 
   /* ---------- Pantalla de éxito ---------- */
+  const corrige = getPublicacion(id ?? "")
+  if (enviado && corrige)
+    return (
+      <PublicarFinal
+        id={corrige.id}
+        nombre={corrige.nombre}
+        ciudad={corrige.ciudad.split(",")[0]}
+      />
+    )
   if (enviado && !editar)
     return <PublicarFinal id={idNueva} nombre={nombre} ciudad={ciudadCorta} />
   if (enviado) {
@@ -1526,7 +1539,8 @@ export function CrearInmueble({
               </b>
               {validadoEl && (
                 <span className="text-muted-foreground">
-                  Validación automática · {validadoEl}
+                  Validación del {validadoEl}. Al enviar, validamos otra vez y
+                  pasas a firmar.
                 </span>
               )}
             </div>

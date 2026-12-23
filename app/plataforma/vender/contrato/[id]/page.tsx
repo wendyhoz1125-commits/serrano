@@ -9,7 +9,10 @@ import { publicaciones } from "@/lib/ofertas"
 
 export const metadata: Metadata = { title: "Firmar contrato" }
 
-const porFirmar = publicaciones.filter((p) => p.estado === "Firma de contrato")
+/* Las que están en ajustes llegan aquí al corregirse. */
+const porFirmar = publicaciones.filter(
+  (p) => p.estado === "Firma de contrato" || p.estado === "Cambios solicitados"
+)
 
 /* «creada» sirve a todas las publicaciones hechas en el navegador (?id=…). */
 export function generateStaticParams() {

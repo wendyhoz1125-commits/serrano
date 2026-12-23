@@ -69,6 +69,22 @@ export function ContratoCorretaje({ id }: { id: string }) {
       </>
     )
 
+  if (p.estado === "Cambios solicitados")
+    return (
+      <>
+        <PageHead title="Firmar contrato" actions={volver} />
+        <Banner tone="warn" title="Primero corrige los ajustes">
+          Cuando los corrijas, validamos otra vez y puedes firmar.
+        </Banner>
+        <Link
+          href={`/plataforma/publicar/ajustes/${id}`}
+          className={buttonVariants({ className: "w-fit" })}
+        >
+          Ver ajustes
+        </Link>
+      </>
+    )
+
   const proyecto = p.tipo === "proyecto"
   const otroProyecto = proyecto && tipoCuenta === "constructora"
   const que = proyecto ? "proyecto" : "inmueble"

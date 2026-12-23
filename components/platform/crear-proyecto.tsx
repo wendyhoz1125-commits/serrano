@@ -40,6 +40,7 @@ import {
 import { COMISIONES } from "@/lib/gastos"
 import { Exclusividad } from "@/components/platform/exclusividad"
 import { PublicarFinal } from "@/components/platform/publicar-final"
+import { getPublicacion } from "@/lib/ofertas"
 import { crearPub } from "@/lib/publicaciones"
 import { zonaDe } from "@/lib/publicar"
 import { BackLink, Opcional, PageHead } from "@/components/platform/parts"
@@ -264,12 +265,15 @@ const grid2 =
 
 export function CrearProyecto({
   editar,
+  id,
   observaciones,
   validadoEl,
 }: {
   /** Si se edita un proyecto ya creado: cambia el título y se puede cancelar o regresar. */
   editar?: boolean
   observaciones?: { paso: number; texto: string }[]
+  /** La publicación que se corrige: al enviar se valida otra vez y pasa a firmar. */
+  id?: string
   validadoEl?: string
 }) {
   const [paso, setPaso] = useState(0)
@@ -652,6 +656,16 @@ export function CrearProyecto({
   }
 
   /* ---------- Pantalla de éxito ---------- */
+  const corrige = getPublicacion(id ?? "")
+  if (enviado && corrige)
+    return (
+      <PublicarFinal
+        id={corrige.id}
+        nombre={corrige.nombre}
+        ciudad={corrige.ciudad.split(",")[0]}
+        proyecto
+      />
+    )
   if (enviado && !editar)
     return (
       <PublicarFinal
@@ -1738,7 +1752,8 @@ export function CrearProyecto({
               </b>
               {validadoEl && (
                 <span className="text-muted-foreground">
-                  Validación automática · {validadoEl}
+                  Validación del {validadoEl}. Al enviar, validamos otra vez y
+                  pasas a firmar.
                 </span>
               )}
             </div>

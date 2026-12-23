@@ -25,6 +25,7 @@ export default async function Page({
     return (
       <CrearProyecto
         editar
+        id={p.id}
         observaciones={p.observaciones}
         validadoEl={p.validadoEl}
       />
@@ -32,6 +33,7 @@ export default async function Page({
   return (
     <CrearInmueble
       editar={p.tipo}
+      id={p.id}
       observaciones={p.observaciones}
       validadoEl={p.validadoEl}
     />

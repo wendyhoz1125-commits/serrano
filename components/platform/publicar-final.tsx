@@ -39,7 +39,7 @@ export function PublicarFinal({
     const t = setInterval(() => setListas((n) => n + 1), 500)
     const fin = setTimeout(
       () => {
-        terminarValidacion()
+        terminarValidacion(id)
         router.replace(rutaPub("contrato", id))
       },
       500 * revisiones.length + 700

@@ -123,6 +123,7 @@ Los plazos en *días hábiles* no cuentan sábados, domingos ni festivos. La vig
 | Hipoteca, patrimonio de familia y afectación a vivienda se publican. Embargo, demanda y extinción de dominio, no | `crear-inmueble.tsx` |
 | Los datos de contacto salen de la cuenta: al crear o editar un inmueble o proyecto no se piden ni se muestran, y tampoco se pregunta por los propietarios | `crear-inmueble.tsx`, `crear-proyecto.tsx` |
 | Siempre hay un asesor de Serrano a cargo: se asigna solo al publicar, por zona y menor carga. El dueño solo elige si atiende él las visitas | `crear-inmueble.tsx`, `contrato-corretaje.tsx` |
+| Ajustes: los datos no coinciden al validar después de enviar, o el equipo pide otro documento. Al corregir se valida otra vez y se pasa a firmar | `lib/ofertas.ts`, `lib/publicaciones.ts` |
 | Los documentos son obligatorios. Tras 2 rechazos se puede pedir un asesor | `crear-inmueble.tsx` |
 | Las fotos son opcionales. La sesión con fotógrafo es gratis, no frena la publicación y solo se ofrece en Bucaramanga, Floridablanca, Girón y Piedecuesta. El dueño elige el día y la hora en la agenda del fotógrafo, igual que en las visitas, y queda reservada | `lib/fotos.ts` |
 | El contrato de corretaje dura 6 meses, se firma en 5 días hábiles y avisa desde 30 días antes de vencer | `lib/publicar.ts`, `lib/publicaciones.ts` |
@@ -229,6 +230,7 @@ Decisiones de Serrano. Una decisión nueva se agrega al final, con su fecha; si 
 | 22 dic. 2026 | Al crear no se piden los propietarios: son 4 pasos y las observaciones van en el segundo. El proyecto es de la constructora |
 | 22 dic. 2026 | Al crear no se pregunta si es usado o nuevo: lo que publica un propietario es usado y lo de una constructora es nuevo |
 | 22 dic. 2026 | Todo inmueble y proyecto tiene un asesor de Serrano a cargo desde que se publica. No se le pregunta al dueño si lo quiere |
+| 22 dic. 2026 | El estado Ajustes se mantiene solo para dos casos: los datos no coinciden al validar después de enviar, o el equipo pide otro documento. Lo ilegible o vencido se rechaza al subirlo |
 
 Qué se preguntó y por qué: [auditoría de flujos](docs/auditoria-flujos.md). Es un documento histórico: describe cómo estaba todo antes de los cambios.
 

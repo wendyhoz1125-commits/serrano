@@ -182,7 +182,7 @@ export type Publicacion = {
     | "Retirada"
     | "Vencida"
   texto: string
-  /** Ajustes que encontró la validación automática (solo en «Cambios solicitados»): paso del asistente (0-4, igual en inmuebles y proyectos) y qué corregir. */
+  /** Solo en «Cambios solicitados»: la validación encontró datos que no coinciden después de enviar, o el equipo pidió otro documento. Un documento ilegible o vencido no llega aquí: se rechaza al subirlo. Lleva el paso del asistente (0-4, igual en inmuebles y proyectos) y qué corregir. */
   observaciones?: { paso: number; texto: string }[]
   /** Cuándo terminó la validación automática. */
   validadoEl?: string
@@ -221,19 +221,18 @@ export const publicaciones: Publicacion[] = [
     tone: 2,
     tipo: "inmueble",
     estado: "Cambios solicitados",
-    texto:
-      "La validación encontró 2 ajustes. Corrígelos y se publica al firmar.",
+    texto: "Hay 2 ajustes por hacer. Corrígelos y pasas a firmar el contrato.",
     validadoEl: "8 de noviembre",
     observaciones: [
       {
-        paso: 2,
+        paso: 0,
         texto:
-          "La cédula del propietario no se lee bien. Sube una copia más clara.",
+          "La matrícula que escribiste no coincide con la del certificado de tradición.",
       },
       {
         paso: 2,
         texto:
-          "El certificado de tradición y libertad tiene más de 30 días. Sube uno reciente.",
+          "Serrano te pide otra copia de la escritura: a la que subiste le falta una página.",
       },
     ],
     ofertas: [],

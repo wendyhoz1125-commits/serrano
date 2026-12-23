@@ -10,7 +10,12 @@ import {
   useMarcas,
 } from "@/lib/avance"
 import { textoSesion, type SesionFotos } from "@/lib/fotos"
-import { esDeCuenta, publicaciones, type Publicacion } from "@/lib/ofertas"
+import {
+  esDeCuenta,
+  getPublicacion,
+  publicaciones,
+  type Publicacion,
+} from "@/lib/ofertas"
 import { leerSesion, useCorreo, useTipoCliente } from "@/lib/session"
 
 /* Cambios de cada publicación (firmar, ocultar, retirar, renovar, sesión de fotos) y su historial.
@@ -138,8 +143,14 @@ export function crearPub(
   return id
 }
 
-/** Terminó la validación automática de lo que estaba en cola. */
-export function terminarValidacion() {
+/** Terminó la validación automática de lo que estaba en cola. Con `id`, la de una publicación en ajustes que se corrigió. */
+export function terminarValidacion(id?: string) {
+  const corregida = getPublicacion(id ?? "")
+  if (corregida && estadoDe(corregida, leer()) === "Cambios solicitados")
+    return cambiar((d) => {
+      d.estados[corregida.id] = "Firma de contrato"
+      anotar(d, corregida.id, "Corrigió los ajustes y pasó la validación")
+    })
   if (!leer().creadas.some((c) => estadoDe(c, leer()) === "En validación"))
     return
   cambiar((d) => {
@@ -209,6 +220,8 @@ function textoDe(p: Publicacion, estado: Estado, c?: Creada) {
       : "En línea desde hoy."
   if (estado === "Borrador" && p.estado !== "Borrador")
     return "Volvió a borrador. Tus datos siguen guardados."
+  if (estado === "Firma de contrato" && p.estado === "Cambios solicitados")
+    return "Corregiste los ajustes. Firma el contrato de corretaje y queda publicado."
   return p.texto
 }
 
